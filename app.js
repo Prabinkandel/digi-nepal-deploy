@@ -769,8 +769,8 @@ function productCard(group) {
 
 
 
-async function loadProducts(append = false) {
-  if (!append) setProductLoading();
+async function loadProducts() {
+  setProductLoading();
   const query = new URLSearchParams({ page:String(state.page), limit:'24', sort:state.sort });
   if (state.category) query.set('category',state.category);
   if (state.search) query.set('search',state.search);
@@ -779,26 +779,23 @@ async function loadProducts(append = false) {
   try {
     const result = await api('/products?' + query, { signal: state.catalogController.signal });
     const products = result.items || result;
-    const combined = append && Array.isArray(state.catalogRaw) ? state.catalogRaw.concat(products) : products;
-    state.catalogRaw = combined;
     if (!state.category && !state.search) {
-      state.allCatalog = combined;
+      state.allCatalog = products;
     }
-    state.catalog = combined;
-    state.total = Number(result.total ?? combined.length);
-    state.groups = groupProducts(combined);
+    state.catalog = products;
+    state.total = Number(result.total ?? products.length);
+    state.groups = groupProducts(products);
     state.groupByKey = new Map(state.groups.map(g => [g.key, g]));
     $('product-grid').innerHTML = state.groups.map(productCard).join('') || '';
     $('catalog-empty').hidden = state.groups.length > 0;
-    renderCatalogStatus(combined.length);
-    renderDeals(state.allCatalog || combined);
+    renderCatalogStatus(products.length);
+    renderDeals(state.allCatalog || products);
     renderPages(result.pages || 1);
   } catch (error) {
     if (error.name === 'AbortError') return;
-    if (append) return;
     if ($('catalog-status')) $('catalog-status').replaceChildren();
     $('product-grid').innerHTML = '<div class="catalog-empty"><h3>Couldn’t load subscriptions.</h3><p>' + escapeHtml(error.message) + '</p><button class="button button-quiet" id="retry-products">Try again</button></div>';
-    $('retry-products').onclick = () => loadProducts();
+    $('retry-products').onclick = loadProducts;
   }
 }
 
@@ -1073,22 +1070,7 @@ function dealThumb(product) {
 
 function _renderDiscovery(products) { const rail=$('discovery-rail'); if(!rail) return; rail.innerHTML=products.map(product => '<button class="discovery-card" data-discovery-product="' + escapeHtml(product.id) + '">' + productVisual(product,true) + '<span><small>' + escapeHtml(product.category_name || 'DIGITAL SERVICE') + '</small><strong>' + escapeHtml(product.name) + '</strong><b>' + formatMoney(product.price) + '</b></span></button>').join(''); rail.querySelectorAll('[data-discovery-product]').forEach(button=>button.onclick=()=>openProduct(button.dataset.discoveryProduct)); }
 
-let catalogScrollObserver = null;
-function renderPages(pages) {
-  state.totalPages = pages || 1;
-  const holder = $('pagination');
-  if (holder) holder.replaceChildren();
-  if (catalogScrollObserver) { catalogScrollObserver.disconnect(); catalogScrollObserver = null; }
-  if (!holder || state.totalPages <= state.page) return;
-  catalogScrollObserver = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    if (state.loadingMore || state.page >= (state.totalPages || 1)) return;
-    state.loadingMore = true;
-    state.page += 1;
-    loadProducts(true).catch(() => {}).finally(() => { state.loadingMore = false; });
-  }, { rootMargin: '700px 0px' });
-  catalogScrollObserver.observe(holder);
-}
+function renderPages(pages) { const holder = $('pagination'); holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
 
 function _getCategoryMeta(name) {
   const n = (name || '').toLowerCase();
@@ -1205,16 +1187,6 @@ function detailVisual(product) {
   }
   return '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">' +
     '<div class="brand-detail-emblem" style="display:none">' + brandVisual + '</div>';
-}
-
-/* Blurred-backdrop support for the dialog banner: theme.css §banner-3
-   paints a blurred, zoomed copy of the banner image behind the
-   uncropped tile via the --pd-bg custom property. Mirror the rendered
-   banner <img> src onto the banner element after each detail render. */
-function syncPdBannerBg() {
-  const banner = document.querySelector('#product-detail .pd-banner');
-  const img = banner && banner.querySelector('img');
-  if (banner && img && img.getAttribute('src')) banner.style.setProperty('--pd-bg', 'url("' + img.getAttribute('src') + '")');
 }
 
 function detailRelated(product, excludeIds) {
@@ -1415,7 +1387,6 @@ function renderGroupDetail(group, preselectVariantId) {
       detailPayChips() +
     '</footer>' +
   '</div>';
-  syncPdBannerBg();
   const renderFeatures = (v) => {
     const section = $('pd-features');
     const list = $('pd-features-list');
@@ -1564,7 +1535,6 @@ async function openProduct(id) {
         detailPayChips() +
       '</footer>' +
     '</div>';
-    syncPdBannerBg();
     summaryClamp();
     $('start-order').onclick = () => startOrder(product.id);
     $('start-whatsapp-order').onclick = () => startWhatsAppOrder(product.id);
@@ -1665,27 +1635,11 @@ function renderPaymentQrView(order, settings, methods) {
   const accountId = settings.payment_account || '9705985657';
   const amount = Number(order.price || 0);
   const reference = paymentReference(order);
-  const fallbackQr = settings.payment_qr_url || 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent('Digi Prime Nepal ' + accountId + ' NPR ' + amount + ' ' + reference);
-  const walletQr = settings.wallet_qr_url || fallbackQr;
-  const bankQr = settings.bank_qr_url || fallbackQr;
-  const walletLogo = settings.wallet_logo_url || '';
-  const bankLogo = settings.bank_logo_url || '';
-  let payTab = 'wallet';
-  function paint() {
-    const isWallet = payTab === 'wallet';
-    const qr = isWallet ? walletQr : bankQr;
-    const accountLine = isWallet
-      ? 'Khalti — Prabin Kandel · <b>' + escapeHtml(accountId) + '</b>'
-      : 'Global IME Bank — PRABIN KANDEL · <b>****648</b>';
-    const walletTabInner = (walletLogo ? '<img src="' + escapeHtml(walletLogo) + '" alt="">' : '') + '<span>Khalti</span>';
-    const bankTabInner = (bankLogo ? '<img src="' + escapeHtml(bankLogo) + '" alt="">' : '') + '<span>Global Bank</span>';
-    $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 1 OF 2</span><strong>Pay via QR, then confirm</strong></div><div class="payment-qr-card"><div class="payment-qr-tabs"><button type="button" class="payment-qr-tab' + (isWallet ? ' active' : '') + '" id="pay-tab-wallet">' + walletTabInner + '</button><button type="button" class="payment-qr-tab' + (!isWallet ? ' active' : '') + '" id="pay-tab-bank">' + bankTabInner + '</button></div><img class="payment-qr payment-qr-large" src="' + escapeHtml(qr) + '" alt="Payment QR code for ' + formatMoney(amount) + '"><p class="payment-amount-label">AMOUNT TO PAY</p><strong class="payment-amount">' + formatMoney(amount) + '</strong><p class="payment-account">' + accountLine + '</p><p class="payment-reference">Order reference: <b>' + escapeHtml(reference) + '</b></p></div><p class="payment-instructions">' + escapeHtml(settings.payment_instructions || 'Scan the QR, include your order reference, and keep the receipt ready.') + '</p><button class="auth-primary" id="payment-next" type="button"><span>I\'ve paid — enter details</span><span aria-hidden="true">→</span></button><button class="payment-back" id="payment-cancel" type="button">← Back to Payment Options</button></div>';
-    $('pay-tab-wallet').onclick = () => { payTab = 'wallet'; paint(); };
-    $('pay-tab-bank').onclick = () => { payTab = 'bank'; paint(); };
-    $('payment-next').onclick = () => renderPaymentDetails(order, settings, methods);
-    $('payment-cancel').onclick = () => openPayment(order);
-  }
-  paint();
+  const qr = settings.payment_qr_url || 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent('Digi Prime Nepal ' + accountId + ' NPR ' + amount + ' ' + reference);
+  
+  $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 1 OF 2</span><strong>Pay via QR, then confirm</strong></div><div class="payment-qr-card"><div class="payment-method-badges">' + methods.map(method => '<span>' + escapeHtml(method) + '</span>').join('') + '</div><img class="payment-qr payment-qr-large" src="' + escapeHtml(qr) + '" alt="Payment QR code for ' + formatMoney(amount) + '"><p class="payment-amount-label">AMOUNT TO PAY</p><strong class="payment-amount">' + formatMoney(amount) + '</strong><p class="payment-account">eSewa / Khalti ID <b>' + escapeHtml(accountId) + '</b></p><p class="payment-reference">Order reference: <b>' + escapeHtml(reference) + '</b></p></div><p class="payment-instructions">' + escapeHtml(settings.payment_instructions || 'Scan the QR, include your order reference, and keep the receipt ready.') + '</p><button class="auth-primary" id="payment-next" type="button"><span>I\'ve paid — enter details</span><span aria-hidden="true">→</span></button><button class="payment-back" id="payment-cancel" type="button">← Back to Payment Options</button></div>';
+  $('payment-next').onclick = () => renderPaymentDetails(order, settings, methods);
+  $('payment-cancel').onclick = () => openPayment(order);
 }
 
 function renderPaymentDetails(order, settings, methods) {
