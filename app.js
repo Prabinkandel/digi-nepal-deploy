@@ -440,7 +440,7 @@ function absoluteMediaUrl(url) {
 /* The image a card/detail shows for this product, as an absolute URL:
    override logo first for the override families, then the product's own
    image, then the bundled fallback logo. '' when there is none. */
-function productImageUrlFor(product) {
+function _productImageUrlFor(product) {
   if (!product) return '';
   const override = brandLogoOverrideFor(product.name);
   if (override) return absoluteMediaUrl(override);
@@ -1049,7 +1049,7 @@ function setupFlashCarousel(deals) {
   };
 }
 
-function dealThumb(product) {
+function _dealThumb(product) {
   /* Resolve exactly like productVisual: override-family bundled logos win
      over admin uploads, then the product's own image, then the bundled
      fallback logo, then the generic brand emblem. */
@@ -1780,7 +1780,7 @@ function pendingPurchase() {
   const all = (state.allCatalog && state.allCatalog.length) ? state.allCatalog : state.catalog;
   const group = groupProducts(all).find(g => g.variants.some(v => v.id === product.id)) || null;
   const name = group ? group.name : (GROUP_DISPLAY_NAMES[baseKey(product.name)] || displayNameOf(product.name));
-  let plan = '';
+  let plan;
   if (durationOf(product)) plan = group ? planLabelFor(product, duplicateDurations(group.variants)) : durationOf(product);
   else { const tail = planVariantTail(product); plan = (tail && tail !== 'Standard') ? tail : ''; }
   return { product, name, plan, price: product.price };
@@ -2576,9 +2576,6 @@ async function startWhatsAppOrder(productId, existingOrder) {
     }
   } catch { /* use default */ }
 
-  const pName = product ? product.name : 'Subscription';
-  const pPrice = product ? formatMoney(product.price) : '';
-
   if (state.user) {
     try {
       const order = existingOrder || await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: productId, request_key: generateUUID() }) });
@@ -2735,6 +2732,20 @@ async function init() {
   window.addEventListener('hashchange', handleRoute);
 
   const urlParams = new URLSearchParams(window.location.search);
+  const searchQuery = (urlParams.get('search') || '').trim();
+  if (searchQuery) {
+    state.search = searchQuery;
+    state.page = 1;
+    const catInput = $('catalog-search');
+    if (catInput) {
+      catInput.value = searchQuery;
+      const wrap = $('catalog-search-wrap');
+      if (wrap) wrap.classList.add('has-value');
+    }
+    loadProducts();
+    const catSection = $('catalog');
+    if (catSection) catSection.scrollIntoView({ behavior: 'smooth' });
+  }
   const authQuery = urlParams.get('auth');
   if (authQuery === 'google') {
     toast('Welcome! Signed in with Google.', 'success');

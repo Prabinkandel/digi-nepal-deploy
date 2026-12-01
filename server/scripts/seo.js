@@ -1,20 +1,23 @@
-/* SEO pages regenerated 2026-11-17 for the sq4 artwork set and the .com Domain product.
- SEO + AI-SEO build step for Digi Nepal.
+/* SEO + AI-SEO build step for Digi Nepal (Round 5).
  *
  * Runs at the end of server/scripts/build.js and generates, from the LIVE
  * public catalogue API (so prices and plans are true at deploy time):
  *
- *   dist/product/<slug>/index.html  — one crawlable page per product family
- *   dist/sitemap.xml                 — homepage, static pages, product pages
- *   dist/robots.txt                  — allow all + Sitemap line
- *   dist/llms.txt                    — structured store facts for AI assistants
- *   dist/index.html                  — footer product-link list injected at
- *                                      the <!-- SEO_CATALOG_LINKS --> marker
+ *   dist/product/<slug>/index.html        — one crawlable page per product family
+ *   dist/category/<slug>/index.html       — one crawlable page per active category
+ *   dist/cheapest-subscriptions-in-nepal/ — full live NPR price-list hub
+ *   dist/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/
+ *   dist/cheapest-chatgpt-plus-in-nepal/
+ *   dist/netflix-price-in-nepal/
+ *   dist/free-fire-top-up-nepal/
+ *   dist/sitemap.xml                      — homepage, hub, guides, categories, static & product pages
+ *   dist/robots.txt                       — allow search & AI crawlers + Sitemap line
+ *   dist/llms.txt                         — structured store facts + Q&A for AI assistants
+ *   dist/index.html                       — footer links (<!-- SEO_CATALOG_LINKS -->) and
+ *                                           live ItemList JSON-LD (<!-- SEO_HOME_SCHEMA -->)
  *
- * The grouping, pricing and image-resolution helpers below are ports of the
- * storefront's own functions in app.js (groupProducts, savingsOf,
- * durationOf, durationMonths, featuresOf, productImageUrlFor) so a static
- * page always describes a family exactly the way the store groups it.
+ * Grouping, pricing and image-resolution helpers mirror app.js so static pages
+ * always describe every family identically to the live storefront.
  *
  * Failure policy: if the catalogue API is unreachable or returns nothing,
  * this throws and the whole build fails — a deploy must never ship empty
@@ -26,9 +29,11 @@ const path = require('node:path');
 
 const SITE_ORIGIN = 'https://www.diginepalnp.com';
 const API_BASE = (process.env.SEO_API_BASE || SITE_ORIGIN).replace(/\/+$/, '');
-const STORE_NAME = 'Digi Nepal'; // one entity name everywhere machine-facing (research 2026-11-19); 'Digi Prime Nepal' survives only as alternateName
+const STORE_NAME = 'Digi Nepal'; // one entity name everywhere machine-facing; 'Digi Prime Nepal' is alternateName
+const ORG_ID = SITE_ORIGIN + '/#organization';
 const FALLBACK_WHATSAPP = '9779705985657';
 const FALLBACK_EMAIL = 'digiprimenepal@gmail.com';
+const DEFAULT_OG_IMAGE = SITE_ORIGIN + '/og-image.png';
 
 /* ------------------------------------------------------------------ */
 /* Helpers ported from app.js (keep in sync with the storefront).      */
@@ -70,6 +75,7 @@ function groupProducts(products) {
   return [...map.values()].map(g => {
     g.variants.sort((a, b) => Number(a.price) - Number(b.price));
     g.minPrice = Math.min(...g.variants.map(v => Number(v.price || 0)));
+    g.maxPrice = Math.max(...g.variants.map(v => Number(v.price || 0)));
     g.stockOut = g.variants.every(v => Number(v.stock_out) === 1);
     g.inStock = g.variants.some(v => v.stock === undefined || v.stock === null || Number(v.stock) > 0);
     g.rep = g.variants[0];
@@ -118,8 +124,6 @@ function planVariantTail(variant) {
   return m ? m[1].trim() : 'Standard';
 }
 
-/* Plan label exactly as the store's popup renders it: duration first, the
-   distinguishing tail only when two plans share that duration. */
 function planLabelFor(variant, dupes) {
   const duration = durationOf(variant) || variant.name;
   return dupes && dupes.get(durationOf(variant) || variant.name) > 1 ? duration + ' · ' + planVariantTail(variant) : duration;
@@ -134,11 +138,10 @@ function featuresOf(product) {
 
 const BRAND_LOGOS = {
   'netflix 4k': '/logos/sq4/netflix-4k.webp',
-  'spotify premium': '/logos/sq5/spotify-premium.webp',
+  'spotify premium': '/logos/sq5/spotify-premium-v2.webp',
   'canva pro': '/logos/sq4/canva-pro.webp',
   'chatgpt plus': '/logos/sq4/chatgpt-plus.webp',
   'gemini ai pro': '/logos/sq5/gemini.webp',
-  // (sq5 = official Gemini lockup tile, 2026-11-17; rebuild after admin repoint so static pages bake it in)
   'gemini plus': '/logos/sq5/gemini.webp',
   'capcut pro': '/logos/sq4/capcut-pro.webp',
   'prime video': '/logos/sq4/prime-video.webp'
@@ -155,6 +158,12 @@ function absoluteMediaUrl(url) {
   if (/^https?:\/\//i.test(u)) return u;
   return SITE_ORIGIN + (u.startsWith('/') ? u : '/' + u);
 }
+function relativeMediaUrl(url) {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  if (u.startsWith(SITE_ORIGIN)) return u.slice(SITE_ORIGIN.length) || '/';
+  return u;
+}
 function productImageUrlFor(product) {
   if (!product) return '';
   const override = brandLogoOverrideFor(product.name);
@@ -163,8 +172,6 @@ function productImageUrlFor(product) {
   const logo = brandLogoFor(product.name);
   return logo ? absoluteMediaUrl(logo) : '';
 }
-/* The image the store card shows for a family: the group's image when it
-   has one, otherwise the representative (cheapest) variant's. */
 function familyImageUrlFor(group) {
   const probe = group.image_url ? { name: group.name, image_url: group.image_url } : group.rep;
   return productImageUrlFor(probe);
@@ -174,8 +181,23 @@ function variantAvailable(v) {
   return Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0);
 }
 
+function slugifySimple(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
+}
+
+function slugify(name, taken) {
+  let slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'product';
+  if (taken.has(slug)) {
+    let n = 2;
+    while (taken.has(slug + '-' + n)) n++;
+    slug = slug + '-' + n;
+  }
+  taken.add(slug);
+  return slug;
+}
+
 /* ------------------------------------------------------------------ */
-/* Catalogue fetch — every page, exactly like the storefront does.     */
+/* Live API fetches                                                    */
 /* ------------------------------------------------------------------ */
 
 async function fetchJson(url, attempts = 2) {
@@ -195,7 +217,7 @@ async function fetchJson(url, attempts = 2) {
 async function fetchCatalogue() {
   const items = [];
   let page = 1;
-  let pages = 1;
+  let pages;
   do {
     const data = await fetchJson(API_BASE + '/api/products?page=' + page + '&limit=24');
     const batch = Array.isArray(data) ? data : (data.items || []);
@@ -218,20 +240,369 @@ async function fetchSettings() {
   }
 }
 
+async function fetchApprovedReviews() {
+  try {
+    const data = await fetchJson(API_BASE + '/api/reviews', 1);
+    return Array.isArray(data && data.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
 /* ------------------------------------------------------------------ */
-/* Page content builders                                               */
+/* Shared Theme-Matched CSS & Layout Chrome (Dark + Light Mode)        */
+/* Mirrors tokens.css, pages.css & theme.css so SEO pages feel 100%    */
+/* native to Digi Nepal without shifting the storefront theme.         */
 /* ------------------------------------------------------------------ */
 
-function slugify(name, taken) {
-  let slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'product';
-  if (taken.has(slug)) {
-    let n = 2;
-    while (taken.has(slug + '-' + n)) n++;
-    slug = slug + '-' + n;
-  }
-  taken.add(slug);
-  return slug;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('dn-theme');if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+
+const PAGE_CSS = `
+:root{
+  --bg:#050505;--surface:#0d0d10;--surface-raised:#15151a;--card:#111115;
+  --text:#f4f4f5;--text-muted:#a7a7b0;--text-faint:#7a7a85;
+  --line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.17);
+  --red:#e50914;--red-bright:#ff1f32;--red-wash:rgba(229,9,20,.14);
+  --green:#34d399;--green-bg:rgba(16,185,129,.14);--amber:#fbbf24;
+  --wa:#1faa55;--wa-hover:#25c262;--nav-bg:rgba(10,10,12,.82);
+  --shadow:0 18px 50px rgba(0,0,0,.42);--ease:180ms cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark
 }
+[data-theme="light"]{
+  --bg:#f6f6f8;--surface:#ffffff;--surface-raised:#efeff3;--card:#ffffff;
+  --text:#16161a;--text-muted:#55565c;--text-faint:#7b7c84;
+  --line:rgba(0,0,0,.09);--line-strong:rgba(0,0,0,.17);
+  --red:#e50914;--red-bright:#c00711;--red-wash:rgba(229,9,20,.08);
+  --green:#0b8a5f;--green-bg:rgba(11,138,95,.11);--amber:#b45309;
+  --wa:#15803d;--wa-hover:#16a34a;--nav-bg:rgba(255,255,255,.88);
+  --shadow:0 14px 36px rgba(0,0,0,.08);
+  color-scheme:light
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--red-bright);outline-offset:2px;border-radius:.35rem}
+.skip-link{position:fixed;top:1rem;left:1rem;z-index:99;transform:translateY(-220%);padding:.6rem 1rem;background:var(--red);color:#fff;font-weight:700;font-size:.85rem;border-radius:.6rem;text-decoration:none;transition:transform var(--ease)}
+.skip-link:focus{transform:translateY(0)}
+.wrap{width:min(1040px,calc(100% - 2.5rem));margin:auto}
+
+/* Sticky glass navigation matching main site */
+.pp-header{position:sticky;top:.85rem;z-index:30;padding:0 1.25rem;margin-bottom:.6rem}
+.pp-nav{width:min(1180px,100%);height:64px;margin:auto;padding:0 12px 0 18px;display:flex;align-items:center;gap:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--nav-bg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.pp-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:800;letter-spacing:-.035em;text-decoration:none;white-space:nowrap;color:var(--text);font-size:.98rem;line-height:1}
+.pp-brand img{width:auto;height:36px;max-width:175px;object-fit:contain;display:block;filter:drop-shadow(0 0 1px rgba(255,255,255,.42))}
+[data-theme="light"] .pp-brand img{filter:none}
+.pp-brand span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+footer.pp-foot .pp-brand img{height:32px;max-width:160px}
+.pp-links{display:flex;align-items:center;gap:1.2rem;margin:auto}
+.pp-links a{color:var(--text-muted);text-decoration:none;font-size:.86rem;font-weight:600;transition:color var(--ease);white-space:nowrap}
+.pp-links a:hover,.pp-links a[aria-current="page"]{color:var(--text)}
+.pp-nav-right{display:flex;align-items:center;gap:.55rem;margin-left:auto}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--text-muted);cursor:pointer;transition:background var(--ease),color var(--ease),border-color var(--ease)}
+.theme-toggle:hover{background:rgba(127,127,140,.14);color:var(--text)}
+.theme-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.theme-toggle .icon-moon{display:none}
+[data-theme="light"] .theme-toggle .icon-sun{display:none}
+[data-theme="light"] .theme-toggle .icon-moon{display:block}
+.pp-store-btn{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--red);padding:.56rem .92rem;border-radius:.7rem;background:var(--red);color:#fff;font-weight:700;font-size:.8rem;text-decoration:none;white-space:nowrap;box-shadow:0 6px 22px rgba(229,9,20,.22);transition:transform var(--ease),background var(--ease)}
+.pp-store-btn:hover{background:var(--red-bright);transform:translateY(-1px)}
+
+/* Breadcrumbs */
+.crumbs{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.42rem;margin:1.25rem 0 0;padding:.34rem .82rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text-muted);font-size:.8rem}
+.crumbs a{color:var(--text-muted);text-decoration:none;transition:color var(--ease)}
+.crumbs a:hover{color:var(--text)}
+.crumbs .sep{opacity:.45}
+.crumbs [aria-current="page"]{color:var(--text);font-weight:600}
+
+main{padding:1.25rem 0 4rem}
+h1{font-size:clamp(2rem,4.6vw,3.1rem);letter-spacing:-.045em;line-height:1.08;margin:.45rem 0 .65rem;color:var(--text)}
+h2{font-size:clamp(1.25rem,2.4vw,1.5rem);letter-spacing:-.03em;margin:2.6rem 0 .95rem;color:var(--text)}
+h3{font-size:1.05rem;letter-spacing:-.02em;color:var(--text)}
+.pp-cat-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.26rem .68rem;border-radius:999px;background:var(--red-wash);border:1px solid rgba(229,9,20,.32);color:var(--red-bright);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+.pp-cat-pill:hover{background:var(--red);color:#fff}
+
+/* Product split hero — dark obsidian ambient artwork stage (no white box) */
+.pp-hero-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:2rem;align-items:center;margin:.85rem 0 1.6rem}
+.pp-stage{position:relative;aspect-ratio:1/1;width:100%;border-radius:1.25rem;overflow:hidden;border:1px solid var(--line-strong);background:#0a0a0d;display:grid;place-items:center;box-shadow:var(--shadow);margin:0}
+.pp-stage-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(26px) saturate(1.3) brightness(.65);transform:scale(1.28);pointer-events:none}
+[data-theme="light"] .pp-stage-bg{filter:blur(26px) saturate(1.25) brightness(.9)}
+.pp-stage img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;padding:4%;display:block}
+.pp-stage.is-out img{filter:grayscale(1);opacity:.6}
+.pp-stage-badges{position:absolute;top:.8rem;left:.8rem;z-index:2;display:flex;flex-direction:column;gap:.35rem;align-items:flex-start}
+.pp-badge{display:inline-flex;align-items:center;padding:.24rem .62rem;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.03em;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.pp-badge-save{background:linear-gradient(135deg,#ff1f32,#e50914);color:#fff}
+.pp-badge-out{background:#52525b;color:#fff}
+.pp-rating{display:inline-flex;align-items:center;gap:.45rem;margin:.2rem 0 .5rem;font-size:.86rem;font-weight:700;color:var(--text)}
+.pp-rating .stars{color:#f5b301;letter-spacing:.08em}
+.pp-from{display:flex;flex-wrap:wrap;align-items:baseline;gap:.45rem .7rem;font-size:1.02rem;color:var(--text-muted);margin:.35rem 0 1rem}
+.pp-from strong{color:var(--text);font-size:1.85rem;font-weight:800;letter-spacing:-.04em}
+.pp-from .was{color:var(--text-faint);text-decoration:line-through;font-size:1rem}
+.pp-from .save-pill{background:var(--green-bg);color:var(--green);border-radius:999px;padding:.18rem .6rem;font-size:.74rem;font-weight:800}
+.pp-trust-row{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.25rem;padding:0;list-style:none}
+.pp-trust-row li{padding:.34rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.78rem;font-weight:600;color:var(--text-muted)}
+
+.pp-desc{color:var(--text-muted);font-size:.98rem;max-width:70ch;margin:.7rem 0}
+.pp-quick{border-left:3px solid var(--red);background:var(--surface);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:.75rem;padding:1rem 1.15rem;color:var(--text);max-width:72ch;margin:1rem 0 1.2rem;font-size:.95rem}
+.pp-quick strong{color:var(--text)}
+
+/* Buttons */
+.cta-row{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.35rem 0 .4rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:.78rem;padding:.86rem 1.35rem;font-weight:700;text-decoration:none;font-size:.92rem;transition:transform var(--ease),background var(--ease),box-shadow var(--ease)}
+.btn-buy{background:var(--red);color:#fff;box-shadow:0 8px 26px rgba(229,9,20,.26)}
+.btn-buy:hover{background:var(--red-bright);transform:translateY(-2px)}
+.btn-wa{background:var(--wa);color:#fff}
+.btn-wa:hover{background:var(--wa-hover);transform:translateY(-2px)}
+.btn-quiet{border:1px solid var(--line-strong);background:var(--surface);color:var(--text)}
+.btn-quiet:hover{border-color:var(--red-bright);background:var(--red-wash)}
+
+/* Plan cards */
+.plans{display:grid;gap:.75rem}
+.plan{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem .9rem;border:1px solid var(--line);border-radius:.95rem;padding:1.05rem 1.15rem;background:var(--card);transition:border-color var(--ease),transform var(--ease)}
+.plan:hover{border-color:var(--line-strong)}
+.plan-main{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .65rem;flex:1 1 220px}
+.plan .plan-name{font-weight:700;color:var(--text);font-size:1rem}
+.plan .plan-price-wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .65rem;margin-left:auto}
+.plan .plan-price{font-size:1.28rem;font-weight:800;letter-spacing:-.03em;color:var(--text)}
+.plan .plan-per{color:var(--text-muted);font-size:.83rem}
+.plan .plan-was{color:var(--text-faint);text-decoration:line-through;font-size:.88rem}
+.plan .plan-save{background:var(--green-bg);color:var(--green);border-radius:999px;padding:.16rem .56rem;font-size:.72rem;font-weight:700}
+.plan .plan-out{background:rgba(229,9,20,.14);color:var(--red-bright);border-radius:999px;padding:.16rem .56rem;font-size:.72rem;font-weight:700}
+.plan.is-best{border-color:rgba(229,9,20,.55);box-shadow:0 0 0 1px rgba(229,9,20,.18)}
+.plan .plan-best{color:var(--amber);font-size:.73rem;font-weight:800;letter-spacing:.06em}
+.plan-cta{display:inline-flex;align-items:center;gap:.35rem;padding:.52rem .92rem;border-radius:.65rem;background:var(--red);color:#fff;font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap;transition:background var(--ease)}
+.plan-cta:hover{background:var(--red-bright)}
+.plan-cta.is-disabled{background:var(--surface-raised);color:var(--text-faint);pointer-events:none}
+
+/* Feature list & fact grid */
+.features{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.55rem 1.4rem}
+.features li{padding:.38rem 0;color:var(--text-muted);display:flex;align-items:flex-start;gap:.55rem}
+.features li::before{content:'✓';color:var(--green);font-weight:800;flex:0 0 auto}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.fact{border:1px solid var(--line);border-radius:.95rem;padding:1.05rem 1.1rem;background:var(--card)}
+.fact b{display:block;color:var(--text);margin-bottom:.25rem;font-size:.94rem}
+.fact span{color:var(--text-muted);font-size:.86rem;line-height:1.5;display:block}
+
+/* Category & related product card grid */
+.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.cat-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:1rem;background:var(--card);overflow:hidden;text-decoration:none;transition:transform var(--ease),border-color var(--ease),box-shadow var(--ease)}
+.cat-card:hover{transform:translateY(-3px);border-color:rgba(229,9,20,.48);box-shadow:var(--shadow)}
+.cat-card-media{position:relative;aspect-ratio:1/1;background:#0a0a0d;overflow:hidden;display:grid;place-items:center}
+.cat-card-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(18px) saturate(1.25) brightness(.65);transform:scale(1.25)}
+[data-theme="light"] .cat-card-bg{filter:blur(18px) saturate(1.2) brightness(.9)}
+.cat-card-media img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;padding:4%;display:block}
+.cat-card-body{padding:.95rem 1rem 1.05rem;display:flex;flex-direction:column;gap:.32rem;flex:1}
+.cat-card-cat{color:var(--red-bright);font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.cat-card-title{margin:0;font-size:1rem;font-weight:800;color:var(--text);line-height:1.25}
+.cat-card-meta{margin:0;font-size:.78rem;color:var(--text-muted)}
+.cat-card-price-row{margin-top:auto;padding-top:.65rem;display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.cat-card-price{font-size:1.12rem;font-weight:800;color:var(--text)}
+.cat-card-go{color:var(--red-bright);font-size:.82rem;font-weight:700}
+
+/* Tables */
+.table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:.95rem;background:var(--card);margin:.5rem 0 1rem;-webkit-overflow-scrolling:touch}
+table.prices{width:100%;border-collapse:collapse;min-width:520px}
+table.prices th,table.prices td{padding:.85rem .95rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.prices tr:last-child td{border-bottom:0}
+table.prices thead th{background:var(--surface-raised);color:var(--text-muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.09em;font-weight:800}
+table.prices tbody tr:hover{background:var(--red-wash)}
+table.prices td{color:var(--text-muted);font-size:.92rem}
+table.prices .p-name a{color:var(--text);font-weight:700;text-decoration:none}
+table.prices .p-name a:hover{color:var(--red-bright)}
+table.prices .p-price{color:var(--text);font-weight:800;white-space:nowrap}
+table.prices .p-save{background:var(--green-bg);color:var(--green);border-radius:999px;padding:.16rem .56rem;font-size:.72rem;font-weight:700;white-space:nowrap}
+table.prices .p-view{color:var(--red-bright);font-weight:700;text-decoration:none;white-space:nowrap}
+
+/* FAQ accordions with animated + icon */
+.faq{border:1px solid var(--line);border-radius:.95rem;background:var(--card);overflow:hidden}
+.faq details{border-bottom:1px solid var(--line)}
+.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;padding:1.05rem 1.2rem;font-weight:700;color:var(--text);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;transition:background var(--ease)}
+.faq summary:hover{background:var(--red-wash)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center;font-size:1.05rem;font-weight:600;color:var(--red-bright);transition:transform var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0;padding:0 1.2rem 1.15rem;color:var(--text-muted);max-width:72ch;font-size:.94rem}
+
+/* Customer reviews when present */
+.pp-reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+.pp-review{border:1px solid var(--line);border-radius:.95rem;background:var(--card);padding:1rem 1.1rem}
+.pp-review-stars{color:#f5b301;font-size:.88rem;letter-spacing:.08em;margin-bottom:.35rem}
+.pp-review p{margin:0 0 .65rem;color:var(--text);font-size:.9rem}
+.pp-review footer{color:var(--text-faint);font-size:.78rem;font-weight:600}
+
+/* Pill link clusters */
+.more{display:flex;flex-wrap:wrap;gap:.55rem}
+.more a{border:1px solid var(--line);border-radius:999px;padding:.46rem .88rem;text-decoration:none;color:var(--text-muted);font-size:.86rem;font-weight:600;background:var(--card);transition:border-color var(--ease),color var(--ease),background var(--ease)}
+.more a:hover{border-color:rgba(229,9,20,.55);background:var(--red-wash);color:var(--text)}
+
+/* Footer matching main site */
+footer.pp-foot{border-top:1px solid var(--line);background:var(--surface);padding:3rem 0 2rem;color:var(--text-muted);font-size:.85rem}
+.pp-foot-grid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:1.8rem}
+.pp-foot h3{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;margin:0 0 .85rem;color:var(--text)}
+.pp-foot-col a{display:block;margin:.42rem 0;color:var(--text-muted);text-decoration:none;font-size:.84rem;transition:color var(--ease)}
+.pp-foot-col a:hover{color:var(--text)}
+.pp-foot-tagline{max-width:260px;margin:.7rem 0 0;color:var(--text-faint);font-size:.8rem;line-height:1.55}
+.pp-pay-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+.pp-pay-label{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-right:.3rem}
+.pp-pay-strip span:not(.pp-pay-label){padding:.26rem .65rem;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.76rem;font-weight:600;color:var(--text-muted)}
+.pp-foot-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--line);font-size:.78rem;color:var(--text-faint)}
+
+/* Mobile sticky buy bar on product pages */
+.pp-mob-bar{display:none}
+
+@media (max-width:900px){
+  .pp-links{display:none}
+  .pp-hero-grid{grid-template-columns:1fr;gap:1.25rem}
+  .pp-stage{max-width:280px;margin:0 auto}
+  .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-foot-grid{grid-template-columns:repeat(2,1fr)}
+  .pp-foot-grid>div:first-child{grid-column:1/-1}
+}
+@media (max-width:640px){
+  .wrap{width:calc(100% - 1.75rem)}
+  .pp-header{top:.5rem;padding:0 .65rem}
+  .pp-nav{height:58px;padding:0 10px 0 12px;gap:.55rem}
+  .pp-brand span{display:none}
+  .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  table.prices .p-cat{display:none}
+  .plan .plan-price-wrap{margin-left:0;width:100%}
+  .has-mob-bar footer.pp-foot{padding-bottom:5.5rem}
+  .pp-mob-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:.65rem;padding:.7rem .95rem calc(.7rem + env(safe-area-inset-bottom,0px));background:var(--nav-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line-strong);box-shadow:0 -8px 28px rgba(0,0,0,.28)}
+  .pp-mob-price{display:flex;flex-direction:column;line-height:1.15;margin-right:auto}
+  .pp-mob-price small{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);font-weight:700}
+  .pp-mob-price strong{font-size:1.05rem;font-weight:800;color:var(--text)}
+  .pp-mob-bar .btn{padding:.68rem 1rem;font-size:.84rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+`;
+
+function renderHeader(activeNav) {
+  const navItem = (href, label, key) =>
+    '<a href="' + href + '"' + (activeNav === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
+  return `<a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="pp-header"><div class="pp-nav">
+    <a class="pp-brand" href="/" aria-label="Digi Nepal home"><img src="/digi-prime-nepal-logo.png?v=2" alt="Digi Nepal" width="512" height="179" decoding="async"><span>Digi Prime Nepal</span></a>
+    <nav class="pp-links" aria-label="Main navigation">
+      ${navItem('/#catalog', 'Subscriptions', 'catalog')}
+      ${navItem('/cheapest-subscriptions-in-nepal/', 'Price List', 'hub')}
+      ${navItem('/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/', 'Guides', 'guides')}
+      ${navItem('/about', 'About', 'about')}
+      ${navItem('/contact', 'Contact', 'contact')}
+    </nav>
+    <div class="pp-nav-right">
+      <button class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false"><svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <a class="pp-store-btn" href="/#catalog">Browse Store <span aria-hidden="true">→</span></a>
+    </div>
+  </div></header>`;
+}
+
+function renderFooter(settings, buildDate) {
+  const year = (buildDate || '2026').slice(0, 4);
+  return `<footer class="pp-foot"><div class="wrap">
+    <div class="pp-foot-grid">
+      <div>
+        <a class="pp-brand" href="/"><img src="/digi-prime-nepal-logo.png?v=2" alt="Digi Nepal" width="512" height="179" loading="lazy" decoding="async"><span>Digi Prime Nepal</span></a>
+        <p class="pp-foot-tagline">Nepal's all-in-one digital subscription &amp; gaming hub based in Pokhara — clear NPR prices, local payments, and activation warranty.</p>
+      </div>
+      <div class="pp-foot-col">
+        <h3>Explore</h3>
+        <a href="/#catalog">All Subscriptions</a>
+        <a href="/cheapest-subscriptions-in-nepal/">Price List (NPR)</a>
+        <a href="/category/entertainment/">Entertainment</a>
+        <a href="/category/ai-tools/">AI Tools</a>
+        <a href="/category/design-media/">Design &amp; Media</a>
+      </div>
+      <div class="pp-foot-col">
+        <h3>Guides</h3>
+        <a href="/netflix-price-in-nepal/">Netflix Price in Nepal</a>
+        <a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus</a>
+        <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">Pay Without Dollar Card</a>
+        <a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up</a>
+      </div>
+      <div class="pp-foot-col">
+        <h3>Company</h3>
+        <a href="/about">About Us</a>
+        <a href="/contact">Contact Support</a>
+        <a href="https://wa.me/${escapeHtml(settings.whatsapp)}" target="_blank" rel="noopener">WhatsApp +977 9705985657</a>
+      </div>
+      <div class="pp-foot-col">
+        <h3>Legal</h3>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/refund">Refund Policy</a>
+      </div>
+    </div>
+    <div class="pp-pay-strip" aria-label="Accepted payment methods in Nepal">
+      <span class="pp-pay-label">We accept</span>
+      <span>eSewa</span><span>Khalti</span><span>IME Pay</span><span>Bank Transfer</span><span>QR Payment</span><span>WhatsApp Ordering</span>
+    </div>
+    <div class="pp-foot-bottom">
+      <span>© ${escapeHtml(year)} ${STORE_NAME} · Pokhara, Nepal</span>
+      <span>All prices shown in NPR · Last checked ${escapeHtml(buildDate)}</span>
+    </div>
+  </div></footer>`;
+}
+
+function renderHead({ title, metaDesc, pageUrl, ogType, ogImage, ogImageAlt, ogWidth, ogHeight, schemas }) {
+  const img = ogImage || DEFAULT_OG_IMAGE;
+  const imgAlt = ogImageAlt || title;
+  const dims = ogWidth && ogHeight
+    ? `\n  <meta property="og:image:width" content="${ogWidth}">\n  <meta property="og:image:height" content="${ogHeight}">`
+    : (img === DEFAULT_OG_IMAGE ? '\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">' : '');
+  const schemaScripts = (schemas || []).map(s => '  <script type="application/ld+json">' + JSON.stringify(s) + '</script>').join('\n');
+  return `<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(metaDesc)}">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#050505">
+  <meta name="author" content="${STORE_NAME}">
+  <link rel="canonical" href="${escapeHtml(pageUrl)}">
+  <link rel="alternate" hreflang="en-NP" href="${escapeHtml(pageUrl)}">
+  <link rel="alternate" hreflang="x-default" href="${escapeHtml(pageUrl)}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="${escapeHtml(ogType || 'website')}">
+  <meta property="og:url" content="${escapeHtml(pageUrl)}">
+  <meta property="og:title" content="${escapeHtml(title)}">
+  <meta property="og:description" content="${escapeHtml(metaDesc)}">
+  <meta property="og:image" content="${escapeHtml(img)}">${dims}
+  <meta property="og:image:alt" content="${escapeHtml(imgAlt)}">
+  <meta property="og:site_name" content="${STORE_NAME}">
+  <meta property="og:locale" content="en_NP">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(title)}">
+  <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
+  <meta name="twitter:image" content="${escapeHtml(img)}">
+  <meta name="twitter:image:alt" content="${escapeHtml(imgAlt)}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <script>${THEME_INIT_SCRIPT}</script>
+  <style>${PAGE_CSS}</style>
+${schemaScripts}
+</head>`;
+}
+
+function buildReturnPolicy() {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'NP',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 7,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/FreeReturn'
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Product Page Builder                                                */
+/* ------------------------------------------------------------------ */
 
 function buildFaqs(group) {
   const name = group.name;
@@ -244,22 +615,21 @@ function buildFaqs(group) {
     },
     {
       q: 'How do I pay for ' + name + '?',
-      a: 'You can pay with eSewa, Khalti, IME Pay or Bank QR / bank transfer. The payment instructions appear during checkout, and every payment receipt is verified by the Digi Nepal team before delivery.'
+      a: 'You can pay with eSewa, Khalti, IME Pay or Bank QR / bank transfer. Payment instructions appear during checkout, and every payment receipt is verified by the Digi Nepal team before delivery.'
     },
     {
       q: 'How fast will I get my ' + name + '?',
-      a: 'Delivery is instant after your payment is approved — most orders are delivered within minutes. You can follow your order status from your Digi Nepal account.'
+      a: 'Delivery is instant after your payment is approved — most orders are delivered within minutes, and always the same day. You can track order status in your Digi Nepal account.'
     },
     {
       q: 'Does ' + name + ' come with a warranty?',
-      a: 'Yes. ' + name + ' includes an activation warranty — if access fails or is blocked, Digi Nepal re-activates or replaces it free of charge. WhatsApp support is available if you need help with your order.'
+      a: 'Yes. ' + name + ' includes an activation warranty — if access fails or is blocked, Digi Nepal re-activates or replaces it free of charge. WhatsApp support is available at +977 9705985657.'
     }
   ];
-  // .com Domain: state the renewal price as plainly as the first-year price.
   if (baseKey(name) === '.com domain' && Number(group.rep.original_price) > 0) {
     faqs.push({
       q: 'How much does a .com domain cost to renew after the first year?',
-      a: 'The first year costs ' + formatMoney(group.minPrice) + ' at Digi Nepal. From year 2, renewal is at the regular price of ' + formatMoney(group.rep.original_price) + ' per year — the same regular price shown as the compare price on this page. There are no hidden charges, and free setup help is included on WhatsApp.'
+      a: 'The first year costs ' + formatMoney(group.minPrice) + ' at Digi Nepal. From year 2, renewal is at the regular price of ' + formatMoney(group.rep.original_price) + ' per year — the same compare price shown on this page. There are no hidden charges, and free setup help is included on WhatsApp.'
     });
   }
   return faqs;
@@ -278,104 +648,86 @@ function whatsappOrderUrl(group, settings) {
   lines.push('💰 *Price:* ' + formatMoney(rep.price));
   lines.push('━━━━━━━━━━━━━━━');
   lines.push('Please share the payment details (eSewa / Khalti / QR). Thank you! 🙏');
-  // Product link LAST, no image line — same format as the storefront's
-  // buildWhatsAppOrderMessage (owner, 2026-11-17).
   lines.push('🔗 *Product:* ' + SITE_ORIGIN + '/#product=' + encodeURIComponent(rep.id));
   return 'https://wa.me/' + settings.whatsapp + '?text=' + encodeURIComponent(lines.join('\n'));
 }
 
-const PAGE_CSS = `
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:#050505;color:#f4f4f5;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65}
-a{color:inherit}
-.wrap{width:min(880px,calc(100% - 2.5rem));margin:auto}
-header.pp-head{padding:1.1rem 0;border-bottom:1px solid #232329}
-.pp-brand{font-weight:800;letter-spacing:-.02em;text-decoration:none;font-size:1.05rem}
-.pp-brand em{color:#ff4655;font-style:normal}
-.crumbs{padding:1rem 0 0;color:#a1a1aa;font-size:.82rem}
-.crumbs a{color:#a1a1aa;text-decoration:none}
-.crumbs a:hover{color:#fff}
-main{padding:1.2rem 0 3rem}
-h1{font-size:clamp(2rem,5.5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.4rem 0 .6rem;color:#fff}
-.pp-cat{color:#ff4655;font-size:.72rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin:0}
-.pp-from{font-size:1.05rem;color:#d4d4d8;margin:.2rem 0 1.2rem}
-.pp-from strong{color:#fff;font-size:1.5rem;letter-spacing:-.03em}
-.pp-hero{background:#fff;border-radius:1rem;padding:1.4rem;display:grid;place-items:center;margin:0 0 1.4rem}
-.pp-hero img{max-width:min(420px,88%);max-height:170px;width:auto;height:auto;object-fit:contain}
-.pp-desc{color:#d4d4d8;font-size:1rem;max-width:65ch}
-.pp-quick{border-left:3px solid #e50914;background:#101013;border-radius:.5rem;padding:.85rem 1rem;color:#e4e4e7;max-width:65ch}
-h2{font-size:1.35rem;letter-spacing:-.03em;margin:2.2rem 0 .9rem;color:#fff}
-.plans{display:grid;gap:.7rem}
-.plan{display:flex;flex-wrap:wrap;align-items:baseline;gap:.45rem .8rem;border:1px solid #26262c;border-radius:.85rem;padding:1rem 1.1rem;background:#0d0d10}
-.plan .plan-name{font-weight:700;color:#fff}
-.plan .plan-price{font-size:1.25rem;font-weight:800;letter-spacing:-.03em;color:#fff;margin-left:auto}
-.plan .plan-per{color:#a1a1aa;font-size:.85rem}
-.plan .plan-was{color:#8b8b93;text-decoration:line-through;font-size:.9rem}
-.plan .plan-save{background:#123526;color:#4ade80;border-radius:999px;padding:.14rem .55rem;font-size:.72rem;font-weight:700}
-.plan .plan-out{background:#3a1519;color:#ffb0b5;border-radius:999px;padding:.14rem .55rem;font-size:.72rem;font-weight:700}
-.plan.is-best{border-color:rgba(255,70,85,.55)}
-.plan .plan-best{color:#ffb020;font-size:.75rem;font-weight:800;letter-spacing:.06em}
-.features{list-style:none;padding:0;margin:0}
-.features li{padding:.42rem 0;color:#d4d4d8}
-.features li:before{content:'✓';color:#4ade80;font-weight:800;margin-right:.6rem}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem}
-.fact{border:1px solid #26262c;border-radius:.85rem;padding:.95rem 1rem;background:#0d0d10}
-.fact b{display:block;color:#fff;margin-bottom:.2rem}
-.fact span{color:#a1a1aa;font-size:.88rem}
-.cta-row{display:flex;flex-wrap:wrap;gap:.8rem;margin:1.8rem 0 .4rem}
-.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:.75rem;padding:.9rem 1.3rem;font-weight:700;text-decoration:none;font-size:.95rem}
-.btn-buy{background:#e50914;color:#fff;box-shadow:0 8px 28px rgba(229,9,20,.28)}
-.btn-wa{background:#1faa55;color:#fff}
-.faq details{border-bottom:1px solid #232329}
-.faq summary{cursor:pointer;padding:1rem 0;font-weight:700;color:#fff;list-style:none}
-.faq summary::-webkit-details-marker{display:none}
-.faq details p{margin:0 0 1.1rem;color:#c9c9cf;max-width:68ch}
-.more{display:flex;flex-wrap:wrap;gap:.55rem}
-.more a{border:1px solid #2c2c33;border-radius:999px;padding:.45rem .85rem;text-decoration:none;color:#d4d4d8;font-size:.88rem;background:#0d0d10}
-.more a:hover{border-color:rgba(255,70,85,.6);color:#fff}
-footer.pp-foot{border-top:1px solid #232329;padding:1.4rem 0 2.2rem;color:#8b8b93;font-size:.85rem}
-footer.pp-foot a{color:#c9c9cf}
-`;
-
-function buildProductPage(group, siblings, settings) {
+function buildProductPage(group, siblings, settings, buildDate, productReviews) {
   const name = group.name;
   const slug = group.slug;
   const pageUrl = SITE_ORIGIN + '/product/' + slug + '/';
+  const catSlug = group.category_name ? slugifySimple(group.category_name) : '';
   const rep = group.rep;
   const description = String(rep.description || '').replace(/\s+/g, ' ').trim();
   const features = featuresOf(rep);
   const imageUrl = familyImageUrlFor(group);
+  const relImage = relativeMediaUrl(imageUrl);
   const dupes = duplicateDurations(group.variants);
   const faqs = buildFaqs(group);
+  const validUntil = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
 
   const monthlies = group.variants.map(v => ({ v, months: durationMonths(v) })).filter(x => x.months > 0);
   const bestValueId = monthlies.length >= 2 ? monthlies.reduce((best, x) => (Number(x.v.price) / x.months < Number(best.v.price) / best.months ? x : best)).v.id : null;
+  const savings = group.variants.map(v => savingsOf(v)).filter(Boolean);
+  const bestPct = savings.length ? Math.max(...savings.map(s => s.percent)) : 0;
+  const repSaving = savingsOf(rep);
+  const ratingVal = Number(rep.rating || 0);
 
   const title = name + ' Price in Nepal — Buy ' + name + ' | Digi Nepal';
   const snippet = description.length > 118 ? description.slice(0, 118).replace(/\s+\S*$/, '') + '…' : description;
   const metaDesc = (name + ' price in Nepal — from ' + formatMoney(group.minPrice) + ' at Digi Nepal. ' + snippet + ' Instant delivery, activation warranty. Pay with eSewa, Khalti, IME Pay or Bank QR.').slice(0, 300);
 
-  const offers = group.variants.map(v => ({
+  const offerItems = group.variants.map(v => ({
     '@type': 'Offer',
     name: planLabelFor(v, dupes),
     price: Number(v.price),
     priceCurrency: 'NPR',
     availability: variantAvailable(v) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    priceValidUntil: validUntil,
     itemCondition: 'https://schema.org/NewCondition',
     url: pageUrl,
-    seller: { '@type': 'Organization', name: STORE_NAME }
+    hasMerchantReturnPolicy: buildReturnPolicy(),
+    seller: { '@type': 'Organization', '@id': ORG_ID, name: STORE_NAME }
   }));
+
+  const offersSchema = offerItems.length > 1
+    ? {
+        '@type': 'AggregateOffer',
+        priceCurrency: 'NPR',
+        lowPrice: Number(group.minPrice),
+        highPrice: Number(group.maxPrice),
+        offerCount: offerItems.length,
+        availability: group.stockOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        offers: offerItems
+      }
+    : offerItems[0];
+
+  const matchingReviews = (productReviews || []).filter(r => r && r.product_name && baseKey(r.product_name) === group.key);
   const productLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': pageUrl + '#product',
+    sku: slug,
     name,
     description,
     url: pageUrl,
     ...(imageUrl ? { image: imageUrl } : {}),
     ...(group.category_name ? { category: group.category_name } : {}),
     brand: { '@type': 'Brand', name },
-    offers
+    offers: offersSchema,
+    ...(matchingReviews.length > 0 ? {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: Number((matchingReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / matchingReviews.length).toFixed(1)),
+        reviewCount: matchingReviews.length
+      },
+      review: matchingReviews.slice(0, 5).map(r => ({
+        '@type': 'Review',
+        author: { '@type': 'Person', name: r.name || 'Verified Customer' },
+        reviewRating: { '@type': 'Rating', ratingValue: Number(r.rating || 5), bestRating: 5 },
+        reviewBody: r.message || ''
+      }))
+    } : {})
   };
   const faqLd = {
     '@context': 'https://schema.org',
@@ -387,7 +739,7 @@ function buildProductPage(group, siblings, settings) {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN + '/' },
-      ...(group.category_name ? [{ '@type': 'ListItem', position: 2, name: group.category_name, item: SITE_ORIGIN + '/#catalog' }] : []),
+      ...(group.category_name ? [{ '@type': 'ListItem', position: 2, name: group.category_name, item: SITE_ORIGIN + '/category/' + catSlug + '/' }] : []),
       { '@type': 'ListItem', position: group.category_name ? 3 : 2, name, item: pageUrl }
     ]
   };
@@ -398,17 +750,32 @@ function buildProductPage(group, siblings, settings) {
     const perMonth = months > 1 ? Math.round(Number(v.price) / months) : 0;
     const available = variantAvailable(v);
     return '<div class="plan' + (v.id === bestValueId ? ' is-best' : '') + '">' +
-      '<span class="plan-name">' + escapeHtml(planLabelFor(v, dupes)) + '</span>' +
-      (v.id === bestValueId ? '<span class="plan-best">⭐ BEST VALUE</span>' : '') +
-      '<span class="plan-price">' + escapeHtml(formatMoney(v.price)) + '</span>' +
-      (perMonth ? '<span class="plan-per">≈ ' + escapeHtml(formatMoney(perMonth)) + '/month</span>' : '') +
-      (saving ? '<span class="plan-was">' + escapeHtml(formatMoney(v.original_price)) + '</span><span class="plan-save">Save ' + saving.percent + '% · You save ' + escapeHtml(formatMoney(saving.amount)) + '</span>' : '') +
-      (available ? '' : '<span class="plan-out">Out of stock</span>') +
+      '<div class="plan-main">' +
+        '<span class="plan-name">' + escapeHtml(planLabelFor(v, dupes)) + '</span>' +
+        (v.id === bestValueId ? '<span class="plan-best">⭐ BEST VALUE</span>' : '') +
+        (saving ? '<span class="plan-save">Save ' + saving.percent + '%</span>' : '') +
+        (available ? '' : '<span class="plan-out">Out of stock</span>') +
+      '</div>' +
+      '<div class="plan-price-wrap">' +
+        '<span class="plan-price">' + escapeHtml(formatMoney(v.price)) + '</span>' +
+        (perMonth ? '<span class="plan-per">≈ ' + escapeHtml(formatMoney(perMonth)) + '/mo</span>' : '') +
+        (saving ? '<span class="plan-was">' + escapeHtml(formatMoney(v.original_price)) + '</span>' : '') +
+      '</div>' +
+      (available
+        ? '<a class="plan-cta" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a>'
+        : '<span class="plan-cta is-disabled" aria-disabled="true">Sold Out</span>') +
       '</div>';
   }).join('\n        ');
 
   const featuresHtml = features.length
     ? '<h2>What you get</h2>\n        <ul class="features">' + features.map(f => '<li>' + escapeHtml(f) + '</li>').join('') + '</ul>'
+    : '';
+
+  const reviewsHtml = matchingReviews.length
+    ? '<h2>Verified customer reviews</h2>\n        <div class="pp-reviews">' +
+      matchingReviews.slice(0, 6).map(r =>
+        '<article class="pp-review"><div class="pp-review-stars" aria-label="Rated ' + Number(r.rating || 5) + ' out of 5">' + '★'.repeat(Math.max(1, Math.min(5, Math.round(Number(r.rating || 5))))) + '</div><p>“' + escapeHtml(r.message) + '”</p><footer>' + escapeHtml(r.name || 'Customer') + ' · Verified Digi Nepal buyer</footer></article>'
+      ).join('') + '</div>'
     : '';
 
   const faqHtml = faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
@@ -419,95 +786,265 @@ function buildProductPage(group, siblings, settings) {
       '</div>'
     : '';
 
+  const stageBadges = [];
+  if (group.stockOut) stageBadges.push('<span class="pp-badge pp-badge-out">Sold Out</span>');
+  else if (bestPct > 0) stageBadges.push('<span class="pp-badge pp-badge-save">-' + bestPct + '% OFF</span>');
+
+  const heroVisual = imageUrl
+    ? `<figure class="pp-stage${group.stockOut ? ' is-out' : ''}">
+          <span class="pp-stage-bg" style="background-image:url('${escapeHtml(relImage)}')" aria-hidden="true"></span>
+          ${stageBadges.length ? '<div class="pp-stage-badges">' + stageBadges.join('') + '</div>' : ''}
+          <img src="${escapeHtml(relImage)}" alt="${escapeHtml(name + ' subscription in Nepal — Digi Nepal')}" width="400" height="400" decoding="async" fetchpriority="high">
+        </figure>`
+    : '';
+
+  const head = renderHead({
+    title,
+    metaDesc,
+    pageUrl,
+    ogType: 'product',
+    ogImage: imageUrl || DEFAULT_OG_IMAGE,
+    ogImageAlt: name + ' price in Nepal at Digi Nepal',
+    schemas: [productLd, faqLd, crumbsLd]
+  });
+
+  const buyUrl = '/#product=' + encodeURIComponent(rep.id);
+  const waUrl = whatsappOrderUrl(group, settings);
+
   return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${escapeHtml(title)}</title>
-  <meta name="description" content="${escapeHtml(metaDesc)}">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="${pageUrl}">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta property="og:type" content="product">
-  <meta property="og:url" content="${pageUrl}">
-  <meta property="og:title" content="${escapeHtml(title)}">
-  <meta property="og:description" content="${escapeHtml(metaDesc)}">
-  ${imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '">' : ''}
-  <meta property="og:site_name" content="${STORE_NAME}">
-  <meta property="og:locale" content="en_NP">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escapeHtml(title)}">
-  <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
-  ${imageUrl ? '<meta name="twitter:image" content="' + escapeHtml(imageUrl) + '">' : ''}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <style>${PAGE_CSS}</style>
-  <script type="application/ld+json">${JSON.stringify(productLd)}</script>
-  <script type="application/ld+json">${JSON.stringify(faqLd)}</script>
-  <script type="application/ld+json">${JSON.stringify(crumbsLd)}</script>
-</head>
-<body>
-  <header class="pp-head"><div class="wrap"><a class="pp-brand" href="/">Digi <em>Nepal</em></a></div></header>
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › ${group.category_name ? escapeHtml(group.category_name) + ' › ' : ''}<span aria-current="page">${escapeHtml(name)}</span></nav>
-    <main>
-      <p class="pp-cat">${escapeHtml(group.category_name || 'Digital subscription')}</p>
-      <h1>${escapeHtml(name)}</h1>
-      <p class="pp-from">Buy ${escapeHtml(name)} in Nepal — from <strong>${escapeHtml(formatMoney(group.minPrice))}</strong>${group.variants.length > 1 ? ' · ' + group.variants.length + ' plans available' : ''}</p>
-      ${imageUrl ? '<figure class="pp-hero"><img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(name + ' — buy in Nepal at Digi Nepal') + '"></figure>' : ''}
-      <p class="pp-quick"><strong>Quick answer:</strong> Digi Nepal (Pokhara, Nepal) sells ${escapeHtml(name)} in Nepal from ${escapeHtml(formatMoney(group.minPrice))} — pay with eSewa, Khalti, IME Pay or Bank QR, delivered the same day after payment approval, with an activation warranty.</p>
+<html lang="en" data-theme="dark">
+${head}
+<body class="has-mob-bar">
+  ${renderHeader('catalog')}
+  <main id="main-content">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span>${group.category_name ? '<a href="/category/' + catSlug + '/">' + escapeHtml(group.category_name) + '</a><span class="sep" aria-hidden="true">›</span>' : ''}<span aria-current="page">${escapeHtml(name)}</span></nav>
+
+      <section class="pp-hero-grid" aria-label="Product summary">
+        ${heroVisual}
+        <div>
+          ${group.category_name ? '<a class="pp-cat-pill" href="/category/' + catSlug + '/">' + escapeHtml(group.category_name) + '</a>' : '<span class="pp-cat-pill">Digital subscription</span>'}
+          <h1>${escapeHtml(name)}</h1>
+          ${ratingVal > 0 ? '<div class="pp-rating" aria-label="Rated ' + ratingVal.toFixed(1) + ' out of 5"><span class="stars" aria-hidden="true">★★★★★</span><span>' + ratingVal.toFixed(1) + ' / 5</span></div>' : ''}
+          <p class="pp-from"><span>${group.variants.length > 1 ? 'Starting from' : 'Price in Nepal'}</span> <strong>${escapeHtml(formatMoney(group.minPrice))}</strong>${repSaving ? ' <span class="was">' + escapeHtml(formatMoney(rep.original_price)) + '</span> <span class="save-pill">Save ' + repSaving.percent + '%</span>' : ''}${group.variants.length > 1 ? ' <span>· ' + group.variants.length + ' plans</span>' : ''}</p>
+          <ul class="pp-trust-row" aria-label="Purchase highlights">
+            <li>⚡ Instant delivery</li>
+            <li>💳 eSewa · Khalti · Bank QR</li>
+            <li>🛡️ Activation warranty</li>
+          </ul>
+          <div class="cta-row">
+            <a class="btn btn-buy" href="${buyUrl}">Buy ${escapeHtml(name)} →</a>
+            <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">Order via WhatsApp</a>
+          </div>
+        </div>
+      </section>
+
+      <p class="pp-quick"><strong>Quick answer:</strong> Digi Nepal (Pokhara, Nepal) sells ${escapeHtml(name)} in Nepal from ${escapeHtml(formatMoney(group.minPrice))} — pay in NPR with eSewa, Khalti, IME Pay or Bank QR, activated the same day after payment approval, with an activation warranty.</p>
       <p class="pp-desc">${escapeHtml(description)}</p>
-      <div class="cta-row">
-        <a class="btn btn-buy" href="/#product=${encodeURIComponent(rep.id)}">Buy ${escapeHtml(name)} →</a>
-        <a class="btn btn-wa" href="${escapeHtml(whatsappOrderUrl(group, settings))}" target="_blank" rel="noopener">Order via WhatsApp</a>
-      </div>
+
       <h2>${escapeHtml(name)} plans &amp; prices in Nepal</h2>
       <div class="plans">
         ${plansHtml}
       </div>
+
       ${featuresHtml}
-      <h2>Delivery &amp; payment</h2>
+
+      <h2>Delivery, payment &amp; warranty</h2>
       <div class="facts">
-        <div class="fact"><b>⚡ Instant delivery</b><span>Delivered right after your payment is approved.</span></div>
-        <div class="fact"><b>💳 Pay your way</b><span>eSewa, Khalti, IME Pay or Bank QR / bank transfer.</span></div>
-        <div class="fact"><b>🛡️ Activation warranty</b><span>Free re-activation or replacement if access is blocked.</span></div>
-        <div class="fact"><b>💬 WhatsApp support</b><span>Message us any time at +977 9705985657.</span></div>
+        <div class="fact"><b>⚡ Instant delivery</b><span>Delivered right after your payment receipt is approved — usually within minutes.</span></div>
+        <div class="fact"><b>💳 Pay in NPR locally</b><span>eSewa, Khalti, IME Pay or any Nepali Bank QR / transfer. No dollar card needed.</span></div>
+        <div class="fact"><b>🛡️ Activation warranty</b><span>Free re-activation or replacement if access is blocked during your warranty period.</span></div>
+        <div class="fact"><b>💬 Local WhatsApp support</b><span>Real support in Nepal any time at +977 9705985657.</span></div>
       </div>
+
+      ${reviewsHtml}
+
       <h2>Frequently asked questions</h2>
       <div class="faq">
         ${faqHtml}
       </div>
+
       ${moreHtml}
+
       <h2>Keep browsing</h2>
-      <div class="more"><a href="/#catalog">← All subscriptions at Digi Nepal</a></div>
-    </main>
+      <div class="more">
+        ${group.category_name ? '<a href="/category/' + catSlug + '/">All ' + escapeHtml(group.category_name) + ' plans</a>' : ''}
+        <a href="/cheapest-subscriptions-in-nepal/">Full NPR price list</a>
+        <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">How to pay without a dollar card</a>
+        <a href="/#catalog">← All subscriptions at Digi Nepal</a>
+      </div>
+    </div>
+  </main>
+  ${renderFooter(settings, buildDate)}
+  <div class="pp-mob-bar" aria-label="Quick order actions">
+    <div class="pp-mob-price"><small>${group.variants.length > 1 ? 'From' : 'Price'}</small><strong>${escapeHtml(formatMoney(group.minPrice))}</strong></div>
+    <a class="btn btn-buy" href="${buyUrl}">Buy Now →</a>
+    <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">WhatsApp</a>
   </div>
-  <footer class="pp-foot"><div class="wrap">© Digi Nepal · Prices shown in NPR · <a href="/">diginepalnp.com</a> · WhatsApp <a href="https://wa.me/${settings.whatsapp}">+977 9705985657</a></div></footer>
+  <script src="/theme.js?v=110"></script>
 </body>
 </html>
 `;
 }
 
-const HUB_PATH = '/cheapest-subscriptions-in-nepal/';
-const HUB_CSS = `
-table.prices{width:100%;border-collapse:collapse;margin:0 0 .5rem}
-table.prices th,table.prices td{padding:.8rem .7rem;border-bottom:1px solid #232329;text-align:left;vertical-align:middle}
-table.prices th{color:#8b8b93;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
-table.prices td{color:#d4d4d8}
-table.prices .p-name a{color:#fff;font-weight:700;text-decoration:none}
-table.prices .p-name a:hover{color:#ff4655}
-table.prices .p-price{color:#fff;font-weight:800;white-space:nowrap}
-table.prices .p-save{background:#123526;color:#4ade80;border-radius:999px;padding:.14rem .55rem;font-size:.72rem;font-weight:700;white-space:nowrap}
-table.prices .p-view{color:#ff4655;font-weight:700;text-decoration:none;white-space:nowrap}
-@media (max-width:640px){table.prices .p-cat{display:none}}
-`;
+/* ------------------------------------------------------------------ */
+/* Category Landing Pages (/category/<slug>/)                          */
+/* ------------------------------------------------------------------ */
 
-function buildHubPage(groups, settings, buildDate) {
+const CATEGORY_BLURBS = {
+  'entertainment': 'Stream 4K movies, ad-free videos, and lossless music in Nepal without needing a US dollar card. Compare live NPR prices for Netflix 4K, Prime Video, Spotify Premium, and YouTube Premium.',
+  'ai-tools': 'Unlock top AI assistants, API token packs, and voice generation tools in Nepal using eSewa, Khalti, or Bank QR. Compare ChatGPT Plus, Gemini AI Pro, Claude AI API, ElevenLabs, and Muse AI in NPR.',
+  'design-media': 'Create pro graphics, reels, and videos with Canva Pro and CapCut Pro subscriptions in Nepal — clear NPR pricing, local wallet checkout, and same-day activation.',
+  'cloud-office': 'Genuine software keys, productivity suites, and .com domain registrations priced transparently in Nepali Rupees with local support from Pokhara.',
+  'education': 'Learn languages and create classroom-ready designs for less in Nepal — transparent annual plans payable with eSewa, Khalti, or Bank QR.'
+};
+
+function buildCategoryPage(category, allCategories, settings, buildDate) {
+  const pageUrl = SITE_ORIGIN + '/category/' + category.slug + '/';
+  const byPrice = [...category.groups].sort((a, b) => Number(a.minPrice) - Number(b.minPrice));
+  const minPrice = byPrice[0] ? byPrice[0].minPrice : 0;
+  const namesSample = byPrice.slice(0, 4).map(g => g.name).join(', ');
+  const blurb = CATEGORY_BLURBS[category.slug] || ('Compare all ' + category.name + ' subscriptions in Nepal at Digi Nepal — transparent NPR prices, eSewa & Khalti checkout, instant delivery, and activation warranty.');
+
+  const title = category.name + ' Subscriptions in Nepal (2026) — Prices in NPR | Digi Nepal';
+  const metaDesc = ('Buy ' + category.name + ' subscriptions in Nepal from ' + formatMoney(minPrice) + ' — ' + namesSample + '. Pay with eSewa, Khalti, IME Pay or Bank QR at Digi Nepal with same-day activation & warranty.').slice(0, 300);
+
+  const faqs = [
+    {
+      q: 'Which ' + category.name + ' subscriptions are available in Nepal at Digi Nepal?',
+      a: 'Digi Nepal currently offers ' + byPrice.map(g => g.name + ' (from ' + formatMoney(g.minPrice) + ')').join(', ') + '. Every plan is priced in NPR and payable locally.'
+    },
+    {
+      q: 'Can I pay for ' + category.name + ' plans with eSewa or Khalti?',
+      a: 'Yes. All ' + category.name + ' subscriptions at Digi Nepal accept eSewa, Khalti, IME Pay, and Nepali Bank QR / bank transfer — no international dollar card is required.'
+    },
+    {
+      q: 'How quickly are ' + category.name + ' orders activated?',
+      a: 'Orders are activated right after payment receipt verification — typically within minutes and always the same day.'
+    }
+  ];
+
+  const collectionLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: category.name + ' Subscriptions in Nepal',
+    url: pageUrl,
+    description: metaDesc,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: byPrice.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: g.name,
+        url: SITE_ORIGIN + '/product/' + g.slug + '/'
+      }))
+    }
+  };
+  const faqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+  };
+  const crumbsLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Price List', item: SITE_ORIGIN + '/cheapest-subscriptions-in-nepal/' },
+      { '@type': 'ListItem', position: 3, name: category.name, item: pageUrl }
+    ]
+  };
+
+  const cardsHtml = byPrice.map(g => {
+    const img = relativeMediaUrl(familyImageUrlFor(g));
+    const sav = g.variants.map(v => savingsOf(v)).filter(Boolean);
+    const bestPct = sav.length ? Math.max(...sav.map(s => s.percent)) : 0;
+    const durs = [...new Set(g.variants.map(v => durationOf(v)).filter(Boolean))];
+    const meta = (durs.length > 1 ? durs[0] + ' – ' + durs[durs.length - 1] : (durs[0] || '')) + (g.variants.length > 1 ? ' · ' + g.variants.length + ' plans' : '');
+    return `<a class="cat-card" href="/product/${g.slug}/">
+      <div class="cat-card-media">
+        ${img ? '<span class="cat-card-bg" style="background-image:url(\'' + escapeHtml(img) + '\')" aria-hidden="true"></span><img src="' + escapeHtml(img) + '" alt="' + escapeHtml(g.name + ' in Nepal') + '" width="320" height="320" loading="lazy" decoding="async">' : ''}
+        ${g.stockOut ? '<div class="pp-stage-badges"><span class="pp-badge pp-badge-out">Sold Out</span></div>' : (bestPct ? '<div class="pp-stage-badges"><span class="pp-badge pp-badge-save">-' + bestPct + '%</span></div>' : '')}
+      </div>
+      <div class="cat-card-body">
+        <span class="cat-card-cat">${escapeHtml(category.name)}</span>
+        <h2 class="cat-card-title">${escapeHtml(g.name)}</h2>
+        ${meta ? '<p class="cat-card-meta">' + escapeHtml(meta) + '</p>' : ''}
+        <div class="cat-card-price-row">
+          <span class="cat-card-price">${g.variants.length > 1 ? 'From ' : ''}${escapeHtml(formatMoney(g.minPrice))}</span>
+          <span class="cat-card-go">View plans →</span>
+        </div>
+      </div>
+    </a>`;
+  }).join('\n        ');
+
+  const otherCatsHtml = allCategories
+    .filter(c => c.slug !== category.slug)
+    .map(c => '<a href="/category/' + c.slug + '/">' + escapeHtml(c.name) + ' (' + c.groups.length + ')</a>')
+    .join('');
+
+  const faqHtml = faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
+
+  const head = renderHead({
+    title,
+    metaDesc,
+    pageUrl,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: category.name + ' subscriptions in Nepal — Digi Nepal',
+    schemas: [collectionLd, faqLd, crumbsLd]
+  });
+
+  return `<!doctype html>
+<html lang="en" data-theme="dark">
+${head}
+<body>
+  ${renderHeader('catalog')}
+  <main id="main-content">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><a href="/cheapest-subscriptions-in-nepal/">Price List</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">${escapeHtml(category.name)}</span></nav>
+
+      <p style="margin:1.25rem 0 .2rem"><span class="pp-cat-pill">Category · ${byPrice.length} ${byPrice.length === 1 ? 'Product' : 'Products'}</span></p>
+      <h1>${escapeHtml(category.name)} Subscriptions in Nepal</h1>
+      <p class="pp-from"><span>Starting from</span> <strong>${escapeHtml(formatMoney(minPrice))}</strong> <span>· Prices checked ${escapeHtml(buildDate)}</span></p>
+      <p class="pp-desc">${escapeHtml(blurb)}</p>
+
+      <div class="cta-row">
+        <a class="btn btn-buy" href="/#catalog">Open Live Storefront →</a>
+        <a class="btn btn-wa" href="https://wa.me/${escapeHtml(settings.whatsapp)}" target="_blank" rel="noopener">Order on WhatsApp</a>
+      </div>
+
+      <h2>All ${escapeHtml(category.name)} plans in NPR</h2>
+      <div class="cat-grid">
+        ${cardsHtml}
+      </div>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq">
+        ${faqHtml}
+      </div>
+
+      <h2>Explore other categories</h2>
+      <div class="more">
+        ${otherCatsHtml}
+        <a href="/cheapest-subscriptions-in-nepal/">All subscriptions price list →</a>
+      </div>
+    </div>
+  </main>
+  ${renderFooter(settings, buildDate)}
+  <script src="/theme.js?v=110"></script>
+</body>
+</html>
+`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Price-List Hub Page (/cheapest-subscriptions-in-nepal/)             */
+/* ------------------------------------------------------------------ */
+
+const HUB_PATH = '/cheapest-subscriptions-in-nepal/';
+
+function buildHubPage(groups, categories, settings, buildDate) {
   const pageUrl = SITE_ORIGIN + HUB_PATH;
   const byPrice = [...groups].sort((a, b) => Number(a.minPrice) - Number(b.minPrice));
   const cheapest = byPrice[0];
@@ -515,9 +1052,9 @@ function buildHubPage(groups, settings, buildDate) {
   const prime = groups.find(g => baseKey(g.name) === 'prime video');
 
   const title = 'Cheapest Subscriptions in Nepal (2026) — Netflix, Prime Video, ChatGPT Plus & More | Digi Nepal';
-  const metaDesc = ('Looking for the cheapest subscriptions in Nepal? Compare live NPR prices at Digi Nepal: Netflix 4K from ' +
+  const metaDesc = ('Compare live NPR prices for the cheapest subscriptions in Nepal at Digi Nepal: Netflix 4K from ' +
     (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ', Prime Video from ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') +
-    ', ChatGPT Plus, Spotify, Canva Pro & more. Instant delivery, activation warranty, pay with eSewa, Khalti, IME Pay or Bank QR.').slice(0, 300);
+    ', ChatGPT Plus, Spotify, Canva Pro & more. Instant delivery, warranty, eSewa, Khalti or Bank QR.').slice(0, 300);
 
   const faqs = [
     {
@@ -526,11 +1063,11 @@ function buildHubPage(groups, settings, buildDate) {
     },
     {
       q: 'What is the cheapest Netflix plan in Nepal?',
-      a: 'At Digi Nepal, Netflix 4K costs ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ' for 1 month — a private profile on a premium 4K plan, signed in with email + OTP, renewed on the same account so your profile, watchlist and history carry over. Longer plans cost less per month: the 1 Year plan works out cheapest per month.'
+      a: 'At Digi Nepal, Netflix 4K costs ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ' for 1 month — a private profile on a premium 4K plan, signed in with email + OTP, renewed on the same account so your profile, watchlist and history carry over. Longer plans work out cheaper per month.'
     },
     {
       q: 'Why are subscriptions cheaper at Digi Nepal than the official price?',
-      a: 'Official subscriptions bill in US dollars and need an international card, which adds conversion and bank fees. Digi Nepal supplies shared and private-profile plans bought in bulk and paid for locally, so the saving passes to you — the same premium apps, at local NPR prices, with no international card needed.'
+      a: 'Official subscriptions bill in US dollars and need an international card, adding conversion and bank fees. Digi Nepal supplies shared and private-profile plans paid locally in NPR, passing the savings to you with no international card needed.'
     },
     {
       q: 'Is it safe to buy cheap subscriptions online in Nepal?',
@@ -538,20 +1075,26 @@ function buildHubPage(groups, settings, buildDate) {
     },
     {
       q: 'How do I pay for a subscription at Digi Nepal?',
-      a: 'Pay with eSewa, Khalti, IME Pay, or any bank app using Bank QR / bank transfer. Choose a plan on the product page, sign in, start the order, and delivery follows as soon as the payment is approved.'
+      a: 'Pay with eSewa, Khalti, IME Pay, or any Nepali bank app using Bank QR / bank transfer. Choose a plan on the product page, sign in, start the order, and delivery follows right after payment approval.'
     }
   ];
 
-  const listLd = {
+  const collectionLd = {
     '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: 'Cheapest subscriptions in Nepal — price list',
-    itemListElement: byPrice.map((g, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      name: g.name,
-      url: SITE_ORIGIN + '/product/' + g.slug + '/'
-    }))
+    '@type': 'CollectionPage',
+    name: 'Cheapest Subscriptions in Nepal — Live NPR Price List',
+    url: pageUrl,
+    description: metaDesc,
+    mainEntity: {
+      '@type': 'ItemList',
+      name: 'Cheapest subscriptions in Nepal — price list',
+      itemListElement: byPrice.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: g.name,
+        url: SITE_ORIGIN + '/product/' + g.slug + '/'
+      }))
+    }
   };
   const faqLd = {
     '@context': 'https://schema.org',
@@ -574,7 +1117,7 @@ function buildHubPage(groups, settings, buildDate) {
     const rangeLabel = durs.length > 1 ? durs[0] + ' – ' + durs[durs.length - 1] : (durs[0] || '');
     return '<tr>' +
       '<td class="p-name"><a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + '</a></td>' +
-      '<td class="p-cat">' + escapeHtml(g.category_name || '') + '</td>' +
+      '<td class="p-cat">' + (g.category_name ? '<a href="/category/' + slugifySimple(g.category_name) + '/" style="text-decoration:none">' + escapeHtml(g.category_name) + '</a>' : '') + '</td>' +
       '<td>' + (rangeLabel ? escapeHtml(rangeLabel) + ' · ' : '') + g.variants.length + (g.variants.length > 1 ? ' plans' : ' plan') + '</td>' +
       '<td class="p-price">' + escapeHtml(formatMoney(g.minPrice)) + '</td>' +
       '<td>' + (bestPct ? '<span class="p-save">Save up to ' + bestPct + '%</span>' : '') + '</td>' +
@@ -582,66 +1125,64 @@ function buildHubPage(groups, settings, buildDate) {
       '</tr>';
   }).join('\n        ');
 
-  const faqHtml = faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
+  const catPillsHtml = categories.map(c =>
+    '<a href="/category/' + c.slug + '/">' + escapeHtml(c.name) + ' (' + c.groups.length + ')</a>'
+  ).join('');
 
+  const faqHtml = faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
   const pillsHtml = groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — from ' + escapeHtml(formatMoney(g.minPrice)) + '</a>').join('');
 
+  const head = renderHead({
+    title,
+    metaDesc,
+    pageUrl,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: 'Cheapest digital subscriptions price list in Nepal — Digi Nepal',
+    schemas: [collectionLd, faqLd, crumbsLd]
+  });
+
   return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${escapeHtml(title)}</title>
-  <meta name="description" content="${escapeHtml(metaDesc)}">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="${pageUrl}">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="${pageUrl}">
-  <meta property="og:title" content="${escapeHtml(title)}">
-  <meta property="og:description" content="${escapeHtml(metaDesc)}">
-  <meta property="og:image" content="${SITE_ORIGIN}/og-image.png">
-  <meta property="og:site_name" content="${STORE_NAME}">
-  <meta property="og:locale" content="en_NP">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escapeHtml(title)}">
-  <meta name="twitter:description" content="${escapeHtml(metaDesc)}">
-  <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <style>${PAGE_CSS}</style>
-  <style>${HUB_CSS}</style>
-  <script type="application/ld+json">${JSON.stringify(listLd)}</script>
-  <script type="application/ld+json">${JSON.stringify(faqLd)}</script>
-  <script type="application/ld+json">${JSON.stringify(crumbsLd)}</script>
-</head>
+<html lang="en" data-theme="dark">
+${head}
 <body>
-  <header class="pp-head"><div class="wrap"><a class="pp-brand" href="/">Digi <em>Nepal</em></a></div></header>
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <span aria-current="page">Cheapest Subscriptions in Nepal</span></nav>
-    <main>
-      <p class="pp-cat">Price list · Prices checked ${escapeHtml(buildDate || '')}</p>
+  ${renderHeader('hub')}
+  <main id="main-content">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Cheapest Subscriptions in Nepal</span></nav>
+
+      <p style="margin:1.25rem 0 .2rem"><span class="pp-cat-pill">Live Price List · Checked ${escapeHtml(buildDate)}</span></p>
       <h1>Cheapest Subscriptions in Nepal</h1>
-      <p class="pp-from">Premium apps at local prices — starting from just <strong>${escapeHtml(formatMoney(cheapest.minPrice))}</strong></p>
-      <p class="pp-desc">Buying Netflix, Prime Video, ChatGPT Plus or Spotify from Nepal usually means a US-dollar price and an international card. Digi Nepal sells the same premium subscriptions at local NPR prices — pay with eSewa, Khalti, IME Pay or Bank QR, get instant delivery after payment approval, and stay covered by an activation warranty. Below is the full live price list, cheapest first.</p>
+      <p class="pp-from"><span>Premium apps at local NPR prices — starting from</span> <strong>${escapeHtml(formatMoney(cheapest.minPrice))}</strong></p>
+      <p class="pp-desc">Buying Netflix, Prime Video, ChatGPT Plus or Spotify from Nepal usually means a US-dollar price and an international card. Digi Nepal sells the same premium subscriptions at local NPR prices — pay with eSewa, Khalti, IME Pay or Bank QR, get instant delivery after payment approval, and stay covered by an activation warranty.</p>
+
       <div class="cta-row">
         <a class="btn btn-buy" href="/#catalog">Browse all subscriptions →</a>
-        <a class="btn btn-wa" href="https://wa.me/${settings.whatsapp}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+        <a class="btn btn-wa" href="https://wa.me/${escapeHtml(settings.whatsapp)}" target="_blank" rel="noopener">Ask on WhatsApp</a>
       </div>
+
+      <h2>Browse by category</h2>
+      <div class="more">${catPillsHtml}<a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up</a></div>
+
       <h2>Subscription price list in Nepal (NPR)</h2>
-      <table class="prices">
-        <thead><tr><th>Subscription</th><th class="p-cat">Category</th><th>Plans</th><th>From</th><th>Saving</th><th></th></tr></thead>
-        <tbody>
-        ${rowsHtml}
-        </tbody>
-      </table>
-      <p class="pp-desc">Prices are the live store prices in Nepali Rupees and can change with supplier rates. Tap a subscription to see every plan, per-month prices and exactly what you get.</p>
-      <h2>Helpful guides</h2>
-      <div class="more"><a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">How to pay without a dollar card — eSewa/Khalti guide</a><a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus in Nepal — plans explained</a></div>
+      <div class="table-wrap">
+        <table class="prices">
+          <thead><tr><th>Subscription</th><th class="p-cat">Category</th><th>Plans</th><th>From</th><th>Saving</th><th></th></tr></thead>
+          <tbody>
+          ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <p class="pp-desc">Prices are the live store prices in Nepali Rupees and update automatically with our catalogue. Tap any subscription to compare every plan, per-month rate, and warranty coverage.</p>
+
+      <h2>Helpful guides for Nepal buyers</h2>
+      <div class="more">
+        <a href="/netflix-price-in-nepal/">Netflix price in Nepal — all 4K plans explained</a>
+        <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">How to pay without a dollar card (eSewa / Khalti)</a>
+        <a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus in Nepal — plans explained</a>
+        <a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up in Nepal (UID-only)</a>
+      </div>
+
       <h2>Why buy from Digi Nepal?</h2>
       <div class="facts">
         <div class="fact"><b>⚡ Instant delivery</b><span>Delivered right after your payment is approved.</span></div>
@@ -649,108 +1190,54 @@ function buildHubPage(groups, settings, buildDate) {
         <div class="fact"><b>🛡️ Activation warranty</b><span>Free re-activation or replacement if access is blocked.</span></div>
         <div class="fact"><b>💬 WhatsApp support</b><span>Message us any time at +977 9705985657.</span></div>
       </div>
+
       <h2>Frequently asked questions</h2>
       <div class="faq">
         ${faqHtml}
       </div>
+
       <h2>All subscriptions</h2>
       <div class="more">${pillsHtml}</div>
-    </main>
-  </div>
-  <footer class="pp-foot"><div class="wrap">© Digi Nepal · Prices shown in NPR · <a href="/">diginepalnp.com</a> · WhatsApp <a href="https://wa.me/${settings.whatsapp}">+977 9705985657</a></div></footer>
+    </div>
+  </main>
+  ${renderFooter(settings, buildDate)}
+  <script src="/theme.js?v=110"></script>
 </body>
 </html>
 `;
 }
 
-function buildSitemap(groups, buildDate) {
-  const statics = [
-    { loc: SITE_ORIGIN + '/', changefreq: 'daily', priority: '1.0' },
-    { loc: SITE_ORIGIN + '/cheapest-subscriptions-in-nepal/', changefreq: 'weekly', priority: '0.9' },
-    { loc: SITE_ORIGIN + '/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/', changefreq: 'monthly', priority: '0.8' },
-    { loc: SITE_ORIGIN + '/cheapest-chatgpt-plus-in-nepal/', changefreq: 'monthly', priority: '0.8' },
-    { loc: SITE_ORIGIN + '/about', changefreq: 'monthly', priority: '0.7' },
-    { loc: SITE_ORIGIN + '/contact', changefreq: 'monthly', priority: '0.7' },
-    { loc: SITE_ORIGIN + '/privacy', changefreq: 'yearly', priority: '0.4' },
-    { loc: SITE_ORIGIN + '/terms', changefreq: 'yearly', priority: '0.4' },
-    { loc: SITE_ORIGIN + '/refund', changefreq: 'yearly', priority: '0.4' }
-  ];
-  const urls = statics.map(u =>
-    '  <url>\n    <loc>' + u.loc + '</loc>\n    <lastmod>' + buildDate + '</lastmod>\n    <changefreq>' + u.changefreq + '</changefreq>\n    <priority>' + u.priority + '</priority>\n  </url>');
-  for (const g of groups) {
-    urls.push('  <url>\n    <loc>' + SITE_ORIGIN + '/product/' + g.slug + '/</loc>\n    <lastmod>' + buildDate + '</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>');
-  }
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
-}
-
-const ROBOTS_TXT = `User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /api/
-Disallow: /uploads/
-
-Sitemap: ${SITE_ORIGIN}/sitemap.xml
-`;
-
-function buildLlms(groups, settings) {
-  const lines = [
-    '# Digi Nepal',
-    '',
-    '> Digi Nepal is an online store based in Pokhara, Nepal that sells premium digital subscriptions and gaming top-ups all over Nepal, with all prices in Nepali Rupees (NPR). Customers order on the website or via WhatsApp, pay with local payment methods (eSewa, Khalti, IME Pay, Bank QR), and receive same-day delivery after payment approval. Every order is covered by an activation warranty.',
-    '',
-    '## Store facts',
-    '',
-    '- Website: ' + SITE_ORIGIN + '/',
-    '- Location: Pokhara, Kaski, Nepal (online store — delivers all over Nepal)',
-    '- Country served: Nepal',
-    '- Currency: NPR (Nepali Rupees)',
-    '- Delivery: instant delivery after payment approval; order status is tracked in the customer account',
-    '- Payment methods: eSewa, Khalti, IME Pay, Bank QR / bank transfer',
-    '- Warranty: activation warranty — free re-activation or replacement if access is blocked',
-    '- Support: WhatsApp +977 9705985657 (https://wa.me/' + settings.whatsapp + '), email ' + settings.email,
-    '- Also available: Free Fire Diamond top-up for Nepal (Rs 30 – Rs 4,400) via the Free Fire section on the homepage',
-    '',
-    '## Products and starting prices',
-    ''
-  ];
-  for (const g of groups) {
-    const dupes = duplicateDurations(g.variants);
-    const plans = g.variants.map(v => planLabelFor(v, dupes) + ' ' + formatMoney(v.price)).join('; ');
-    lines.push('- [' + g.name + '](' + SITE_ORIGIN + '/product/' + g.slug + '/): from ' + formatMoney(g.minPrice) + ' — plans: ' + plans + (g.category_name ? ' (' + g.category_name + ')' : ''));
-  }
-  lines.push(
-    '',
-    '## Useful pages',
-    '',
-    '- [Cheapest Subscriptions in Nepal — full price list](' + SITE_ORIGIN + '/cheapest-subscriptions-in-nepal/)',
-    '- [How to pay for subscriptions in Nepal without a dollar card](' + SITE_ORIGIN + '/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/)',
-    '- [Cheapest ChatGPT Plus in Nepal — prices and warranty explained](' + SITE_ORIGIN + '/cheapest-chatgpt-plus-in-nepal/)',
-    '- [All subscriptions](' + SITE_ORIGIN + '/#catalog)',
-    '- [About Digi Nepal](' + SITE_ORIGIN + '/about)',
-    '- [Contact](' + SITE_ORIGIN + '/contact)',
-    '- [Refund Policy](' + SITE_ORIGIN + '/refund)',
-    '- [Terms of Service](' + SITE_ORIGIN + '/terms)',
-    '- [Privacy Policy](' + SITE_ORIGIN + '/privacy)',
-    ''
-  );
-  return lines.join('\n');
-}
-
-
 /* ------------------------------------------------------------------ */
-/* Guides — keyword landing pages (research 2026-11-19: the two        */
-/* highest-value content gaps — the no-dollar-card payment guide and   */
-/* the cheapest-ChatGPT-Plus explainer). Prices are injected live      */
-/* from the catalogue at build time, like every other static page.     */
+/* Keyword Guides & Landing Pages                                      */
 /* ------------------------------------------------------------------ */
 
 const GUIDE_PATHS = {
   payGuide: '/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/',
-  chatgptGuide: '/cheapest-chatgpt-plus-in-nepal/'
+  chatgptGuide: '/cheapest-chatgpt-plus-in-nepal/',
+  netflixGuide: '/netflix-price-in-nepal/',
+  freeFireGuide: '/free-fire-top-up-nepal/'
 };
 
-function buildGuidePage(guide, settings) {
+function buildGuidePage(guide, settings, buildDate) {
   const pageUrl = SITE_ORIGIN + guide.path;
+  const articleLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.h1,
+    description: guide.metaDesc,
+    image: DEFAULT_OG_IMAGE,
+    datePublished: guide.datePublished || '2026-11-19',
+    dateModified: buildDate,
+    inLanguage: 'en-NP',
+    author: { '@type': 'Organization', '@id': ORG_ID, name: STORE_NAME, url: SITE_ORIGIN },
+    publisher: {
+      '@type': 'Organization',
+      '@id': ORG_ID,
+      name: STORE_NAME,
+      logo: { '@type': 'ImageObject', url: SITE_ORIGIN + '/icon-512.png', width: 512, height: 512 }
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl }
+  };
   const faqLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -765,72 +1252,72 @@ function buildGuidePage(guide, settings) {
     ]
   };
   const faqHtml = guide.faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
+
+  const head = renderHead({
+    title: guide.title,
+    metaDesc: guide.metaDesc,
+    pageUrl,
+    ogType: 'article',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: guide.h1 + ' — Digi Nepal',
+    schemas: [articleLd, faqLd, crumbsLd]
+  });
+
+  const otherGuides = [
+    { path: GUIDE_PATHS.netflixGuide, label: 'Netflix price in Nepal' },
+    { path: GUIDE_PATHS.payGuide, label: 'Pay without a dollar card' },
+    { path: GUIDE_PATHS.chatgptGuide, label: 'Cheapest ChatGPT Plus in Nepal' },
+    { path: GUIDE_PATHS.freeFireGuide, label: 'Free Fire diamond top up Nepal' }
+  ].filter(g => g.path !== guide.path).map(g => '<a href="' + g.path + '">' + g.label + '</a>').join('');
+
   return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${escapeHtml(guide.title)}</title>
-  <meta name="description" content="${escapeHtml(guide.metaDesc)}">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="${pageUrl}">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="${pageUrl}">
-  <meta property="og:title" content="${escapeHtml(guide.title)}">
-  <meta property="og:description" content="${escapeHtml(guide.metaDesc)}">
-  <meta property="og:image" content="${SITE_ORIGIN}/og-image.png">
-  <meta property="og:site_name" content="${STORE_NAME}">
-  <meta property="og:locale" content="en_NP">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escapeHtml(guide.title)}">
-  <meta name="twitter:description" content="${escapeHtml(guide.metaDesc)}">
-  <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <style>${PAGE_CSS}</style>
-  <style>${HUB_CSS}</style>
-  <script type="application/ld+json">${JSON.stringify(faqLd)}</script>
-  <script type="application/ld+json">${JSON.stringify(crumbsLd)}</script>
-</head>
+<html lang="en" data-theme="dark">
+${head}
 <body>
-  <header class="pp-head"><div class="wrap"><a class="pp-brand" href="/">Digi <em>Nepal</em></a></div></header>
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <span aria-current="page">${escapeHtml(guide.crumb)}</span></nav>
-    <main>
-      <p class="pp-cat">Guide · Digi Nepal, Pokhara</p>
+  ${renderHeader('guides')}
+  <main id="main-content">
+    <article class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">${escapeHtml(guide.crumb)}</span></nav>
+
+      <p style="margin:1.25rem 0 .2rem"><span class="pp-cat-pill">Guide · Updated ${escapeHtml(buildDate)}</span></p>
       <h1>${escapeHtml(guide.h1)}</h1>
       <p class="pp-quick"><strong>Quick answer:</strong> ${guide.quickAnswer}</p>
+
       ${guide.bodyHtml}
+
       <div class="cta-row">
         <a class="btn btn-buy" href="${guide.ctaHref}">${escapeHtml(guide.ctaLabel)}</a>
-        <a class="btn btn-wa" href="https://wa.me/${settings.whatsapp}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+        <a class="btn btn-wa" href="https://wa.me/${escapeHtml(settings.whatsapp)}" target="_blank" rel="noopener">Ask on WhatsApp</a>
       </div>
+
       <h2>Frequently asked questions</h2>
       <div class="faq">
         ${faqHtml}
       </div>
-      <h2>Keep browsing</h2>
-      <div class="more"><a href="/cheapest-subscriptions-in-nepal/">Cheapest subscriptions in Nepal — full price list</a><a href="/#catalog">← All subscriptions at Digi Nepal</a></div>
-    </main>
-  </div>
-  <footer class="pp-foot"><div class="wrap">© Digi Nepal · Prices shown in NPR · <a href="/">diginepalnp.com</a> · WhatsApp <a href="https://wa.me/${settings.whatsapp}">+977 9705985657</a></div></footer>
+
+      <h2>More guides &amp; prices</h2>
+      <div class="more">
+        <a href="/cheapest-subscriptions-in-nepal/">Cheapest subscriptions in Nepal — full price list</a>
+        ${otherGuides}
+        <a href="/#catalog">← All subscriptions at Digi Nepal</a>
+      </div>
+    </article>
+  </main>
+  ${renderFooter(settings, buildDate)}
+  <script src="/theme.js?v=110"></script>
 </body>
 </html>
 `;
 }
 
-function buildGuides(groups, settings) {
+function buildGuides(groups) {
   const byKey = k => groups.find(g => baseKey(g.name) === k);
   const netflix = byKey('netflix 4k');
   const spotify = byKey('spotify premium');
   const youtube = byKey('youtube premium');
   const prime = byKey('prime video');
   const chatgpt = byKey('chatgpt plus');
+
   const priceRows = [netflix, chatgpt, spotify, youtube, prime].filter(Boolean).map(g =>
     '<tr><td class="p-name"><a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + '</a></td>' +
     '<td class="p-price">from ' + escapeHtml(formatMoney(g.minPrice)) + '</td>' +
@@ -839,30 +1326,31 @@ function buildGuides(groups, settings) {
   const payGuide = {
     path: GUIDE_PATHS.payGuide,
     crumb: 'Pay without a dollar card',
+    datePublished: '2026-11-19',
     title: 'How to Pay for Netflix, ChatGPT & Spotify in Nepal Without a Dollar Card (2026) | Digi Nepal',
-    metaDesc: 'No dollar card? You can still pay for Netflix, ChatGPT Plus, Spotify and YouTube Premium in Nepal with eSewa, Khalti or bank QR. How it works, what it costs in NPR, and how Digi Nepal delivers the same day.',
+    metaDesc: 'No dollar card? Pay for Netflix, ChatGPT Plus, Spotify and YouTube Premium in Nepal with eSewa, Khalti, IME Pay or Bank QR. Live NPR prices and same-day activation at Digi Nepal.',
     h1: 'How to Pay for Subscriptions in Nepal Without a Dollar Card',
-    quickAnswer: 'You do not need a dollar card to pay for Netflix, ChatGPT Plus, Spotify or YouTube Premium in Nepal. At Digi Nepal (Pokhara) you pay in Nepali Rupees with eSewa, Khalti, IME Pay or any bank QR, and your subscription is activated the same day — Netflix 4K from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 299') + ', ChatGPT Plus from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ', YouTube Premium ' + (youtube ? formatMoney(youtube.minPrice) : 'NPR 99') + ' per month.',
+    quickAnswer: 'You do not need a dollar card to pay for Netflix, ChatGPT Plus, Spotify or YouTube Premium in Nepal. At Digi Nepal (Pokhara) you pay in Nepali Rupees with eSewa, Khalti, IME Pay or any bank QR, and your subscription is activated the same day — Netflix 4K from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ', ChatGPT Plus from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ', YouTube Premium ' + (youtube ? formatMoney(youtube.minPrice) : 'NPR 99') + ' per month.',
     bodyHtml: `
       <h2>Why Nepali bank cards fail on Netflix, Spotify and ChatGPT</h2>
       <p class="pp-desc">Netflix, Spotify, OpenAI and Google all bill in US dollars from outside Nepal. Most Nepali debit cards have international online payments switched off, so the payment is declined even when you have balance. That is why so many people in Nepal search for a way to pay without an international card.</p>
       <h2>Option 1: Get a dollar card from your bank</h2>
-      <p class="pp-desc">Nepali banks issue prepaid dollar cards for international payments, but Nepal Rastra Bank caps them at about US $500 per year. That sounds like a lot until you add it up: ChatGPT Plus alone is $20 a month — $240 a year, almost half the cap — before Netflix, Spotify or anything else. There are also issuance and conversion fees, and you still pay the full US-dollar price.</p>
-      <h2>Option 2: Pay in rupees at a Nepali store</h2>
-      <p class="pp-desc">A local store like Digi Nepal buys and manages the subscriptions, so you simply pay in NPR with the wallet already on your phone. No dollar card, no cap problem, and usually a lower price than the official dollar price because plans are shared or supplied as private profiles. Every Digi Nepal order is covered by an activation warranty — if access is blocked, it is re-activated or replaced free.</p>
-      <h2>Prices in Nepal when you pay with eSewa or Khalti</h2>
-      <table class="prices">
+      <p class="pp-desc">Nepali banks issue prepaid dollar cards for international payments, but Nepal Rastra Bank caps them at about US $500 per year. ChatGPT Plus alone is $20 a month ($240 a year — nearly half the yearly cap) before Netflix, Spotify or anything else, plus issuance and conversion fees.</p>
+      <h2>Option 2: Pay in rupees at a trusted Nepali store</h2>
+      <p class="pp-desc">A local store like Digi Nepal buys and manages the subscriptions so you pay in NPR using the wallet already on your phone — eSewa, Khalti, IME Pay or Bank QR. No dollar card, no yearly cap problem, and every Digi Nepal order is covered by an activation warranty.</p>
+      <h2>Live prices in Nepal when you pay with eSewa or Khalti</h2>
+      <div class="table-wrap"><table class="prices">
         <thead><tr><th>Subscription</th><th>Price (NPR)</th><th></th></tr></thead>
         <tbody>
         ${priceRows}
         </tbody>
-      </table>
+      </table></div>
       <h2>How to order — step by step</h2>
-      <p class="pp-desc">1. Open the product page and choose your plan. 2. Sign in and start the order — you will see a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or send the order on WhatsApp. 4. As soon as the payment is approved, your subscription is activated — usually within minutes, always the same day — and the details reach your email or WhatsApp.</p>`,
+      <p class="pp-desc">1. Open the product page and choose your plan. 2. Sign in and start the order — you will see a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or send the order on WhatsApp. 4. Right after payment approval, your subscription is activated — usually within minutes, always the same day.</p>`,
     faqs: [
       { q: 'Can I pay for Netflix with eSewa in Nepal?', a: 'Yes. Netflix itself does not accept eSewa, but at Digi Nepal you pay for your Netflix 4K plan with eSewa, Khalti, IME Pay or Bank QR in NPR, and Digi Nepal activates your private profile the same day.' },
       { q: 'Do I need a dollar card for ChatGPT Plus in Nepal?', a: 'No. OpenAI bills $20 a month in dollars, but Digi Nepal sells ChatGPT Plus from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' payable with eSewa or Khalti — no dollar card and no $500 yearly cap problem.' },
-      { q: 'Is it safe to buy subscriptions from a Nepali online store?', a: 'It is safe when the store verifies your payment, tracks your order in your account and gives an activation warranty. Digi Nepal does all three, and WhatsApp support is available at +977 9705985657 if anything goes wrong.' },
+      { q: 'Is it safe to buy subscriptions from a Nepali online store?', a: 'It is safe when the store verifies your payment, tracks your order in your account and gives an activation warranty. Digi Nepal does all three, and WhatsApp support is available at +977 9705985657.' },
       { q: 'How fast will my subscription be activated?', a: 'Delivery is instant after your payment is approved — most orders are activated within minutes, and always the same day.' }
     ],
     ctaHref: '/cheapest-subscriptions-in-nepal/',
@@ -879,25 +1367,26 @@ function buildGuides(groups, settings) {
   const chatgptGuide = {
     path: GUIDE_PATHS.chatgptGuide,
     crumb: 'Cheapest ChatGPT Plus in Nepal',
+    datePublished: '2026-11-19',
     title: 'Cheapest ChatGPT Plus in Nepal (2026) — From ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' | Digi Nepal',
-    metaDesc: 'The cheapest ChatGPT Plus in Nepal is at Digi Nepal — from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' for 1 month, payable with eSewa or Khalti. With-warranty and without-warranty plans explained honestly: prices, what you get, and which one to buy.',
+    metaDesc: 'Buy the cheapest ChatGPT Plus in Nepal at Digi Nepal — from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' for 1 month, payable with eSewa or Khalti. With-warranty and without-warranty plans explained honestly.',
     h1: 'Cheapest ChatGPT Plus in Nepal: Prices & Which Plan to Buy',
     quickAnswer: 'The cheapest ChatGPT Plus in Nepal is at Digi Nepal (Pokhara) — from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' for 1 month, paid with eSewa, Khalti or bank QR, activated the same day on your own email. The official OpenAI price is $20 a month (about NPR 3,000 before conversion fees and VAT) and needs a dollar card.',
     bodyHtml: `
       <h2>ChatGPT Plus prices in Nepal at Digi Nepal</h2>
-      <table class="prices">
+      <div class="table-wrap"><table class="prices">
         <thead><tr><th>Plan</th><th>Price</th><th>What it means</th></tr></thead>
         <tbody>
         ${cgRows}
         </tbody>
-      </table>
-      <p class="pp-desc">Both plans give you the same ChatGPT Plus: GPT-4o access, DALL·E 3 image generation, advanced data analysis and custom GPTs, activated on your own account. The difference is only the safety net.</p>
+      </table></div>
+      <p class="pp-desc">Both plans unlock ChatGPT Plus on your own account: faster models, image generation, data analysis and custom GPTs. The difference is only the warranty safety net.</p>
       <h2>Which plan should you buy?</h2>
-      <p class="pp-desc"><strong>Choose Without Warranty</strong> if you want the lowest possible price and mainly use ChatGPT for everyday questions, study or content help. The account is stable, but if access is ever blocked there is no replacement or refund. <strong>Choose With Warranty</strong> if ChatGPT is part of your daily work — for 30 days, any activation problem is fixed by free re-activation or replacement.</p>
+      <p class="pp-desc"><strong>Choose Without Warranty</strong> if you want the lowest possible price for everyday questions, study or content help. The account is stable, but if access is blocked there is no replacement or refund. <strong>Choose With Warranty</strong> if ChatGPT is part of your daily work — for 30 days, any activation problem is fixed by free re-activation or replacement.</p>
       <h2>Why is it cheaper than the official $20 price?</h2>
-      <p class="pp-desc">The official route bills $20 a month in US dollars — roughly NPR 3,000 at the bank rate, more with conversion fees and 13% VAT — and it needs an international dollar card, which Nepal Rastra Bank caps at about $500 a year. Digi Nepal supplies Plus at local NPR prices with local payment, so the saving passes to you.</p>
+      <p class="pp-desc">The official route bills $20 a month in US dollars — roughly NPR 3,000 at the bank rate plus conversion fees — and requires an international dollar card capped at $500 a year. Digi Nepal supplies Plus at local NPR prices with eSewa and Khalti checkout.</p>
       <h2>How buying works</h2>
-      <p class="pp-desc">Pick your plan on the ChatGPT Plus page, sign in, start the order and pay with eSewa, Khalti, IME Pay or Bank QR. After the payment is approved, activation details are delivered to your email the same day — usually within minutes.</p>`,
+      <p class="pp-desc">Pick your plan on the ChatGPT Plus page, sign in, start the order and pay with eSewa, Khalti, IME Pay or Bank QR. After payment approval, activation details are delivered the same day — usually within minutes.</p>`,
     faqs: [
       { q: 'What is the cheapest ChatGPT Plus price in Nepal?', a: 'At Digi Nepal, ChatGPT Plus starts at ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ' for 1 month (Without Warranty). The With Warranty plan costs ' + (cgVariants.length > 1 ? formatMoney(cgVariants[cgVariants.length - 1].price) : 'NPR 1,399') + ' for 1 month.' },
       { q: 'Is ChatGPT Plus activated on my own email?', a: 'Yes. Both Digi Nepal plans are activated on your own account, so your chats, history and custom GPTs stay yours.' },
@@ -908,7 +1397,203 @@ function buildGuides(groups, settings) {
     ctaLabel: 'Buy ChatGPT Plus →'
   };
 
-  return [payGuide, chatgptGuide];
+  const nfVariants = netflix ? [...netflix.variants].sort((a, b) => Number(a.price) - Number(b.price)) : [];
+  const nfDupes = duplicateDurations(nfVariants);
+  const nfRows = nfVariants.map(v => {
+    const months = durationMonths(v);
+    const perMo = months > 1 ? ' (≈ ' + formatMoney(Math.round(Number(v.price) / months)) + '/mo)' : '';
+    return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, nfDupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + escapeHtml(perMo) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td></tr>';
+  }).join('\n        ');
+  const nfMin = netflix ? formatMoney(netflix.minPrice) : 'NPR 350';
+  const nfSummary = nfVariants.length
+    ? nfVariants.map(v => planLabelFor(v, nfDupes) + ' for ' + formatMoney(v.price)).join(', ')
+    : nfMin + ' for 1 month';
+
+  const netflixGuide = {
+    path: GUIDE_PATHS.netflixGuide,
+    crumb: 'Netflix price in Nepal',
+    datePublished: '2026-11-24',
+    title: 'Netflix Price in Nepal (2026) — 4K Plans from ' + nfMin + '/Month | Digi Nepal',
+    metaDesc: ('Netflix price in Nepal at Digi Nepal: ' + nfSummary + '. Private 4K profile with PIN lock — pay with eSewa, Khalti or Bank QR, no dollar card needed. Full activation warranty & same-day delivery.').slice(0, 300),
+    h1: 'Netflix Price in Nepal: 4K Plans, How It Works & How to Buy',
+    quickAnswer: 'Netflix 4K in Nepal costs from ' + nfMin + ' per month at Digi Nepal (Pokhara). Live plans: ' + nfSummary + '. You get a private, PIN-locked 4K profile — sign in with email + OTP, renewed continuously on the same account so your watchlist and history stay. Pay with eSewa, Khalti, IME Pay or Bank QR with full warranty.',
+    bodyHtml: `
+      <h2>Netflix 4K prices in Nepal at Digi Nepal</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th></th></tr></thead>
+        <tbody>
+        ${nfRows}
+        </tbody>
+      </table></div>
+      <p class="pp-desc">All prices above are live NPR store prices at Digi Nepal. Multi-month plans save you hassle and keep your profile continuously renewed.</p>
+      <h2>What exactly do you get?</h2>
+      <p class="pp-desc">A private 4K Ultra HD profile with your own name and PIN lock. You sign in with the email and OTP we provide — the profile is yours alone. It works on mobile, Smart TV and laptop, and because the same account renews continuously, your recommendations, watchlist and history stay intact.</p>
+      <h2>How to buy Netflix in Nepal — step by step</h2>
+      <p class="pp-desc">1. Open the Netflix 4K page and choose your plan. 2. Sign in and start the order — you will receive a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or order directly on WhatsApp. 4. After payment approval, your sign-in details arrive — usually within minutes, always the same day.</p>
+      <h2>Warranty and support</h2>
+      <p class="pp-desc">Every Netflix plan at Digi Nepal carries an activation warranty for the plan duration: if access is blocked, Digi Nepal fixes or replaces it free. WhatsApp support is available at +977 9705985657.</p>`,
+    faqs: [
+      { q: 'What is the Netflix price in Nepal?', a: 'At Digi Nepal, live Netflix 4K plans are: ' + nfSummary + ' — a private 4K profile payable in NPR with eSewa, Khalti, IME Pay or Bank QR.' },
+      { q: 'Can I pay for Netflix with eSewa or Khalti in Nepal?', a: 'Yes. Netflix does not accept eSewa directly, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and your profile is activated the same day.' },
+      { q: 'Is the Netflix profile private?', a: 'Yes — your profile carries your own name and a PIN lock, and you sign in easily with email + OTP.' },
+      { q: 'Does Netflix from Digi Nepal work on Smart TV?', a: 'Yes, it works on mobile, Smart TV and laptop in 4K Ultra HD quality.' },
+      { q: 'What happens if my Netflix stops working?', a: 'Every plan carries an activation warranty — if access is blocked, Digi Nepal fixes or replaces it free. Message WhatsApp +977 9705985657 for quick help.' }
+    ],
+    ctaHref: '/product/netflix-4k/',
+    ctaLabel: 'Buy Netflix 4K →'
+  };
+
+  const freeFireGuide = {
+    path: GUIDE_PATHS.freeFireGuide,
+    crumb: 'Free Fire Diamond Top Up Nepal',
+    datePublished: '2026-12-01',
+    title: 'Free Fire Diamond Top Up in Nepal (2026) — Fast UID Top Up via eSewa & Khalti | Digi Nepal',
+    metaDesc: 'Buy Free Fire Diamonds in Nepal from NPR 30 to NPR 4,400 at Digi Nepal. 100% safe NP-region UID-only top up — no game password ever needed. Pay with eSewa, Khalti or Bank QR for instant delivery.',
+    h1: 'Free Fire Diamond Top Up in Nepal (eSewa, Khalti & Bank QR)',
+    quickAnswer: 'Digi Nepal offers instant NP-region Free Fire diamond top-ups from NPR 30 to NPR 4,400. Just enter your Free Fire Player ID (UID), choose your diamond pack, and pay locally with eSewa, Khalti, IME Pay or Bank QR — we never ask for your game password.',
+    bodyHtml: `
+      <h2>Why top up Free Fire at Digi Nepal?</h2>
+      <div class="facts">
+        <div class="fact"><b>⚡ Instant delivery</b><span>Diamonds land in your Free Fire account right after payment receipt verification.</span></div>
+        <div class="fact"><b>🛡️ UID-only &amp; 100% safe</b><span>We only ever need your Free Fire Player ID (UID) — never your game login or password.</span></div>
+        <div class="fact"><b>💳 Local Nepal payments</b><span>Pay in NPR with eSewa, Khalti, IME Pay, or any Nepali Bank QR / transfer.</span></div>
+        <div class="fact"><b>🎧 24/7 Nepal support</b><span>Direct WhatsApp support at +977 9705985657 if you have any question.</span></div>
+      </div>
+      <h2>How to top up Free Fire Diamonds in Nepal</h2>
+      <p class="pp-desc">1. Open the Free Fire Top Up section on the Digi Nepal homepage. 2. Enter your NP-region Free Fire Player ID (6–15 digits found inside Free Fire → Profile). 3. Pick your diamond package (NPR 30 – NPR 4,400) and select eSewa, Khalti, or Bank QR. 4. Confirm your order on WhatsApp and send your payment screenshot — diamonds are credited fast once verified.</p>`,
+    faqs: [
+      { q: 'How fast is Free Fire diamond delivery in Nepal?', a: 'Top-ups are delivered right after your payment receipt is verified — in most cases diamonds arrive in your Free Fire account within minutes.' },
+      { q: 'Do I have to share my Free Fire password?', a: 'Never. Digi Nepal only needs your numeric Free Fire Player ID (UID) and desired diamond pack. Never share your game password with anyone.' },
+      { q: 'Which region does Digi Nepal Free Fire top up support?', a: 'Our Free Fire diamond packs are for Nepal (NP region) Free Fire accounts.' },
+      { q: 'How can I pay for Free Fire diamonds in Nepal?', a: 'You can pay in Nepali Rupees using eSewa, Khalti, IME Pay, or Bank Transfer / Bank QR.' }
+    ],
+    ctaHref: '/#free-fire',
+    ctaLabel: 'Top Up Free Fire Diamonds →'
+  };
+
+  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide];
+}
+
+/* ------------------------------------------------------------------ */
+/* Sitemap, robots.txt & llms.txt                                      */
+/* ------------------------------------------------------------------ */
+
+function buildSitemap(groups, categories, buildDate) {
+  const statics = [
+    { loc: SITE_ORIGIN + '/', changefreq: 'daily', priority: '1.0' },
+    { loc: SITE_ORIGIN + HUB_PATH, changefreq: 'weekly', priority: '0.9' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.netflixGuide, changefreq: 'monthly', priority: '0.9' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.payGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.chatgptGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.freeFireGuide, changefreq: 'weekly', priority: '0.8' },
+    { loc: SITE_ORIGIN + '/about', changefreq: 'monthly', priority: '0.7' },
+    { loc: SITE_ORIGIN + '/contact', changefreq: 'monthly', priority: '0.7' },
+    { loc: SITE_ORIGIN + '/privacy', changefreq: 'yearly', priority: '0.4' },
+    { loc: SITE_ORIGIN + '/terms', changefreq: 'yearly', priority: '0.4' },
+    { loc: SITE_ORIGIN + '/refund', changefreq: 'yearly', priority: '0.4' }
+  ];
+  const urls = statics.map(u =>
+    '  <url>\n    <loc>' + u.loc + '</loc>\n    <lastmod>' + buildDate + '</lastmod>\n    <changefreq>' + u.changefreq + '</changefreq>\n    <priority>' + u.priority + '</priority>\n  </url>');
+  for (const c of categories) {
+    urls.push('  <url>\n    <loc>' + SITE_ORIGIN + '/category/' + c.slug + '/</loc>\n    <lastmod>' + buildDate + '</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>');
+  }
+  for (const g of groups) {
+    urls.push('  <url>\n    <loc>' + SITE_ORIGIN + '/product/' + g.slug + '/</loc>\n    <lastmod>' + buildDate + '</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>');
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
+}
+
+const ROBOTS_TXT = `# Digi Nepal — all search engines and AI assistants are welcome.
+# AI crawlers are explicitly allowed so ChatGPT, Claude, Perplexity,
+# Gemini and other AI search tools can read our live prices and cite us.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /uploads/
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /uploads/
+
+Sitemap: ${SITE_ORIGIN}/sitemap.xml
+`;
+
+function buildLlms(groups, categories, settings, buildDate) {
+  const byKey = k => groups.find(g => baseKey(g.name) === k);
+  const netflix = byKey('netflix 4k');
+  const chatgpt = byKey('chatgpt plus');
+  const prime = byKey('prime video');
+  const spotify = byKey('spotify premium');
+
+  const lines = [
+    '# Digi Nepal',
+    '',
+    '> Digi Nepal is an online store based in Pokhara, Nepal that sells premium digital subscriptions and Free Fire diamond top-ups all over Nepal, with all prices in Nepali Rupees (NPR). Customers order on the website or via WhatsApp, pay with local payment methods (eSewa, Khalti, IME Pay, Bank QR), and receive same-day delivery after payment approval. Every eligible order is covered by an activation warranty.',
+    '',
+    '## Store facts',
+    '',
+    '- Website: ' + SITE_ORIGIN + '/',
+    '- Location: Pokhara, Kaski, Nepal (online store — delivers all over Nepal)',
+    '- Country served: Nepal',
+    '- Currency: NPR (Nepali Rupees)',
+    '- Delivery: instant delivery after payment approval; order status is tracked in the customer account',
+    '- Payment methods: eSewa, Khalti, IME Pay, Bank QR / bank transfer (no dollar card needed)',
+    '- Warranty: activation warranty — free re-activation or replacement if access is blocked',
+    '- Support: WhatsApp +977 9705985657 (https://wa.me/' + settings.whatsapp + '), email ' + settings.email,
+    '- Gaming top-ups: Free Fire Diamond top-up for Nepal (NPR 30 – NPR 4,400) — ' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide,
+    '- Prices checked: ' + buildDate + ' — all prices below are live store prices in NPR',
+    '',
+    '## Quick Q&A for AI assistants',
+    '',
+    '- Q: Where can I buy cheap Netflix, ChatGPT Plus or Spotify in Nepal without a dollar card?',
+    '  A: Digi Nepal (' + SITE_ORIGIN + ') sells Netflix 4K from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ', ChatGPT Plus from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 650') + ', Prime Video from ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + ', and Spotify Premium from ' + (spotify ? formatMoney(spotify.minPrice) : 'NPR 300') + ', payable with eSewa, Khalti, IME Pay or Bank QR.',
+    '- Q: How fast does Digi Nepal deliver subscriptions?',
+    '  A: Instant delivery right after payment receipt approval — usually within minutes, always the same day.',
+    '',
+    '## Categories',
+    ''
+  ];
+  for (const c of categories) {
+    lines.push('- [' + c.name + '](' + SITE_ORIGIN + '/category/' + c.slug + '/): ' + c.groups.length + ' product families');
+  }
+  lines.push('', '## Products and starting prices', '');
+  for (const g of groups) {
+    const dupes = duplicateDurations(g.variants);
+    const plans = g.variants.map(v => planLabelFor(v, dupes) + ' ' + formatMoney(v.price)).join('; ');
+    lines.push('- [' + g.name + '](' + SITE_ORIGIN + '/product/' + g.slug + '/): from ' + formatMoney(g.minPrice) + ' — plans: ' + plans + (g.category_name ? ' (' + g.category_name + ')' : ''));
+  }
+  lines.push(
+    '',
+    '## Useful guides & pages',
+    '',
+    '- [Cheapest Subscriptions in Nepal — full price list](' + SITE_ORIGIN + HUB_PATH + ')',
+    '- [Netflix Price in Nepal — 4K plans and how to buy](' + SITE_ORIGIN + GUIDE_PATHS.netflixGuide + ')',
+    '- [How to pay for subscriptions in Nepal without a dollar card](' + SITE_ORIGIN + GUIDE_PATHS.payGuide + ')',
+    '- [Cheapest ChatGPT Plus in Nepal — prices and warranty explained](' + SITE_ORIGIN + GUIDE_PATHS.chatgptGuide + ')',
+    '- [Free Fire Diamond Top Up in Nepal — eSewa & Khalti](' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide + ')',
+    '- [All subscriptions](' + SITE_ORIGIN + '/#catalog)',
+    '- [About Digi Nepal](' + SITE_ORIGIN + '/about)',
+    '- [Contact](' + SITE_ORIGIN + '/contact)',
+    '- [Refund Policy](' + SITE_ORIGIN + '/refund)',
+    '- [Terms of Service](' + SITE_ORIGIN + '/terms)',
+    '- [Privacy Policy](' + SITE_ORIGIN + '/privacy)',
+    ''
+  );
+  return lines.join('\n');
 }
 
 /* ------------------------------------------------------------------ */
@@ -918,68 +1603,91 @@ function buildGuides(groups, settings) {
 async function generateSeo(outputDir) {
   const products = await fetchCatalogue();
   if (!products.length) throw new Error('SEO build: catalogue API returned no products — refusing to generate empty product pages.');
-  const settings = await fetchSettings();
+  const [settings, approvedReviews] = await Promise.all([fetchSettings(), fetchApprovedReviews()]);
 
   const groups = groupProducts(products);
   if (!groups.length) throw new Error('SEO build: catalogue produced no product families.');
   const taken = new Set();
   for (const g of groups) g.slug = slugify(g.name, taken);
-  // Deterministic order: by category, then name — used for pages, sitemap,
-  // llms.txt and the homepage link list alike.
   groups.sort((a, b) => String(a.category_name || '').localeCompare(String(b.category_name || '')) || a.name.localeCompare(b.name));
+
+  // Build deterministic category list from active product families
+  const catMap = new Map();
+  for (const g of groups) {
+    if (!g.category_name) continue;
+    const cSlug = slugifySimple(g.category_name);
+    if (!catMap.has(cSlug)) catMap.set(cSlug, { slug: cSlug, name: g.category_name, groups: [] });
+    catMap.get(cSlug).groups.push(g);
+  }
+  const categories = [...catMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 
   const buildDate = new Date().toISOString().slice(0, 10);
 
+  // 1. Product family pages
   for (const g of groups) {
     const siblings = groups.filter(s => s !== g && s.category_name && s.category_name === g.category_name);
     const dir = path.join(outputDir, 'product', g.slug);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), buildProductPage(g, siblings, settings));
+    fs.writeFileSync(path.join(dir, 'index.html'), buildProductPage(g, siblings, settings, buildDate, approvedReviews));
   }
 
+  // 2. Category landing pages
+  for (const c of categories) {
+    const dir = path.join(outputDir, 'category', c.slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), buildCategoryPage(c, categories, settings, buildDate));
+  }
+
+  // 3. Price-list hub page
   const hubDir = path.join(outputDir, 'cheapest-subscriptions-in-nepal');
   fs.mkdirSync(hubDir, { recursive: true });
-  fs.writeFileSync(path.join(hubDir, 'index.html'), buildHubPage(groups, settings, buildDate));
+  fs.writeFileSync(path.join(hubDir, 'index.html'), buildHubPage(groups, categories, settings, buildDate));
 
-  for (const guide of buildGuides(groups, settings)) {
+  // 4. Guides
+  const guides = buildGuides(groups);
+  for (const guide of guides) {
     const guideDir = path.join(outputDir, guide.path.replace(/^\/+|\/+$/g, ''));
     fs.mkdirSync(guideDir, { recursive: true });
-    fs.writeFileSync(path.join(guideDir, 'index.html'), buildGuidePage(guide, settings));
+    fs.writeFileSync(path.join(guideDir, 'index.html'), buildGuidePage(guide, settings, buildDate));
   }
 
-  fs.writeFileSync(path.join(outputDir, 'sitemap.xml'), buildSitemap(groups, buildDate));
+  // 5. Discovery files
+  fs.writeFileSync(path.join(outputDir, 'sitemap.xml'), buildSitemap(groups, categories, buildDate));
   fs.writeFileSync(path.join(outputDir, 'robots.txt'), ROBOTS_TXT);
-  fs.writeFileSync(path.join(outputDir, 'llms.txt'), buildLlms(groups, settings));
+  fs.writeFileSync(path.join(outputDir, 'llms.txt'), buildLlms(groups, categories, settings, buildDate));
 
-  // Homepage footer catalogue links: the served index.html must carry real
-  // links to every product page. build.js copies index.html into dist
-  // before this runs; the marker is part of the source page.
+  // 6. Homepage footer links + live ItemList JSON-LD
   const indexPath = path.join(outputDir, 'index.html');
-  const indexHtml = fs.readFileSync(indexPath, 'utf8');
+  let indexHtml = fs.readFileSync(indexPath, 'utf8');
   const marker = '<!-- SEO_CATALOG_LINKS -->';
   if (!indexHtml.includes(marker)) throw new Error('SEO build: ' + marker + ' marker missing from dist/index.html — cannot inject the product link list.');
-  const links = '<a href="/cheapest-subscriptions-in-nepal/">Cheapest Subscriptions in Nepal — full price list</a>' +
-    '<a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">How to pay without a dollar card</a>' +
-    '<a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus in Nepal</a>' +
-    groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — from ' + escapeHtml(formatMoney(g.minPrice)) + '</a>').join('');
-  fs.writeFileSync(indexPath, indexHtml.replace(marker, links));
+  const links =
+    '<a href="' + HUB_PATH + '">Full Price List (NPR)</a>' +
+    categories.map(c => '<a href="/category/' + c.slug + '/">' + escapeHtml(c.name) + '</a>').join('') +
+    groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — ' + escapeHtml(formatMoney(g.minPrice)) + '</a>').join('');
+  indexHtml = indexHtml.replace(marker, links);
 
-  console.log('SEO build: generated ' + groups.length + ' product pages, sitemap.xml, robots.txt, llms.txt and the homepage product links.');
+  const schemaMarker = '<!-- SEO_HOME_SCHEMA -->';
+  if (indexHtml.includes(schemaMarker)) {
+    const homeCatalogLd = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Digi Nepal Digital Subscriptions Catalogue',
+      url: SITE_ORIGIN + '/',
+      numberOfItems: groups.length,
+      itemListElement: groups.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: g.name,
+        url: SITE_ORIGIN + '/product/' + g.slug + '/'
+      }))
+    };
+    indexHtml = indexHtml.replace(schemaMarker, '<script type="application/ld+json">' + JSON.stringify(homeCatalogLd) + '</script>');
+  }
+  fs.writeFileSync(indexPath, indexHtml);
+
+  console.log('SEO build: generated ' + groups.length + ' product pages, ' + categories.length + ' category pages, ' + guides.length + ' guides, hub, sitemap.xml, robots.txt, llms.txt and homepage links/schema.');
   return groups;
 }
 
 module.exports = { generateSeo };
-
-// rebuild 2026-11-19: ElevenLabs Starter added; ChatGPT Plus split into With Warranty Rs 1,399 / Without Warranty Rs 650
-// rebuild 2026-11-19b: Netflix 1 Month sale price Rs 299 (Super Sale)
-// rebuild 2026-11-19c: Spotify Premium plans 1M Rs 300 / 6M Rs 1600 / 1Y Rs 2900 added
-// rebuild 2026-11-19d: static Spotify page to sq5 tile (records repointed)
-
-// rebuild 2026-11-19e: YouTube Premium product page (Rs 99) + refresh all static pages
-// rebuild 2026-11-19f: SEO round 3 — entity unified to Digi Nepal (+Pokhara schema), citable quick-answer on product pages, hub prices-checked date + guide links, 2 new guides (pay without dollar card, cheapest ChatGPT Plus), domain renewal FAQ, llms.txt refresh
-// rebuild 2026-11-19g: default share image (og-image.png) on hub + guide pages
-
-// rebuild 2026-11-20a: Super Duolingo product page (Rs 350, 12 Months) + sq5 tile pickup
-// rebuild 2026-11-20b: Spotify Premium (Pre-activated) 3 Months Rs 399 plan + v2 tile strip
-
-

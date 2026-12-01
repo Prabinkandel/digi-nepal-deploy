@@ -6,6 +6,36 @@
    viewport by their padding+border on every width. Match the
    homepage's box model. */
 *, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 99;
+  transform: translateY(-220%);
+  padding: .6rem 1rem;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: .85rem;
+  border-radius: .6rem;
+  text-decoration: none;
+  transition: transform var(--ease);
+}
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 
 .page-header {
   position: sticky;
@@ -38,9 +68,23 @@
   color: var(--white);
 }
 .page-nav-shell .brand img {
-  width: 36px;
+  width: auto;
   height: 36px;
+  max-width: 180px;
   object-fit: contain;
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.45));
+}
+.page-nav-shell .brand span,
+.page-footer .brand span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .page-nav-shell .page-nav-links {
   display: flex;
@@ -76,9 +120,43 @@
 
 /* ── Page Hero Banner ── */
 .page-hero {
-  padding: 7rem 0 3.5rem;
+  padding: 5.5rem 0 3.5rem;
   background: radial-gradient(ellipse 50% 50% at 50% 80%, rgba(229,9,20,.12), transparent 65%);
   text-align: center;
+}
+.page-hero .container {
+  width: min(var(--container), calc(100% - 3rem));
+  margin: auto;
+}
+.page-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: 0 auto 1.4rem;
+  padding: .35rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.03);
+  color: var(--text-muted);
+  font-size: .78rem;
+  font-weight: 500;
+}
+.page-breadcrumbs a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--ease);
+}
+.page-breadcrumbs a:hover {
+  color: #fff;
+}
+.page-breadcrumbs .crumb-sep {
+  opacity: .45;
+}
+.page-breadcrumbs [aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
 }
 .page-hero .eyebrow {
   margin: 0 0 1rem;
@@ -225,6 +303,7 @@
   font-size: 1.8rem;
   font-weight: 800;
 }
+.team-member h3,
 .team-member h4 {
   margin: 0 0 .25rem;
   color: #fff;
@@ -782,14 +861,99 @@
   font-size: .75rem;
 }
 
+/* ── 404 Page ── */
+.error-404-hero {
+  padding: 7rem 0 6rem;
+}
+.error-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .8rem;
+  margin-top: 2rem;
+}
+.error-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid var(--red);
+  padding: .82rem 1.35rem;
+  border-radius: .75rem;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: .9rem;
+  text-decoration: none;
+  box-shadow: 0 8px 28px rgba(229,9,20,.26);
+  transition: transform var(--ease), background var(--ease);
+}
+.error-cta-primary:hover {
+  background: var(--red-bright);
+  transform: translateY(-2px);
+}
+.error-cta-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid var(--line-strong);
+  padding: .82rem 1.25rem;
+  border-radius: .75rem;
+  background: rgba(255,255,255,.03);
+  color: var(--text);
+  font-weight: 600;
+  font-size: .9rem;
+  text-decoration: none;
+  transition: border-color var(--ease), background var(--ease);
+}
+.error-cta-quiet:hover {
+  border-color: var(--red-bright);
+  background: var(--red-wash);
+}
+.error-404-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem;
+  max-width: 680px;
+  margin: 2.2rem auto 0;
+}
+.error-404-links a {
+  padding: .45rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--ease), color var(--ease);
+}
+.error-404-links a:hover {
+  border-color: rgba(255,31,50,.55);
+  color: #fff;
+}
+
+.page-nav-shell a:focus-visible,
+.page-footer a:focus-visible,
+.page-breadcrumbs a:focus-visible,
+.page-content-grid a:focus-visible,
+.legal-content a:focus-visible,
+.error-404-links a:focus-visible,
+.error-cta-primary:focus-visible,
+.error-cta-quiet:focus-visible {
+  outline: 2px solid var(--red-bright);
+  outline-offset: 2px;
+  border-radius: .35rem;
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .about-cards { grid-template-columns: repeat(2, 1fr); }
   .team-grid { grid-template-columns: repeat(2, 1fr); }
   .contact-layout { grid-template-columns: 1fr; gap: 2rem; }
   .page-nav-shell .page-nav-links { display: none; }
-  .page-footer-grid { grid-template-columns: 2fr 1fr 1fr; }
-  .page-footer-grid > div:last-child { display: none; }
+  .page-footer-grid { grid-template-columns: repeat(3, 1fr); }
+  .page-footer-grid > div:first-child { grid-column: 1 / -1; }
   .account-shell { grid-template-columns: 1fr; }
   .account-sidebar { flex-direction: row; flex-wrap: wrap; padding: 1.2rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .account-user-info { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; margin-right: auto; }
@@ -799,7 +963,7 @@
   .page-header { top: .55rem; padding: 0 .65rem; }
   .page-nav-shell { height: 60px; padding-left: 12px; gap: .6rem; }
   .page-nav-shell .brand span { display: none; }
-  .page-hero { padding: 5.5rem 0 2.5rem; }
+  .page-hero { padding: 4.5rem 0 2.5rem; }
   .page-hero h1 { font-size: clamp(2rem, 9vw, 2.8rem); }
   .about-cards { grid-template-columns: 1fr; }
   .team-grid { grid-template-columns: 1fr; }

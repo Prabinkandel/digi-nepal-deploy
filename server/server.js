@@ -90,7 +90,7 @@ app.use(helmet({
     objectSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'self'"], frameAncestors: ["'none'"]
   }},
   strictTransportSecurity: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
-  referrerPolicy: { policy: 'no-referrer' }
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 
 // Pre-DB Health Check so uptime checks and cold starts never hang
@@ -204,6 +204,13 @@ for (const [route, file] of Object.entries(staticPages)) {
 // ── SEO FILES ─────────────────────────────────────────────────────────────────
 app.get('/robots.txt', (req, res) => res.sendFile(path.join(__dirname, '..', 'robots.txt')));
 app.get('/sitemap.xml', (req, res) => res.sendFile(path.join(__dirname, '..', 'sitemap.xml')));
+app.get('/site.webmanifest', (req, res) => res.type('application/manifest+json').sendFile(path.join(__dirname, '..', 'site.webmanifest')));
+app.get('/google2e8793ea43760990.html', (req, res) => res.sendFile(path.join(__dirname, '..', 'google2e8793ea43760990.html')));
+app.get('/llms.txt', (req, res) => {
+  const distLlms = path.join(__dirname, '../dist/llms.txt');
+  if (require('node:fs').existsSync(distLlms)) return res.type('text/plain').sendFile(distLlms);
+  return res.status(404).type('text/plain').send('Not found');
+});
 
 // Keep API failures machine-readable and avoid exposing stack traces or internals.
 app.use((error, req, res, next) => {
@@ -225,6 +232,8 @@ app.use((error, req, res, next) => {
 });
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found.' });
+  const notFoundPath = path.join(__dirname, '../404.html');
+  try { if (require('node:fs').existsSync(notFoundPath)) return res.status(404).sendFile(notFoundPath); } catch (e) { void e; }
   const indexPath = path.join(__dirname, '../index.html');
   try { if (require('node:fs').existsSync(indexPath)) return res.status(404).sendFile(indexPath); } catch (e) { void e; }
   res.redirect('/');

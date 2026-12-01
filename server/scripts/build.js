@@ -4,7 +4,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const output = path.join(root, 'dist');
 const publicFiles = [
-  'index.html', 'admin.html', 'about.html', 'contact.html', 'privacy.html', 'terms.html', 'refund.html',
+  'index.html', 'admin.html', 'about.html', 'contact.html', 'privacy.html', 'terms.html', 'refund.html', '404.html',
+  'google2e8793ea43760990.html', 'site.webmanifest',
   'style.css', 'animations.css', 'auth.css', 'storefront-polish.css', 'payment-overrides.css', 'store-ui.css', 'mobile-ux.css',
   'responsive-fix.css', 'card-premium.css', 'card-clean.css', 'gaming-trust.css', 'admin.css', 'admin-mobile.css', 'pages.css', 'tokens.css', 'theme.css',
   'app.js', 'admin.js', 'admin-sw.js', 'admin.webmanifest', 'pages.js', 'theme.js', 'logo.png', 'digi-prime-nepal-logo.png', 'logo mm.png', 'dashain-sale-banner.png', 'dashain-sale-banner.jpg',
