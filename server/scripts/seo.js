@@ -260,21 +260,21 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('dn-theme'
 const PAGE_CSS = `
 :root{
   --bg:#050505;--surface:#0d0d10;--surface-raised:#15151a;--card:#111115;
-  --text:#f4f4f5;--text-muted:#a7a7b0;--text-faint:#7a7a85;
+  --text:#f4f4f5;--text-muted:#a7a7b0;--text-faint:#8c8c97;
   --line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.17);
   --red:#e50914;--red-bright:#ff1f32;--red-wash:rgba(229,9,20,.14);
   --green:#34d399;--green-bg:rgba(16,185,129,.14);--amber:#fbbf24;
-  --wa:#1faa55;--wa-hover:#25c262;--nav-bg:rgba(10,10,12,.82);
+  --wa:#15803d;--wa-hover:#166534;--nav-bg:rgba(10,10,12,.82);
   --shadow:0 18px 50px rgba(0,0,0,.42);--ease:180ms cubic-bezier(.2,.8,.2,1);
   color-scheme:dark
 }
 [data-theme="light"]{
   --bg:#f6f6f8;--surface:#ffffff;--surface-raised:#efeff3;--card:#ffffff;
-  --text:#16161a;--text-muted:#55565c;--text-faint:#7b7c84;
+  --text:#16161a;--text-muted:#55565c;--text-faint:#666870;
   --line:rgba(0,0,0,.09);--line-strong:rgba(0,0,0,.17);
   --red:#e50914;--red-bright:#c00711;--red-wash:rgba(229,9,20,.08);
   --green:#0b8a5f;--green-bg:rgba(11,138,95,.11);--amber:#b45309;
-  --wa:#15803d;--wa-hover:#16a34a;--nav-bg:rgba(255,255,255,.88);
+  --wa:#15803d;--wa-hover:#166534;--nav-bg:rgba(255,255,255,.88);
   --shadow:0 14px 36px rgba(0,0,0,.08);
   color-scheme:light
 }
@@ -283,6 +283,7 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--red-bright);outline-offset:2px;border-radius:.35rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .skip-link{position:fixed;top:1rem;left:1rem;z-index:99;transform:translateY(-220%);padding:.6rem 1rem;background:var(--red);color:#fff;font-weight:700;font-size:.85rem;border-radius:.6rem;text-decoration:none;transition:transform var(--ease)}
 .skip-link:focus{transform:translateY(0)}
 .wrap{width:min(1040px,calc(100% - 2.5rem));margin:auto}
@@ -1167,7 +1168,7 @@ ${head}
       <h2>Subscription price list in Nepal (NPR)</h2>
       <div class="table-wrap">
         <table class="prices">
-          <thead><tr><th>Subscription</th><th class="p-cat">Category</th><th>Plans</th><th>From</th><th>Saving</th><th></th></tr></thead>
+          <thead><tr><th>Subscription</th><th class="p-cat">Category</th><th>Plans</th><th>From</th><th>Saving</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody>
           ${rowsHtml}
           </tbody>
@@ -1340,7 +1341,7 @@ function buildGuides(groups) {
       <p class="pp-desc">A local store like Digi Nepal buys and manages the subscriptions so you pay in NPR using the wallet already on your phone — eSewa, Khalti, IME Pay or Bank QR. No dollar card, no yearly cap problem, and every Digi Nepal order is covered by an activation warranty.</p>
       <h2>Live prices in Nepal when you pay with eSewa or Khalti</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Subscription</th><th>Price (NPR)</th><th></th></tr></thead>
+        <thead><tr><th>Subscription</th><th>Price (NPR)</th><th><span class="sr-only">Action</span></th></tr></thead>
         <tbody>
         ${priceRows}
         </tbody>
@@ -1420,7 +1421,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>Netflix 4K prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th><span class="sr-only">Action</span></th></tr></thead>
         <tbody>
         ${nfRows}
         </tbody>
@@ -1656,9 +1657,23 @@ async function generateSeo(outputDir) {
   fs.writeFileSync(path.join(outputDir, 'robots.txt'), ROBOTS_TXT);
   fs.writeFileSync(path.join(outputDir, 'llms.txt'), buildLlms(groups, categories, settings, buildDate));
 
-  // 6. Homepage footer links + live ItemList JSON-LD
+  // 6. Homepage live meta prices + footer links + live ItemList JSON-LD
   const indexPath = path.join(outputDir, 'index.html');
   let indexHtml = fs.readFileSync(indexPath, 'utf8');
+  const priceOf = (k, fallback) => {
+    const found = groups.find(g => baseKey(g.name) === k);
+    return found ? String(Math.round(Number(found.minPrice))) : String(fallback);
+  };
+  const liveTitle = 'Digi Nepal — Netflix 4K Rs ' + priceOf('netflix 4k', 350) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify Rs ' + priceOf('spotify premium', 300) + ' &amp; More in Nepal';
+  const liveDesc = 'Cheapest subscriptions in Nepal — Netflix 4K from Rs ' + priceOf('netflix 4k', 350) + '/mo, YouTube Premium Rs ' + priceOf('youtube premium', 99) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify from Rs ' + priceOf('spotify premium', 300) + ', ChatGPT Plus from Rs ' + priceOf('chatgpt plus', 650) + ', CapCut Pro from Rs ' + priceOf('capcut pro', 59) + ' &amp; more. Pay with eSewa, Khalti or Bank QR, activated the same day with warranty.';
+  indexHtml = indexHtml
+    .replace(/<title>[^<]*<\/title>/, '<title>' + liveTitle + '</title>')
+    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + liveDesc + '">')
+    .replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + liveTitle + '">')
+    .replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + liveDesc + '">')
+    .replace(/<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + liveTitle + '">')
+    .replace(/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + liveDesc + '">');
+
   const marker = '<!-- SEO_CATALOG_LINKS -->';
   if (!indexHtml.includes(marker)) throw new Error('SEO build: ' + marker + ' marker missing from dist/index.html — cannot inject the product link list.');
   const links =

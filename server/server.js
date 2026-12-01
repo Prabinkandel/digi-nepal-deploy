@@ -202,8 +202,16 @@ for (const [route, file] of Object.entries(staticPages)) {
 }
 
 // ── SEO FILES ─────────────────────────────────────────────────────────────────
-app.get('/robots.txt', (req, res) => res.sendFile(path.join(__dirname, '..', 'robots.txt')));
-app.get('/sitemap.xml', (req, res) => res.sendFile(path.join(__dirname, '..', 'sitemap.xml')));
+app.get('/robots.txt', (req, res) => {
+  const distRobots = path.join(__dirname, '../dist/robots.txt');
+  const target = require('node:fs').existsSync(distRobots) ? distRobots : path.join(__dirname, '..', 'robots.txt');
+  return res.type('text/plain').sendFile(target);
+});
+app.get('/sitemap.xml', (req, res) => {
+  const distSitemap = path.join(__dirname, '../dist/sitemap.xml');
+  const target = require('node:fs').existsSync(distSitemap) ? distSitemap : path.join(__dirname, '..', 'sitemap.xml');
+  return res.type('application/xml').sendFile(target);
+});
 app.get('/site.webmanifest', (req, res) => res.type('application/manifest+json').sendFile(path.join(__dirname, '..', 'site.webmanifest')));
 app.get('/google2e8793ea43760990.html', (req, res) => res.sendFile(path.join(__dirname, '..', 'google2e8793ea43760990.html')));
 app.get('/llms.txt', (req, res) => {

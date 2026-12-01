@@ -118,7 +118,7 @@ test('customer can create an order and submit payment proof for verification', a
   const payment = await agent
     .post('/api/payments')
     .set('x-csrf-token', csrf)
-    .send({ order_id: order.body.id, payer_name: 'Payment Customer', transaction_id: 'LOCAL-TEST-2026', payment_method: 'eSewa', phone: '', note: '', media_id: media.body.id });
+    .send({ order_id: order.body.id, payer_name: 'Payment Customer', transaction_id: 'LOCAL-TEST-2026', payment_method: 'eSewa', phone: '9800000000', note: '', media_id: media.body.id });
 
   assert.equal(payment.status, 201, JSON.stringify(payment.body));
   assert.ok(payment.body.payment_id);

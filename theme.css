@@ -174,7 +174,7 @@
   --card-hover: #f6f6f8;
   --text: #16161a;
   --text-muted: #55565c;
-  --text-faint: #8a8b91;
+  --text-faint: #666870;
   --line: rgba(0, 0, 0, .09);
   --line-strong: rgba(0, 0, 0, .16);
   --red-wash: rgba(229, 9, 20, .08);
@@ -2873,11 +2873,13 @@
   margin: 0 0 .85rem;
   color: var(--text);
 }
+.footer .seo-product-link-list,
 .seo-product-link-list {
   display: flex;
   flex-wrap: wrap;
   gap: .48rem .55rem;
   margin: 0;
+  width: 100%;
   max-width: none;
 }
 .seo-product-link-list a {

@@ -466,13 +466,13 @@ function productVisual(product, compact = false) {
   const brandVisual = getBrandEmblem(product.name);
   const cls = 'product-image' + (compact ? ' compact-product-image' : '');
   const overrideLogo = brandLogoOverrideFor(product.name);
-  if (overrideLogo) return '<div class="' + cls + '"><img src="' + overrideLogo + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')"></div>';
+  if (overrideLogo) return '<div class="' + cls + '"><img src="' + overrideLogo + '" alt="' + escapeHtml(product.name || '') + '" width="320" height="320" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')"></div>';
   if (!product.image_url) {
     const logo = brandLogoFor(product.name);
-    if (logo) return '<div class="' + cls + '"><img src="' + logo + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')"></div>';
+    if (logo) return '<div class="' + cls + '"><img src="' + logo + '" alt="' + escapeHtml(product.name || '') + '" width="320" height="320" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')"></div>';
     return '<div class="' + cls + '"><div class="banner-logo-wrap">' + brandVisual + '</div></div>';
   }
-  const img = '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">';
+  const img = '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name || '') + '" width="320" height="320" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">';
   const fallback = '<div style="display:none" class="brand-fallback-wrap">' + brandVisual + '</div>';
   return '<div class="' + cls + '">' + img + fallback + '</div>';
 }
@@ -748,7 +748,7 @@ function productCard(group) {
     ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="price-off-pill">-' + repSaving.percent + '%</span></span>'
     : '<span class="price-extra" aria-hidden="true"></span>';
 
-  return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '" tabindex="0" role="button" aria-label="View ' + escapeHtml(group.name) + ' plans">' +
+  return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-glow" aria-hidden="true"></div>' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
@@ -952,7 +952,7 @@ function renderFlashCards(deals) {
     return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
       (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onerror="this.remove()"></div>'
+        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
         : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
       '<div class="fdc-info">' +
         '<div class="fdc-info-text">' +
