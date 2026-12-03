@@ -4618,3 +4618,126 @@ body:has(dialog[open]) .proof-bubble {
 @media (max-width: 560px) {
   .core-product-row { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   §10. HEADER FIT — SMALL PHONES (branch ui-refactor-preview ONLY;
+   owner decision 2026-12-04 00:21: "Logo ajhai sano gara, sabai rakha"
+   — logo smaller, EVERY header control stays: search, theme toggle,
+   Login, Sign up, hamburger).
+   --------------------------------------------------------------------------
+   PROBLEM (Round 4/5 measured): the header row needs ~528px. The wide
+   brand artwork (dark logo 1024x136 ~ 7.5:1, light 1024x180 ~ 5.7:1)
+   was forced to a 220px-wide box by responsive-fix.css
+   (.brand img { height:38px !important; max-width:220px !important }),
+   so at 360px the hamburger sat +180px off-screen, Sign up +127px,
+   Login effectively invisible — unreachable controls inside a
+   335px pill.
+   FIX (<=560px only; desktop untouched): shrink the logo box, give
+   the shell its full width back (responsive-fix.css caps it at
+   calc(100% - .75rem) !important — beaten here by source order at
+   equal specificity, theme.css loading last), tighten the
+   shell/header padding and the control gaps, drop the menu button's
+   stray margin-left (store-ui.css .25rem), narrow the account
+   buttons — every control stays in the row, in both themes, with
+   one geometry. The logo steps down 18px -> 17px (<=400px) -> 16px
+   (<=365px): 360px is the binding constraint, and 16px is as small
+   as the wordmark can go while staying legible (bold white/red
+   lettering, ~11px cap height) — that is the honest price of
+   keeping every control in one row at 360px, per the owner's
+   "sabai rakha". The logo rules carry !important + higher
+   specificity than responsive-fix.css / store-ui.css, the same
+   pattern PR #97 used on main; at merge time THIS block is the
+   final word and supersedes PR #97's <=560px logo sizing
+   (26px/168px), which measurement showed still left the hamburger
+   ~+128px over at 360px.
+   Tap targets: icon buttons 40px (36px at <=400px), Login / Sign up
+   keep their 44px height from §8 — only their width is trimmed.
+   ========================================================================== */
+@media (max-width: 560px) {
+  .header {
+    padding: 0 .4rem;
+  }
+  .nav-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 8px 0 10px;
+    gap: .3rem;
+  }
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 18px !important;
+    max-height: 18px !important;
+    max-width: 138px !important;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+  .header .menu-button {
+    margin-left: 0;
+  }
+  .header .nav-actions {
+    gap: .5rem;
+  }
+  .header .account-menu {
+    gap: .375rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    padding: .45rem .45rem;
+    font-size: .74rem;
+  }
+}
+@media (max-width: 400px) {
+  .header {
+    padding: 0 .25rem;
+  }
+  .nav-shell {
+    padding: 0 5px 0 8px;
+  }
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 17px !important;
+    max-height: 17px !important;
+    max-width: 130px !important;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+  }
+  .header .nav-actions {
+    gap: .375rem;
+  }
+  .header #account-actions.account-menu {
+    gap: .25rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    padding: .45rem .3rem;
+    font-size: .7rem;
+  }
+}
+@media (max-width: 365px) {
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 16px !important;
+    max-height: 16px !important;
+    max-width: 122px !important;
+  }
+  .header .nav-actions {
+    gap: .3125rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    font-size: .66rem;
+  }
+}
