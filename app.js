@@ -702,74 +702,58 @@ function productCard(group) {
 
   const isFreeFire = group.name.toLowerCase().includes('free fire');
   const arrowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
-  // Cards carry no plan picker: the price row shows FROM + the group's
-  // minimum price and the plans live in the popup. The Buy control
-  // targets the cheapest selectable variant — the minimum-price plan
-  // in the normal case — through data-selected-variant, which the grid
-  // click delegation reads as dataset.selectedVariant (the mechanism
-  // the old card pills used). View Details and card clicks carry no
-  // selection, so the popup opens on its default plan via openGroup.
-  const buyVariant = group.variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || group.variants[0];
-  // UI refactor Phase 1: the Buy control becomes the card footer's
-  // primary "Order Now" button. It keeps the exact classes and data
-  // attributes the grid click delegation has always used, so the
-  // order flow is unchanged — only the label and placement move.
-  const buyAction = isFreeFire
-    ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
-    : (multi
-        ? '<button type="button" class="card-buy card-action" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(buyVariant.id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Order Now</span>' + arrowSvg + '</button>'
-        : '<button type="button" class="card-buy card-action" data-buy="' + escapeHtml(group.variants[0].id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Order Now</span>' + arrowSvg + '</button>');
-  // One full-width pill at the bottom of the card opens the same
-  // popup / group view the old Plans / Details buttons opened.
+  // Round 3 (owner spec 2026-12-03): the card carries ONE action.
+  // The direct-buy "Order Now" button comes off the card — buying
+  // still happens inside the popup exactly as before — and the
+  // single full-width button is View Details, bound to the same
+  // plan-picker popup through the same data-group-view /
+  // data-product attributes it has always carried (card clicks
+  // anywhere open the same popup via the grid delegation). Free
+  // Fire keeps its Top Up action: both of its old buttons fired the
+  // same data-freefire handler, so the one remaining button is that
+  // handler's primary label, byte-identical to the old Buy control.
   const viewAction = isFreeFire
-    ? '<button type="button" class="card-view card-action" data-freefire="true">View Details</button>'
+    ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
     : (multi
         ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
         : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>');
 
-  // Royal-order text block data: rating row (gold stars + number) when
-  // the family carries a rating, and the old info chips (duration range,
-  // plan count, availability) folded into ONE muted line — same data,
-  // no chip row. "Available now" is dropped from the line (the Sold Out
-  // pill / disabled Buy carry the negative state); "Currently
-  // unavailable" (stock count) is kept.
+  // Round 3 text block: the rating condenses to a single-star badge
+  // riding the ONE meta row — "★ 4.8 · 6 Months – 1 Year · 2 plans"
+  // — the same rating value off the same record, no five-star row.
+  // The uppercase category line and the description snippet no
+  // longer render on the card (the category tabs filter already;
+  // the full description lives in the detail modal). "Available
+  // now" stays dropped (the Sold Out pill carries the negative
+  // state); "Currently unavailable" (stock count) is kept.
   const rating = Number(group.rep && group.rep.rating) || 0;
-  const ratingHtml = rating > 0
-    ? '<div class="card-rating" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-stars" aria-hidden="true"><span class="card-stars-fill" style="width:' + Math.round((rating / 5) * 100) + '%">★★★★★</span>★★★★★</span><span class="card-rating-num">' + rating.toFixed(1) + '</span></div>'
+  const ratingBadge = rating > 0
+    ? '<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>'
     : '';
   const metaParts = [];
   if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
   if (multi) metaParts.push(group.variants.length + ' plans');
   if (!group.inStock) metaParts.push('Currently unavailable');
-  // Royal price cluster: the was-price + % pill of the very variant the
-  // FROM price belongs to (the cheapest variant, group.rep), so the
-  // three figures always describe the same plan.
+  const metaBits = ratingBadge ? [ratingBadge, ...metaParts] : metaParts;
+  // Price cluster: the group's minimum price on ONE line with the
+  // cheapest variant's was-price struck through beside it, so both
+  // figures describe the same plan. The −% lives in the corner
+  // badge stack now — the old inline pill duplicated it — and the
+  // FROM label is gone (round 3).
   const repSaving = savingsOf(group.rep);
   const priceExtra = repSaving
-    ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="price-off-pill">-' + repSaving.percent + '%</span></span>'
-    : '<span class="price-extra" aria-hidden="true"></span>';
-  // UI refactor Phase 1: the card gains the product's own short
-  // description (an existing API field the card never rendered),
-  // clamped by CSS to a fixed two-line slot so every card in a row
-  // keeps the same geometry; an empty slot renders when a product
-  // has no description yet.
-  const descHtml = group.description && String(group.description).trim()
-    ? '<p class="card-desc">' + escapeHtml(String(group.description).trim()) + '</p>'
-    : '<p class="card-desc" aria-hidden="true"></p>';
+    ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span></span>'
+    : '';
 
   return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-glow" aria-hidden="true"></div>' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
-      '<div class="card-cat">' + escapeHtml(group.category_name || 'DIGITAL SERVICE') + '</div>' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      ratingHtml +
-      descHtml +
-      '<p class="card-meta-line">' + metaParts.join(' · ') + '</p>' +
+      '<p class="card-meta-line">' + metaBits.join(' · ') + '</p>' +
       '<div class="card-foot">' +
-        '<div class="price-main">' + (multi ? '<small class="price-context">FROM</small>' : '<small class="price-context" aria-hidden="true">&nbsp;</small>') + '<span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
+        '<div class="price-main"><span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
         '<div class="product-actions">' +
-          buyAction +
           viewAction +
         '</div>' +
       '</div>' +
@@ -1348,22 +1332,20 @@ function renderGroupDetail(group, preselectVariantId) {
   };
   // Badge lane for the group banner. The single-product popup has
   // always rendered one (openProduct: discount pill + saleBadge +
-  // duration pill inside .pd-badges), but the group render never did —
-  // so once Netflix became a multi-plan group, its 'dashain' promo
-  // emblem had nowhere to appear: not a CSS cascade issue (§3u's tag
-  // cap was already in place) and not a missing file
-  // (/dashain-sale-banner.png serves 200), the lane markup simply did
-  // not exist on this render path. Mirror the single-product lane for
-  // the selected plan — discount pill + the festive emblem as a tag
-  // (§3u caps it at tag size in this lane) — refreshed in applyPlan()
-  // alongside the price. Text badges (sale/hot/…) stay out of the
-  // group lane: the plan cards and footer already carry them.
+  // duration pill inside .pd-badges); the group render mirrors it
+  // for the selected plan — the discount pill only — refreshed in
+  // applyPlan() alongside the price. Text badges (sale/hot/…) stay
+  // out of the group lane: the plan cards and footer already carry
+  // them. Round 3 (owner spec 2026-12-03): the seasonal 'dashain'
+  // festive emblem no longer renders in this modal lane either —
+  // the badge is product DATA (badge field on the Netflix 4K
+  // 3/6/12-month records) and the data is untouched; the emblem
+  // still shows on the catalogue cards, only the modal hides the
+  // stale seasonal tag.
   const popupBadgesFor = (v) => {
     const badges = [];
     const s = savingsOf(v);
     if (s) badges.push('<span class="store-badge store-badge-save">-' + s.percent + '% off</span>');
-    const badgeText = v.offer_label || v.badge || group.offer_label || '';
-    if (String(badgeText).toLowerCase().includes('dashain')) badges.push(saleBadge(badgeText));
     return badges.join('');
   };
   $('product-detail').innerHTML = '<div class="pd-shell">' +
@@ -1512,7 +1494,10 @@ async function openProduct(id) {
     const badge = product.offer_label || product.badge;
     const badges = [];
     if (saving) badges.push('<span class="store-badge store-badge-save">-' + saving.percent + '% off</span>');
-    if (badge) badges.push(saleBadge(badge));
+    // Round 3: seasonal 'dashain' tags are hidden in the modal
+    // (presentation only — the badge data is untouched, and cards
+    // still show the emblem). Other badges render as before.
+    if (badge && !String(badge).toLowerCase().includes('dashain')) badges.push(saleBadge(badge));
     if (duration) badges.push('<span class="store-badge store-badge-plain">' + escapeHtml(duration) + '</span>');
     const catalogEntry = state.catalog.find(item => item.id === product.id);
     const featureSource = (product.features && product.features.length) ? product.features : ((catalogEntry && catalogEntry.features && catalogEntry.features.length) ? catalogEntry.features : featuresOf(product));

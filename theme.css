@@ -4276,3 +4276,271 @@ body:has(dialog[open]) .proof-bubble {
   background-image: none !important;
   color: var(--text) !important;
 }
+
+/* --------------------------------------------------------------------------
+   §7. UI REFACTOR — ROUND 3 (branch ui-refactor-preview; owner EXACT
+   spec 2026-12-03 23:41, superseding round 1/2 card choices where
+   they conflict). Presentation only — prices, discount maths,
+   content, SEO and every data binding are untouched; app.js changes
+   in this round only remove card furniture (category line,
+   description slot, five-star row, FROM label, the direct-buy
+   button) and hide the seasonal dashain tag inside the modal.
+
+   1) COMPACT CARDS: the stage goes widescreen 16:9 (was 8:5 in §6);
+      the meta row is one non-wrapping line carrying the condensed
+      ★ rating badge; the price is one baseline row (no FROM, no
+      reserved slots); ONE full-width primary button (View Details,
+      36px, solid red — the colour this button carried before the
+      refactor) replaces the stacked pair. Free Fire's remaining
+      Top Up button gets the same 36px height.
+   2) SOCIAL-PROOF BUBBLE moves from the bottom edge (where it sat
+      against the sticky bottom nav and the WhatsApp float) to
+      top-center, just under the sticky header. Its show/hide
+      classes and timers are unchanged — only the anchor and the
+      translate axis move.
+   3) SUPER SALE CAROUSEL: mandatory snap re-asserted with one
+      gutter (1rem) for padding AND scroll-padding, and every deal
+      card snap-aligns to start, so the resting peek is a clean,
+      consistent sliver at every width (store-ui/mobile-ux set
+      three different paddings and a center snap on mobile).
+   4) HERO TRUST: the two stacked pill groups are consolidated in
+      index.html into the one .hero-trust-strip (same texts, same
+      order); here it becomes a single non-wrapping, horizontally
+      scrollable pill row in both themes.
+   5) PRODUCT MODAL: the banner's stark white box (#ffffff base)
+      becomes a dark gradient that sits inside the #0A0A0A theme
+      (light theme gets the matching pale gradient — same geometry);
+      the close button becomes a true 44×44 high-contrast target.
+   6) MODAL CHECKOUT HIERARCHY: Buy now stays the solid primary
+      red (flattened from card-premium's !important gradient);
+      Order via WhatsApp becomes a secondary dark outline with a
+      green border (storefront-polish paints it a filled green
+      gradient at (0,1,0) — the (0,2,0) rules below win).
+   -------------------------------------------------------------------------- */
+
+/* --- 1a. Stage: widescreen banner --- */
+.product-grid .product-card .card-visual .product-image {
+  aspect-ratio: 16 / 9;
+}
+
+/* --- 1b. Meta: one row, condensed rating badge --- */
+.product-grid .product-card .card-meta-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-grid .product-card .card-rating-badge {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.product-grid .product-card .card-rating-star {
+  color: #f5b301;
+}
+
+/* --- 1c. Price: one baseline row, no reserved slots --- */
+.product-grid .product-card .card-foot {
+  padding-top: .5rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  flex-direction: row;
+  align-items: baseline;
+  gap: .45rem;
+  min-height: 0;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 0;
+  }
+}
+.product-grid .product-card .price-extra {
+  min-height: 0;
+  margin-top: 0;
+}
+
+/* --- 1d. One primary button, 36px --- */
+.product-grid .product-card .product-actions {
+  margin-top: .55rem;
+}
+.product-grid .product-card .product-actions .card-view {
+  min-height: 36px !important;
+  height: 36px;
+  padding: .35rem .6rem !important;
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  color: #ffffff !important;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+  color: #ffffff !important;
+}
+/* Free Fire's single Top Up button matches the 36px primary height. */
+.product-grid .product-card .product-actions .card-buy {
+  min-height: 36px !important;
+  height: 36px;
+  padding: .35rem .6rem !important;
+}
+
+/* --- 2. Social-proof bubble: top-center under the header --- */
+.proof-bubble {
+  top: 5.9rem;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  transform: translateX(-50%) translateY(-8px);
+}
+.proof-bubble:not([hidden]) {
+  transform: translateX(-50%) translateY(0);
+}
+.proof-bubble.is-out {
+  transform: translateX(-50%) translateY(-8px);
+}
+@media (max-width: 640px) {
+  .proof-bubble {
+    top: 5.4rem;
+  }
+}
+
+/* --- 3. Super Sale carousel: snap + one gutter --- */
+.flash-carousel {
+  scroll-snap-type: x mandatory;
+  padding: .5rem 1rem 1rem;
+  scroll-padding-left: 1rem;
+  scroll-padding-right: 1rem;
+}
+.flash-deal-card {
+  scroll-snap-align: start;
+}
+
+/* --- 4. Hero trust strip: one scrollable pill row --- */
+.hero-trust-strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: var(--space-4);
+}
+.hero-trust-strip::-webkit-scrollbar {
+  display: none;
+}
+.hero-trust-strip li {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .38rem .7rem;
+  background: rgba(255, 255, 255, .035);
+  font-size: .8rem;
+  font-weight: 650;
+}
+@media (max-width: 640px) {
+  .hero-trust-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-template-columns: none;
+    font-size: .8rem;
+  }
+  .hero-trust-strip li {
+    white-space: nowrap;
+  }
+}
+
+/* --- 5. Product modal: dark banner + 44px close --- */
+.pd-banner {
+  background: linear-gradient(160deg, #1d1d22 0%, #101013 78%);
+}
+[data-theme="light"] .pd-banner {
+  background: linear-gradient(160deg, #f4f4f7 0%, #e9e9ee 78%);
+}
+.product-dialog .dialog-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  background: rgba(0, 0, 0, .72);
+  border: 1px solid rgba(255, 255, 255, .38);
+  color: #ffffff;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+
+/* --- 6. Modal checkout hierarchy --- */
+.pd-actions #start-order {
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  box-shadow: 0 6px 18px rgba(229, 9, 20, .28) !important;
+}
+.pd-actions #start-order:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+}
+.pd-actions .button-whatsapp {
+  background: rgba(37, 211, 102, .07);
+  background-image: none;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: #25d366 !important;
+  color: #eafff3;
+  box-shadow: none;
+}
+.pd-actions .button-whatsapp:hover {
+  background: rgba(37, 211, 102, .16);
+  background-image: none;
+  transform: none;
+  box-shadow: none;
+}
+.pd-actions .button-whatsapp .whatsapp-icon {
+  fill: #25d366;
+}
+[data-theme="light"] .pd-actions .button-whatsapp {
+  background: rgba(37, 211, 102, .08);
+  /* storefront-polish forces color:#fff !important on this button —
+     on the light theme's pale fill that is unreadable, so the dark
+     green text needs !important too. */
+  color: #0e3d21 !important;
+}
+
+/* ==========================================================================
+   UI REFACTOR ROUND 3 — ADDENDUM (branch ui-refactor-preview ONLY)
+   §8. HEADER SPACING + COPY-REVIEW-LINK (owner v3 spec addendum,
+   2026-12-03 23:53)
+   --------------------------------------------------------------------------
+   1) HEADER SPACING: the header control cluster (search icon, theme
+      toggle, account/Login group, menu) gets a uniform ~12px gap and
+      one centred row; every control is a >=44px tap target. PR #95's
+      block above set gap .5rem and the 44px boxes for icon/toggle/
+      menu — these rules widen the gap to .75rem and lift the Login /
+      Sign up buttons (38px tall today) to the same 44px row.
+      NOTE for merge time: this branch predates PR #97 (logo sizing,
+      main theme.css ?v=144) — the rebase brings that block in; these
+      spacing rules are additive and do not touch the logo.
+   2) COPY REVIEW LINK: #review-copy-btn in the public reviews section
+      is hidden from the customer view (presentation only — the button,
+      its click handler and the whole review flow stay in place).
+   ========================================================================== */
+
+/* --- 1. Header spacing --- */
+.header .nav-actions {
+  gap: .75rem;
+  align-items: center;
+}
+.header .account-menu {
+  gap: .75rem;
+  align-items: center;
+}
+.header .account-menu .nav-login,
+.header .account-menu .nav-signup,
+.header .account-menu .nav-user,
+.header .account-menu .nav-signout {
+  min-height: 44px;
+}
+
+/* --- 2. Copy review link: hidden from the public view --- */
+#review-copy-btn {
+  display: none;
+}
