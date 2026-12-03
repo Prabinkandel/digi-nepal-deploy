@@ -4991,3 +4991,491 @@ body:has(dialog[open]) .proof-bubble {
   height: 2rem;
   font-size: 1rem;
 }
+
+/* ==========================================================================
+   §12. UI REFACTOR — ROUND 7, MULTI-PAGE DE-CLUTTER (branch
+   ui-refactor-preview; owner spec 2026-12-04 01:28 — LATEST word wins,
+   implemented through the real system; deviations are in the round
+   report). Presentation + structure only: no prices, discounts, data,
+   badge conditions, schema, auth or checkout mechanics change.
+
+   1) HEADER — the spec REVERSES the owner's 00:21 "keep everything"
+      call: at <=560px the row is logo + Search + theme toggle + Login
+      (12px action gaps). Sign up / Sign out move into the mobile menu:
+      app.js renderAccount() mirrors them into #nav-menu-account inside
+      #site-nav, and this block hides the row copies. The hamburger
+      stays — it is the menu's trigger. Desktop untouched.
+   2) SUPER SALE v2 — flat #121212 cards, 1px #222 borders, NO blurred
+      backdrop copy, NO highlight glow; at <=620px the cards go dense
+      (156px) so two full cards + a peek of the third fit a phone, and
+      the carousel breaks out of the container gutter to use the full
+      viewport width. The discount becomes a flat overlay badge
+      (.fdc-off-badge, rendered by app.js); the price row gains the
+      product's ★ rating (.fdc-rating).
+   3) CATALOG — a sold-out family's single action is now a grayed
+      Sold Out marker (app.js productCard), painted here.
+   4) ACCOUNT / ORDERS — the existing orders dialog gets the spec's
+      dashboard read: metric chips (app.js, computed from the orders
+      already loaded) and dense 1px order cards. Status pills already
+      carry the spec's colours (pending amber, delivered green).
+   5) STATIC PAGES — /gaming, /faqs, /how-it-works, /reviews follow the
+      /prices pattern (tokens + pages + theme CSS). style.css and
+      store-ui.css are NOT loaded there, so the FAQ accordion, steps,
+      hub cards and the reviews grid/cards/buttons get their base
+      styles here, scoped to .page-body / .reviews-page so the
+      homepage is unaffected.
+   6) HOMEPAGE — the How-It-Works summary row and the reviews stub.
+   ========================================================================== */
+
+/* --- 1. Header: menu account holder + slim mobile row --- */
+.nav-menu-account {
+  display: none;
+}
+@media (max-width: 900px) {
+  .nav-shell.menu-open .nav-menu-account {
+    display: flex;
+    gap: .6rem;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .nav-menu-account .nav-menu-auth-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: .65rem;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    font-size: .85rem;
+    cursor: pointer;
+  }
+  .nav-menu-account .nav-signup {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+}
+@media (max-width: 560px) {
+  .header #account-actions .nav-signup,
+  .header #account-actions .nav-logout {
+    display: none !important;
+  }
+  .header .nav-actions {
+    gap: .75rem;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* --- 2. Super Sale v2: flat, dense, zero blur --- */
+.flash-deal-card.fdc-rich.fdc-v3 {
+  background: #121212;
+  border: 1px solid #222;
+  box-shadow: none;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 {
+  background: var(--card);
+  border-color: var(--line);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: #121212;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: var(--surface);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-bg {
+  display: none !important;
+}
+.flash-deal-card.fdc-v3.fdc-highlight {
+  animation: none;
+  box-shadow: none;
+}
+.flash-deal-card .fdc-hl-tag {
+  animation: none;
+  box-shadow: none;
+}
+.fdc-off-badge {
+  position: absolute;
+  top: .45rem;
+  left: .45rem;
+  z-index: 2;
+  background: var(--red);
+  color: #fff;
+  font-size: .64rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: .22rem .45rem;
+  border-radius: 999px;
+}
+.fdc-rating {
+  color: #fbbf24;
+  font-size: .8rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .flash-carousel-wrap {
+    margin-inline: -1rem;
+  }
+  .flash-carousel {
+    gap: .625rem;
+    padding: .5rem 1rem 1rem;
+    scroll-padding-left: 1rem;
+    scroll-padding-right: 1rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 {
+    width: 156px;
+    max-width: 156px;
+    border-radius: .8rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+    aspect-ratio: 16 / 9;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-photo {
+    padding: 3%;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-info {
+    padding: .5rem .6rem .55rem;
+    gap: .45rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-name {
+    font-size: .82rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-price {
+    font-size: .92rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-btn-buy {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    box-shadow: none;
+    flex: 0 0 auto;
+  }
+  [data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 .fdc-btn-buy {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+}
+
+/* --- 3. Catalog: grayed Sold Out action --- */
+.product-grid .product-card .card-action.is-soldout {
+  background: rgba(127, 127, 140, .12);
+  border: 1px solid var(--line);
+  color: var(--text-faint);
+  cursor: not-allowed;
+  opacity: .75;
+}
+
+/* --- 4. Account / orders: metric chips + dense order cards --- */
+.acct-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.acct-metric {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .35rem .75rem;
+  font-size: .75rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, .03);
+}
+.acct-metric b {
+  color: var(--text);
+  margin-left: .3rem;
+}
+[data-theme="light"] .acct-metric {
+  background: rgba(0, 0, 0, .03);
+}
+.order-item {
+  border: 1px solid #222;
+  background: #121212;
+}
+[data-theme="light"] .order-item {
+  border-color: var(--line);
+  background: #ffffff;
+}
+
+/* --- 5. Static pages: FAQ, steps, hub cards, reviews page --- */
+.page-body .section-heading {
+  max-width: 640px;
+  margin: 2.2rem 0 1rem;
+}
+.page-body .section-heading .eyebrow {
+  margin: 0 0 .6rem;
+  color: var(--red-bright);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.page-body .section-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.55rem;
+  letter-spacing: -.03em;
+}
+.page-body .faq-list {
+  border-top: 1px solid var(--line);
+  margin-bottom: 1.5rem;
+}
+.page-body details {
+  border-bottom: 1px solid var(--line);
+}
+.page-body summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.05rem 0;
+  color: var(--text);
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  list-style: none;
+}
+.page-body summary::-webkit-details-marker {
+  display: none;
+}
+.page-body summary span {
+  font-size: 1.35rem;
+  color: var(--red-bright);
+  transition: transform var(--ease);
+}
+.page-body details[open] summary span {
+  transform: rotate(45deg);
+}
+.page-body details p {
+  margin: 0 0 1.2rem;
+  color: var(--text-muted);
+  font-size: .86rem;
+  line-height: 1.6;
+}
+.page-body .steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+.page-body .steps li {
+  padding: 1.2rem 0 0;
+  border-top: 1px solid var(--line-strong);
+}
+.page-body .steps li > span {
+  color: var(--red-bright);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.page-body .steps h3 {
+  font-size: 1rem;
+  margin: .8rem 0 .45rem;
+  color: var(--text);
+}
+.page-body .steps p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .85rem;
+  line-height: 1.6;
+}
+@media (max-width: 900px) {
+  .page-body .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .page-body .steps {
+    grid-template-columns: 1fr;
+  }
+}
+.hub-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+@media (max-width: 620px) {
+  .hub-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.hub-card {
+  display: grid;
+  gap: .35rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+.hub-card strong {
+  font-size: 1.02rem;
+}
+.hub-card span {
+  color: var(--text-muted);
+  font-size: .85rem;
+  line-height: 1.55;
+}
+.hub-card .hub-card-cta {
+  color: var(--red-bright);
+  font-weight: 700;
+  font-size: .88rem;
+}
+.reviews-page .reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+.reviews-page .review-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.05rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.reviews-page .review-stars {
+  color: #fbbf24;
+  font-size: 1.05rem;
+  letter-spacing: .15em;
+  margin-bottom: .85rem;
+}
+.reviews-page .review-text {
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.6;
+  margin: 0 0 1.25rem;
+  flex: 1;
+}
+.reviews-page .review-author {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+}
+.reviews-page .author-avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e50914, #70060d);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 850;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.reviews-page .review-author strong {
+  display: block;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 750;
+}
+.reviews-page .review-author span {
+  display: block;
+  color: var(--text-faint);
+  font-size: .72rem;
+  margin-top: .1rem;
+}
+.reviews-page .button {
+  display: inline-flex;
+  gap: .6rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--red);
+  padding: .83rem 1.15rem;
+  border-radius: .72rem;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.reviews-page .button-quiet {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+/* --- 6. Homepage: HIW summary row + FAQ more link --- */
+.hiw-summary {
+  display: grid;
+  gap: 1.15rem;
+  justify-items: center;
+}
+.hiw-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hiw-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 700;
+  font-size: .92rem;
+  color: var(--text);
+}
+.hiw-row li span {
+  color: var(--red-bright);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.faq-more {
+  margin-top: 1.15rem;
+}
+
+/* --- §12.1 Round 7 measurement fixes (headless, both themes) ---
+   a) Logged-in DARK header at 360px still overflowed by ~13px: the
+      dark logo's 7.5:1 artwork renders ~29px wider than the light
+      logo at the same capped height, and "My account" is wider than
+      "Login". Capping the dark logo's box at <=400px (the contained
+      artwork is unchanged) plus a slimmer Login/My-account padding
+      at <=400px brings every width to zero overflow with the 12px
+      action gaps and 44px targets intact.
+   b) The flash carousel's third card started exactly AT the 360px
+      edge (0px peek): trimming the carousel's inline padding to
+      .25rem (snap padding matches) yields a ~12px peek at 360px
+      while cards 1–2 stay fully visible.
+   c) Catalog stage (item 9's h-24 clamp): the 16:9 stage passes
+      96px only at 430px (101.5px, card width driven) — capped at
+      96px for phone widths; the contained logo is unaffected. */
+@media (max-width: 400px) {
+  .header .brand img.brand-logo-dark {
+    max-width: 106px !important;
+  }
+  .header .account-menu .nav-login {
+    padding-left: .2rem;
+    padding-right: .2rem;
+  }
+}
+@media (max-width: 620px) {
+  .flash-carousel {
+    padding-left: .25rem;
+    padding-right: .25rem;
+    scroll-padding-left: .25rem;
+    scroll-padding-right: .25rem;
+  }
+}
+@media (max-width: 480px) {
+  .product-grid .product-card .card-visual {
+    max-height: 96px;
+  }
+}

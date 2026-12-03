@@ -211,7 +211,7 @@ function setupProofBubble() {
 }
 
 function productSkeletons(count = 8) { return Array.from({length:count}, () => '<article class="product-card skeleton"><div></div></article>').join(''); }
-function setProductLoading() { $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
+function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
 
 /* Pricing helpers: all values come from the live catalogue, never invented. */
 function savingsOf(product) {
@@ -714,9 +714,13 @@ function productCard(group) {
   // handler's primary label, byte-identical to the old Buy control.
   const viewAction = isFreeFire
     ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
-    : (multi
-        ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
-        : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>');
+    : (group.stockOut
+        // Round 7 (owner spec §V): a sold-out family carries exactly one
+        // action — a grayed Sold Out marker in place of View Details.
+        ? '<button type="button" class="card-view card-action is-soldout" disabled aria-disabled="true">Sold Out</button>'
+        : (multi
+            ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
+            : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>'));
 
   // Round 3 text block: the rating condenses to a single-star badge
   // riding the ONE meta row — "★ 4.8 · 6 Months – 1 Year · 2 plans"
@@ -929,6 +933,10 @@ function renderFlashCards(deals) {
 
   carousel.innerHTML = deals.map(({ product, saving }) => {
     const inStock = product.stock === undefined || product.stock === null || Number(product.stock) > 0;
+    const rating = Number(product.rating) || 0;
+    // Round 7: the discount moves to a flat overlay badge on the media
+    // (the price row keeps price + rating only).
+    const offBadge = (saving && saving.percent) ? '<span class="fdc-off-badge">-' + saving.percent + '%</span>' : '';
     const theme = getBrandTheme(product.name, product.category_name, product.brand_color || product.brandColor);
     const tvars = themeVarsString(theme);
     const img = dealImageUrl(product);
@@ -946,14 +954,14 @@ function renderFlashCards(deals) {
     return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
       (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
-        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
+        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()">' + offBadge + '</div>'
+        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span>' + offBadge + '</div>') +
       '<div class="fdc-info">' +
         '<div class="fdc-info-text">' +
           '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
           '<div class="fdc-price-row">' +
             '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
-            (saving && saving.percent ? '<span class="fdc-save-pill">-' + saving.percent + '%</span>' : '') +
+            (rating > 0 ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">★ ' + rating.toFixed(1) + '</span>' : '') +
           '</div>' +
           (!inStock ? '<p class="fdc-out-stock">Currently unavailable</p>' : '') +
         '</div>' +
@@ -994,7 +1002,9 @@ function setupFlashCarousel(deals) {
 
   const cardWidth = () => {
     const first = carousel.querySelector('.flash-deal-card');
-    return first ? first.offsetWidth + 16 : 280;
+    if (!first) return 280;
+    const gap = parseFloat(getComputedStyle(carousel).columnGap) || 16;
+    return first.offsetWidth + gap;
   };
 
   let currentIdx = 0;
@@ -1267,13 +1277,13 @@ function detailPayChips() {
   /* Round 6: authentic brand logos beside clean labels. Khalti and the
      bank logo are the owner's own uploaded official assets (admin
      settings wallet_logo_url / bank_logo_url); the eSewa logo is
-     eSewa's official CDN asset (the og:image of esewa.com.np). IME Pay
-     keeps its text pill: imepay.com.np was unreachable (HTTP 522) when
-     sourcing, and IME Pay now operates merged as "Khalti by IME". */
+     eSewa's official CDN asset (the og:image of esewa.com.np).
+     Round 7: the IME Pay chip is gone — the chips now show ONLY the
+     methods the store actually accepts per its settings
+     (payment_methods = eSewa, Khalti, Bank transfer / QR). */
   return '<div class="pd-pay-chips" aria-label="Payment methods">' +
     '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-esewa" src="https://cdn.esewa.com.np/ui/images/esewa_og.png" alt="" loading="lazy">eSewa</span>' +
     '<span class="pay-chip"><img class="pay-chip-logo" src="/api/media/a853b88e-2545-490f-99ed-e3f89603f3a5" alt="" loading="lazy">Khalti</span>' +
-    '<span class="pay-chip">IME Pay</span>' +
     '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-wide" src="/api/media/fcb1e826-f23c-4eb2-bda1-138b791d1000" alt="" loading="lazy">Bank QR</span>' +
   '</div>';
 }
@@ -1740,6 +1750,35 @@ function renderAccount() {
     signupButton.onclick = () => openAuth('signup');
     holder.append(loginButton, signupButton);
   }
+  /* Round 7 (owner spec §II): on small phones the header row keeps only
+     Login / My account — Sign up (and Sign out, the logged-in row's wide
+     second button) live inside the mobile menu instead. Mirror the same
+     actions into #nav-menu-account (inside #site-nav); theme.css §12
+     hides the row's .nav-signup/.nav-logout at <=560px and shows this
+     holder only when the menu is open. Desktop is untouched. */
+  const menuHolder = $('nav-menu-account');
+  if (menuHolder) {
+    menuHolder.replaceChildren();
+    const closeMenu = () => {
+      document.querySelector('.nav-shell')?.classList.remove('menu-open');
+      $('menu-button')?.setAttribute('aria-expanded', 'false');
+    };
+    const addMenuButton = (label, cls, action) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls + ' nav-menu-auth-btn';
+      b.textContent = label;
+      b.onclick = () => { closeMenu(); action(); };
+      menuHolder.append(b);
+    };
+    if (state.user) {
+      addMenuButton('My account', 'nav-login', () => openOrders());
+      addMenuButton('Sign out', 'nav-logout', () => logoutUser());
+    } else {
+      addMenuButton('Login', 'nav-login', () => openAuth('login'));
+      addMenuButton('Sign up', 'nav-signup', () => openAuth('signup'));
+    }
+  }
 }
 
 async function initAccount() {
@@ -2095,6 +2134,14 @@ async function openOrders() {
     const result = await api('/orders/my?limit=50');
     const orders = result.items || result;
     const initial = (state.user.name || '?').charAt(0).toUpperCase();
+    // Round 7 (owner spec §VI): compact metric chips computed ONLY from
+    // the orders this view already loads — no new endpoints or data.
+    const countByStatus = s => orders.filter(o => o.status === s).length;
+    const metricsHtml = '<div class="acct-metrics" aria-label="Account summary">' +
+      '<span class="acct-metric">Total orders <b>' + orders.length + '</b></span>' +
+      '<span class="acct-metric">Pending <b>' + countByStatus('pending') + '</b></span>' +
+      '<span class="acct-metric">Delivered <b>' + countByStatus('delivered') + '</b></span>' +
+    '</div>';
     
     const ordersListHtml = orders.length ? orders.map(order => {
       const statusClass = 'status-' + escapeHtml(order.status);
@@ -2102,7 +2149,7 @@ async function openOrders() {
         '<div class="order-item-header">' +
           '<div>' +
             '<h4>' + escapeHtml(order.product_name) + '</h4>' +
-            '<p class="order-meta">' + formatMoney(order.price) + ' · Reference <b>' + escapeHtml(String(order.id).slice(0, 8).toUpperCase()) + '</b></p>' +
+            '<p class="order-meta">' + formatMoney(order.price) + ' · Reference <b>' + escapeHtml(String(order.id).slice(0, 8).toUpperCase()) + '</b>' + (order.created_at ? ' · ' + escapeHtml(new Date(order.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : '') + '</p>' +
           '</div>' +
           '<span class="status-pill ' + statusClass + '">' + escapeHtml(order.status) + '</span>' +
         '</div>' +
@@ -2121,7 +2168,8 @@ async function openOrders() {
             '<span class="profile-badge">Active Customer</span>' +
           '</div>' +
         '</div>' +
-        
+        metricsHtml +
+
         '<h3 class="orders-section-title">Customer Details</h3>' +
         '<div class="profile-details-grid">' +
           '<div class="profile-field"><small>Full Name</small><span>' + escapeHtml(state.user.name) + '</span></div>' +
