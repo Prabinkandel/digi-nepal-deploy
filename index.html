@@ -55,7 +55,7 @@
 <link rel="stylesheet" href="gaming-trust.css?v=101">
   <link rel="stylesheet" href="responsive-fix.css?v=101">
   <link rel="stylesheet" href="card-clean.css?v=108">
-  <link rel="stylesheet" href="theme.css?v=148">
+  <link rel="stylesheet" href="theme.css?v=149">
 </head>
 <body>
   <a class="skip-link" href="#catalog">Skip to subscriptions</a>
@@ -69,7 +69,7 @@
     <section class="hero"><div class="container hero-grid">
       <div class="hero-copy"><p class="eyebrow enter">DIGITAL SUBSCRIPTIONS &amp; GAMING · NEPAL</p><h1 class="enter delay-1">One Platform.<br><em class="hero-accent">Every Digital Life.</em></h1><p class="hero-intro enter delay-2">Nepal's all-in-one platform for digital subscriptions and instant gaming top-ups — clear plans, local payments, and receipt-verified orders.</p><div class="hero-actions enter delay-3"><a class="button" href="#catalog">Explore subscriptions <span aria-hidden="true">→</span></a></div></div>
       <div class="hero-art enter delay-2" aria-label="Subscription preview cards"><article class="service-card card-a"><span class="service-mark">✦</span><strong>Discover more</strong><small>Subscriptions made simple</small></article><article class="service-card card-b"><span class="service-mark red">+</span><strong>Choose your plan</strong><small>Details before checkout</small></article><article class="service-card card-c"><span class="verified">✓</span><strong>Order tracking</strong><small>Updates in your account</small></article><img class="hero-prod hp-1" src="/logos/sq4/netflix-4k.webp" alt="" width="86" height="86" aria-hidden="true" loading="lazy" decoding="async"><img class="hero-prod hp-2" src="/logos/sq4/prime-video.webp" alt="" width="74" height="74" aria-hidden="true" loading="lazy" decoding="async"><img class="hero-prod hp-3" src="/logos/sq4/capcut-pro.webp" alt="" width="66" height="66" aria-hidden="true" loading="lazy" decoding="async"><img class="hero-prod hp-4" src="/logos/sq4/canva-pro.webp" alt="" width="58" height="58" aria-hidden="true" loading="lazy" decoding="async"></div>
-    </div><div class="container"><ul class="hero-trust-strip" aria-label="Why shop with Digi Prime Nepal"><li><b class="trust-chip-icon" aria-hidden="true">✓</b> eSewa &amp; Khalti accepted</li><li><b class="trust-chip-icon" aria-hidden="true">✓</b> Receipt-verified orders</li><li><b class="trust-chip-icon" aria-hidden="true">✓</b> Order tracking</li><li>⚡ Instant delivery</li><li>💳 eSewa · Khalti · Bank QR</li><li>🛡️ Activation warranty</li><li>💬 WhatsApp support</li></ul></div></section>
+    </div><div class="container"><ul class="hero-trust-strip" aria-label="Why shop with Digi Prime Nepal"><li><b class="trust-chip-icon" aria-hidden="true">✓</b> eSewa &amp; Khalti accepted</li><li><b class="trust-chip-icon" aria-hidden="true">✓</b> Receipt-verified orders</li><li><b class="trust-chip-icon" aria-hidden="true">✓</b> Order tracking</li><li class="hero-gaming-pill"><button type="button" id="hero-gaming-topup" class="hero-gaming-btn">🎮 Gaming Top-Up</button></li><li>⚡ Instant delivery</li><li>💳 eSewa · Khalti · Bank QR</li><li>🛡️ Activation warranty</li><li>💬 WhatsApp support</li></ul></div></section>
 
     <!-- FLASH SALE SECTION -->
     <section class="flash-sale-section" id="flash-sale">
@@ -102,27 +102,6 @@
     <div class="social-proof-region" id="social-proof-region" aria-live="polite" hidden></div>
 
 
-    <section class="section gaming-topup-section" id="gaming-topup" aria-label="Gaming top-up">
-      <div class="container">
-        <div class="section-heading">
-          <p class="eyebrow">GAMING TOP-UP</p>
-          <h2>Game top-ups, <em>sorted in minutes</em></h2>
-          <p class="section-subhead">Free Fire diamonds and other game credits — pay with eSewa, Khalti or bank QR, delivered after quick receipt verification.</p>
-        </div>
-        <div class="gaming-topup-grid">
-          <article class="gt-card">
-            <h3>Free Fire Diamonds</h3>
-            <p>Instant diamond top-up for NP-region Free Fire accounts. Only your Player ID (UID) is needed — never your game password.</p>
-            <button type="button" class="button" id="gaming-ff-link">Top up Free Fire <span aria-hidden="true">→</span></button>
-          </article>
-          <article class="gt-card">
-            <h3>All game top-ups</h3>
-            <p>Browse every gaming top-up in the catalog — game credits and diamond packs with clear NPR prices on each plan.</p>
-            <button type="button" class="button button-quiet" id="gaming-browse-link">Browse gaming top-ups <span aria-hidden="true">→</span></button>
-          </article>
-        </div>
-      </div>
-    </section>
 
     <section class="categories-section" id="categories"><div class="container"><div class="category-tabs" id="category-tabs" role="tablist" aria-label="Subscription categories"><button class="category active" data-category="" role="tab" aria-selected="true"><span class="cat-ico" aria-hidden="true">▦</span><span>All Products</span></button></div></div></section>
     <section class="section catalog-section" id="catalog"><div class="container"><div class="catalog-heading"><div><p class="eyebrow">EXPLORE</p><h2>All subscriptions</h2></div></div><div class="catalog-toolbar"><label class="catalog-search" id="catalog-search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="catalog-search" type="search" placeholder="Search by name, e.g. Netflix, Canva, Office" autocomplete="off" aria-label="Search subscriptions"><button type="button" class="catalog-search-clear" id="catalog-search-clear" aria-label="Clear search">×</button></label><label class="catalog-sort">Sort <select id="product-sort" aria-label="Sort subscriptions"><option value="newest">Recently added</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option></select></label></div><p class="catalog-status" id="catalog-status" aria-live="polite"></p><div class="product-grid" id="product-grid" aria-live="polite"></div><div class="catalog-empty" id="catalog-empty" hidden><h3>Nothing matches your filters yet.</h3><p>Try another category, clear your search, or come back soon.</p><button class="button button-quiet" id="reset-filter">View all subscriptions</button></div><div class="pagination" id="pagination"></div></div></section>
@@ -289,7 +268,7 @@
     <button class="proof-close" id="proof-close" type="button" aria-label="Dismiss purchase notifications">×</button>
   </aside>
   <script src="theme.js?v=110"></script>
-  <script src="app.js?v=145"></script>
+  <script src="app.js?v=146"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",

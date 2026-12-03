@@ -1236,8 +1236,8 @@ function planOptionCard(variant, selected, dupes, extra) {
   const duplicateDuration = dupes ? dupes.get(durationOf(variant) || variant.name) > 1 : false;
   const variantTail = !duplicateDuration ? '' : ('<span class="plan-tail"> · ' + escapeHtml(planVariantTail(variant)) + '</span>');
   return '<button type="button" class="plan-option' + (selected ? ' selected' : '') + (flaggedOut ? ' is-out' : '') + '" data-plan="' + escapeHtml(variant.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
-    '<span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
-    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span>' +
+    '<span class="plan-top"><span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
+    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span></span>' +
     (extra && extra.best ? '<span class="plan-best-tag">⭐ BEST VALUE</span>' : '') +
     '<span class="plan-price">' + formatMoney(variant.price) + '</span>' +
     (extra && extra.perMonth ? '<span class="plan-per-month">≈ ' + formatMoney(extra.perMonth) + '/month</span>' : '') +
@@ -1264,7 +1264,18 @@ function detailTrustChips() {
 /* Payment-method chips pinned inside the popup footer, so the options
    are visible without scrolling (both detail renders). */
 function detailPayChips() {
-  return '<div class="pd-pay-chips" aria-label="Payment methods"><span>eSewa</span><span>Khalti</span><span>IME Pay</span><span>Bank QR</span></div>';
+  /* Round 6: authentic brand logos beside clean labels. Khalti and the
+     bank logo are the owner's own uploaded official assets (admin
+     settings wallet_logo_url / bank_logo_url); the eSewa logo is
+     eSewa's official CDN asset (the og:image of esewa.com.np). IME Pay
+     keeps its text pill: imepay.com.np was unreachable (HTTP 522) when
+     sourcing, and IME Pay now operates merged as "Khalti by IME". */
+  return '<div class="pd-pay-chips" aria-label="Payment methods">' +
+    '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-esewa" src="https://cdn.esewa.com.np/ui/images/esewa_og.png" alt="" loading="lazy">eSewa</span>' +
+    '<span class="pay-chip"><img class="pay-chip-logo" src="/api/media/a853b88e-2545-490f-99ed-e3f89603f3a5" alt="" loading="lazy">Khalti</span>' +
+    '<span class="pay-chip">IME Pay</span>' +
+    '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-wide" src="/api/media/fcb1e826-f23c-4eb2-bda1-138b791d1000" alt="" loading="lazy">Bank QR</span>' +
+  '</div>';
 }
 
 /* Description clamp for the detail popup (both renders): the full
@@ -2310,18 +2321,10 @@ function bindFreeFireOrder(waNumber) {
   if (crumbGaming) {
     crumbGaming.onclick = () => closeFreeFireProduct(true);
   }
-  const gamingFfLink = $('gaming-ff-link');
-  if (gamingFfLink) {
-    gamingFfLink.onclick = (e) => {
-      e.preventDefault();
+  const heroGamingTopup = $('hero-gaming-topup');
+  if (heroGamingTopup) {
+    heroGamingTopup.onclick = () => {
       openFreeFireProduct();
-    };
-  }
-  const gamingBrowseLink = $('gaming-browse-link');
-  if (gamingBrowseLink) {
-    gamingBrowseLink.onclick = (e) => {
-      e.preventDefault();
-      closeFreeFireProduct(true);
     };
   }
 }

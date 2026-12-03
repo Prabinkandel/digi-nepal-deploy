@@ -4741,3 +4741,253 @@ body:has(dialog[open]) .proof-bubble {
     font-size: .66rem;
   }
 }
+
+/* --------------------------------------------------------------------------
+   §11. UI REFACTOR — ROUND 6, MINIMALIST PASS (branch ui-refactor-preview;
+   owner spec 2026-12-04 00:52 — his LATEST word; where it conflicts with
+   earlier rounds, this block wins). Presentation only: no prices, data,
+   badge conditions, SEO, auth or checkout mechanics change.
+
+   1) HERO + GAMING — Round 4's mid-page #gaming-topup section is DELETED
+      from index.html (its app.js bindings removed with it) and the hero
+      trust strip gains a "Gaming Top-Up" pill that calls the same
+      openFreeFireProduct() the old hero link used. The pill is a real
+      <button> inside its <li>; the li gives up its own padding so the
+      button IS the pill (full-area tap target).
+   2) SUPER SALE — flash cards smaller (248px / 70vw), the near-black
+      .fdc-media frame goes transparent, and the blurred copy behind the
+      photo softens (22px/.55 → 10px/.85) so the heavy side-blur bands
+      read as a faint ambient tint; the photo itself stays contained
+      and uncropped, with a touch more inset.
+   3) GRID ARTWORK — the stage already fills the card top edge-to-edge
+      with the product's ambient backdrop (§3w); §11 reserves a badge
+      lane at the top of the stage (padding-top on .product-image, the
+      ambient is a sibling and still bleeds edge-to-edge) so the
+      contained, centred logo can never run under the badge stack, and
+      the badges shrink to minimal tags — FEATURED smallest. Badge
+      meanings/conditions are app.js data rules, untouched.
+   4) PLAN CARDS — app.js now wraps duration + the "✓ Selected" chip in
+      a .plan-top flex row (justify-between); the chip leaves absolute
+      positioning for good, so spec text ("1M TOKENS, NO WARRANTY",
+      "30B TOKENS") is never covered on any plan card.
+   5) MODAL — banner artwork cap rises slightly (118px / 88%) so it
+      reads as a header card, not a floating box (the §3s aspect-true
+      caps stay — no height:100%, no cover); the sticky footer slims
+      down; the text payment pills become logo chips (owner's uploaded
+      Khalti + Global IME assets from admin settings, eSewa's official
+      CDN logo; IME Pay keeps its text pill — imepay.com.np was
+      unreachable, HTTP 522, and IME Pay now runs merged as
+      "Khalti by IME", whose logo the Khalti chip already carries).
+   6) LOWER SECTIONS — How It Works, reasons, reviews, gaming-trust
+      and Popular Subscriptions get tighter section padding, smaller
+      icon boxes and less card padding. Content and text unchanged.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Hero Gaming Top-Up pill --- */
+.hero-trust-strip li.hero-gaming-pill {
+  padding: 0;
+}
+.hero-gaming-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 38px;
+  padding: .45rem .75rem;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hero-gaming-btn:hover {
+  color: var(--red-bright);
+}
+.hero-gaming-btn:focus-visible {
+  outline: 2px solid var(--red-bright);
+  outline-offset: 2px;
+}
+
+/* --- 2. Super Sale carousel: smaller, cleaner, no dark frame --- */
+.flash-deal-card.fdc-rich.fdc-v3 {
+  width: min(248px, 70vw);
+  max-width: 248px;
+  border-radius: .9rem;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: transparent;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-bg {
+  filter: blur(10px) brightness(.85) saturate(1.1);
+  transform: scale(1.12);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-photo {
+  padding: 4%;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-info {
+  padding: .5rem .7rem .55rem;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-name {
+  font-size: .9rem;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-price {
+  font-size: .98rem;
+}
+
+/* --- 3. Grid stage: badge lane reserved; minimal badge tags --- */
+.product-grid .product-card .card-visual .product-image {
+  padding-top: 1.7rem;
+}
+.product-grid .product-card .badge-slot-left {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+.product-card .card-ambient {
+  filter: blur(22px) saturate(1.3) brightness(.85);
+}
+.product-card.is-out .card-ambient {
+  filter: blur(22px) saturate(.25) brightness(.68) grayscale(.5);
+}
+.product-grid .product-card .card-badges {
+  top: .45rem;
+  left: .45rem;
+  right: .45rem;
+}
+.product-grid .product-card .badge-slot-left {
+  gap: .2rem;
+}
+.product-grid .product-card .card-badges .store-badge {
+  font-size: .56rem;
+  padding: .13rem .38rem;
+  line-height: 1.2;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .28);
+}
+.product-grid .product-card .card-badges .store-badge-featured {
+  font-size: .52rem;
+  padding: .11rem .34rem;
+  letter-spacing: .05em;
+  opacity: .95;
+}
+
+/* --- 4. Plan cards: "✓ Selected" lives in the .plan-top flex row --- */
+.product-dialog .plan-option .plan-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  order: 1;
+}
+.product-dialog .plan-option .plan-top .plan-duration {
+  order: 1;
+  min-width: 0;
+}
+.product-dialog .plan-option .plan-top .plan-selected-chip {
+  position: static;
+  order: 2;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* --- 5. Modal: banner presence, compact footer, logo pay chips --- */
+.pd-banner img {
+  max-width: min(460px, 88%);
+  max-height: 118px;
+}
+@media (max-height: 720px) and (min-width: 640px) {
+  .pd-banner img {
+    max-height: 52px;
+  }
+}
+.pd-footer {
+  margin-top: .5rem;
+}
+.product-dialog .pd-footer {
+  padding: .6rem .85rem;
+  gap: .4rem;
+}
+.pd-pay-chips {
+  gap: .35rem;
+}
+.pd-pay-chips .pay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .2rem .5rem .2rem .28rem;
+}
+.pd-pay-chips .pay-chip-logo {
+  height: 18px;
+  width: auto;
+  max-width: 56px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: .3rem;
+  padding: 2px 4px;
+}
+.pd-pay-chips .pay-chip-logo-esewa {
+  height: 22px;
+}
+.pd-pay-chips .pay-chip-logo-wide {
+  height: 14px;
+  max-width: 64px;
+}
+
+/* --- 6. Lower sections: compact pass (content unchanged) --- */
+#how-it-works.section,
+.section.reasons,
+.section.reviews-section {
+  padding-top: 2.6rem;
+  padding-bottom: 2.6rem;
+}
+.gaming-trust-section {
+  padding: 2.4rem 0 2.2rem;
+}
+#how-it-works .section-heading,
+.reasons .section-heading,
+#reviews .section-heading,
+.gaming-trust-section .section-heading {
+  margin-bottom: 1.3rem;
+}
+.steps {
+  gap: .7rem;
+}
+.steps li {
+  padding: .85rem .8rem 0;
+}
+.reason-list article {
+  grid-template-columns: 38px 1fr;
+  padding: .8rem 0;
+}
+.reviews-section .review-card {
+  padding: 1.05rem;
+}
+.gt-item {
+  padding: 1rem 1.05rem .95rem;
+}
+.gt-icon {
+  width: 40px;
+  height: 40px;
+  font-size: 1.15rem;
+  border-radius: 11px;
+  margin-bottom: .7rem;
+}
+.core-products {
+  margin-top: 1.4rem;
+  padding: .9rem;
+}
+.cp-grid {
+  gap: .5rem;
+}
+.cp-card {
+  padding: .75rem .85rem;
+}
+.cp-ico {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
