@@ -3865,3 +3865,18 @@ body:has(dialog[open]) .proof-bubble {
   justify-content: center;
   gap: 5px;
 }
+
+/* --------------------------------------------------------------------------
+   Header logo per theme (2026-12-03, owner request): the detailed
+   Digi Prime Nepal logo with the white "Digi" lettering shows in the dark
+   theme; the Prime Nepal logo stays in the light theme. Header only.
+   -------------------------------------------------------------------------- */
+.header .brand .brand-logo-dark {
+  display: none;
+}
+[data-theme="dark"] .header .brand .brand-logo-dark {
+  display: block;
+}
+[data-theme="dark"] .header .brand .brand-logo-light {
+  display: none;
+}
