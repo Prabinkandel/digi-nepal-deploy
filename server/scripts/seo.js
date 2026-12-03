@@ -684,6 +684,7 @@ function buildProductPage(group, siblings, settings, buildDate, productReviews) 
     price: Number(v.price),
     priceCurrency: 'NPR',
     availability: variantAvailable(v) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    validFrom: buildDate,
     priceValidUntil: validUntil,
     itemCondition: 'https://schema.org/NewCondition',
     url: pageUrl,
@@ -695,6 +696,7 @@ function buildProductPage(group, siblings, settings, buildDate, productReviews) 
     ? {
         '@type': 'AggregateOffer',
         priceCurrency: 'NPR',
+        validFrom: buildDate,
         lowPrice: Number(group.minPrice),
         highPrice: Number(group.maxPrice),
         offerCount: offerItems.length,
