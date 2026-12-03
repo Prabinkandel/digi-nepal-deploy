@@ -2310,11 +2310,18 @@ function bindFreeFireOrder(waNumber) {
   if (crumbGaming) {
     crumbGaming.onclick = () => closeFreeFireProduct(true);
   }
-  const heroLink = $('hero-ff-link');
-  if (heroLink) {
-    heroLink.onclick = (e) => {
+  const gamingFfLink = $('gaming-ff-link');
+  if (gamingFfLink) {
+    gamingFfLink.onclick = (e) => {
       e.preventDefault();
       openFreeFireProduct();
+    };
+  }
+  const gamingBrowseLink = $('gaming-browse-link');
+  if (gamingBrowseLink) {
+    gamingBrowseLink.onclick = (e) => {
+      e.preventDefault();
+      closeFreeFireProduct(true);
     };
   }
 }

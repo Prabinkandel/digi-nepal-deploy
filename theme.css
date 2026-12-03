@@ -4544,3 +4544,77 @@ body:has(dialog[open]) .proof-bubble {
 #review-copy-btn {
   display: none;
 }
+
+/* ==========================================================================
+   UI REFACTOR — ROUND 4 (branch ui-refactor-preview ONLY)
+   §9. STRUCTURAL — GAMING TOP-UP SECTION + STATIC CORE-PRODUCTS BLOCK
+   (owner v3 spec §1/§5 + owner's reviews decision 2026-12-03 23:55)
+   --------------------------------------------------------------------------
+   1) GAMING TOP-UP: the standalone "Free Fire top up" hero link is gone;
+      gaming now lives in a dedicated #gaming-topup section (Free Fire
+      card opens the existing top-up flow; the browse card selects the
+      existing Gaming catalog category). Two cards, one grid, token
+      colours only — identical geometry in both themes.
+   2) CORE PRODUCTS: the static "WHAT GAMERS SAY" testimonial cards are
+      replaced by factual product cards (name, one factual line, live
+      starting price, link to the product page). No quotes, no avatars,
+      no star ratings. The real #reviews system is untouched.
+   ========================================================================== */
+
+/* --- 1. Gaming Top-Up section --- */
+.gaming-topup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.gt-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+.gt-card h3 { margin: 0; }
+.gt-card p { margin: 0; color: var(--muted); }
+.gt-card .button { margin-top: auto; align-self: flex-start; }
+@media (max-width: 640px) {
+  .gaming-topup-grid { grid-template-columns: 1fr; }
+  .gt-card .button { align-self: stretch; }
+}
+
+/* --- 2. Static core-products block (replaces the gamer testimonials) --- */
+.core-products { margin-top: 2.5rem; }
+.core-products .eyebrow { text-align: center; }
+.core-product-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.cp-card {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.1rem 1.15rem;
+  text-align: left;
+}
+.cp-card h3 { margin: 0; }
+.cp-card p { margin: 0; color: var(--muted); }
+.cp-card .cp-price {
+  color: var(--text);
+  font-weight: 700;
+  margin-top: auto;
+}
+.cp-card .text-link { margin-top: .15rem; }
+@media (max-width: 900px) {
+  .core-product-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .core-product-row { grid-template-columns: 1fr; }
+}

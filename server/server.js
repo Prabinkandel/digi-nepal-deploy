@@ -196,7 +196,7 @@ app.use('/api/media',      require('./routes/media'));
 app.use('/api/contact',    require('./routes/contact'));
 
 // ── STATIC PAGES ──────────────────────────────────────────────────────────────
-const staticPages = { '/about': 'about.html', '/contact': 'contact.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/refund': 'refund.html', '/admin': 'admin.html' };
+const staticPages = { '/about': 'about.html', '/contact': 'contact.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/refund': 'refund.html', '/admin': 'admin.html', '/prices': 'prices.html' };
 for (const [route, file] of Object.entries(staticPages)) {
   app.get(route, (req, res) => res.sendFile(path.join(__dirname, '..', file)));
 }
