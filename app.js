@@ -1369,13 +1369,23 @@ function renderGroupDetail(group, preselectVariantId) {
     if (s) badges.push('<span class="store-badge store-badge-save">-' + s.percent + '% off</span>');
     return badges.join('');
   };
+  // Round 8 (owner: "details design simply minimalist"): the loud
+  // uppercase category eyebrow becomes ONE quiet meta line under the
+  // title — category · rating · duration — assembled only from data
+  // the group already carries (rep rating + the group's duration
+  // label); purely presentational, nothing else in the render moves.
+  const metaParts = [];
+  if (group.category_name) metaParts.push(escapeHtml(group.category_name));
+  const repRating = Number(group.rep && group.rep.rating) || 0;
+  if (repRating > 0) metaParts.push('★ ' + repRating.toFixed(1));
+  if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
   $('product-detail').innerHTML = '<div class="pd-shell">' +
     '<div class="pd-scroll">' +
       '<div class="pd-banner">' + detailVisual({ name: group.name, image_url: group.image_url || fallback.image_url }) + (group.stockOut ? '<span class="stock-out-banner">Out of Stock</span>' : '') + '<div class="pd-badges" id="pd-badges">' + popupBadgesFor(fallback) + '</div></div>' +
       '<div class="pd-layout">' +
         '<div class="pd-head">' +
-          '<p class="pd-category">' + escapeHtml((group.category_name || 'SUBSCRIPTION').toUpperCase()) + '</p>' +
           '<h1 id="product-title">' + escapeHtml(group.name) + '</h1>' +
+          (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
         '</div>' +
         '<section class="pd-block pd-plans" aria-label="Choose a plan"><h2>Choose plan: ' + variants.length + ' options</h2><div class="plan-grid" id="plan-grid">' +
           variants.map(v => planOptionCard(v, v.id === fallback.id, dupes, planExtra(v))).join('') +
@@ -1523,13 +1533,20 @@ async function openProduct(id) {
     const catalogEntry = state.catalog.find(item => item.id === product.id);
     const featureSource = (product.features && product.features.length) ? product.features : ((catalogEntry && catalogEntry.features && catalogEntry.features.length) ? catalogEntry.features : featuresOf(product));
     const features = featureSource.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
+    // Round 8: same quiet meta line as the group render (category ·
+    // rating · duration), from data already in scope — see openGroup.
+    const metaParts = [];
+    if (product.category_name) metaParts.push(escapeHtml(product.category_name));
+    const productRating = Number(product.rating) || 0;
+    if (productRating > 0) metaParts.push('★ ' + productRating.toFixed(1));
+    if (duration) metaParts.push(escapeHtml(duration));
     $('product-detail').innerHTML = '<div class="pd-shell">' +
       '<div class="pd-scroll">' +
         '<div class="pd-banner">' + detailVisual(product) + (Number(product.stock_out) === 1 ? '<span class="stock-out-banner">Out of Stock</span>' : '') + (badges.length ? '<div class="pd-badges">' + badges.join('') + '</div>' : '') + '</div>' +
         '<div class="pd-layout">' +
           '<div class="pd-head">' +
-            '<p class="pd-category">' + escapeHtml((product.category_name || 'SUBSCRIPTION').toUpperCase()) + '</p>' +
             '<h1 id="product-title">' + escapeHtml(product.name) + '</h1>' +
+            (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
             '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(product.description || 'Review this subscription and start your order when ready.') + '</p>' +
           '</div>' +
           '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +

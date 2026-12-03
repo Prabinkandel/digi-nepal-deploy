@@ -5479,3 +5479,258 @@ body:has(dialog[open]) .proof-bubble {
     max-height: 96px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   §13. UI REFACTOR — ROUND 8 (branch ui-refactor-preview; owner order
+   2026-12-04 01:51, from his phone screenshot of the preview:
+   "Products image of product card should be full").
+
+   WHAT WAS WRONG: three rounds of well-meant containment stacked up —
+   §11 reserved a 1.7rem badge lane as padding-top on the stage, §6
+   shrank the img box to 80% x 80% of what was left, and contain then
+   fitted the square tile inside that wide, short box by height. The
+   artwork ended up rendering ~43px square in a ~145x81px stage
+   (measured, 360px): a small brand tile floating in an ambient field —
+   exactly the owner's screenshot.
+
+   THE FIX (catalog grid only; flash carousel and discovery rail use
+   their own components and are untouched): the stage keeps its exact
+   geometry (16:9, §12.1's 96px visual cap) but the badge lane comes
+   off the stage — the badges (.card-badges, absolutely positioned
+   siblings) now overlay the artwork's top-left corner, which under
+   cover is the tile's background zone: every catalog tile is square
+   artwork with a centred logo, so the middle band cover displays
+   keeps the logo whole and the corners stay background. The img box
+   goes back to the full stage and the tile paints it edge-to-edge
+   with object-fit: cover — no inset, no letterbox, no ambient gap.
+   The emblem fallback (.banner-logo-wrap / .brand-fallback-wrap,
+   products with no bitmap) keeps §6's centred 80% containment: there
+   is no artwork to bleed. Sold-out desaturation (§3w) still applies
+   on top of the cover img.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Badge lane off the stage; the artwork takes the full stage --- */
+.product-grid .product-card .card-visual .product-image {
+  padding-top: 0;
+}
+
+/* --- 2. Full-bleed artwork: img box = stage box, tile covers it --- */
+.product-grid .product-card .card-visual .product-image img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover !important;
+  object-position: center;
+  padding: 0 !important;
+  margin: 0;
+  transform: none !important;
+}
+
+/* --- 3. Per-product crop exception (measured, Round 8): the Canva
+   tile's wordmark lockup sits high in its square canvas, so the
+   centred cover band sliced the top off the "Canva" letters.
+   Shifting this one card's band up shows the whole lockup; every
+   other named tile (Netflix, Microsoft, Gemini, Claude, Muse,
+   CapCut, Prime Video, Spotify) verified centred and whole. --- */
+.product-grid .product-card[data-group-key="canva edu"] .card-visual .product-image img {
+  object-position: center 30%;
+}
+
+/* --------------------------------------------------------------------------
+   §14. UI REFACTOR — ROUND 8b, MODAL MINIMALIST PASS (branch
+   ui-refactor-preview; owner addendum 2026-12-04 01:58: "Products ko
+   details design change simply minimalist").
+
+   The detail modal gets the same treatment as the cards: airy, flat,
+   quiet. Measured BEFORE state (360px, Claude modal): the banner was
+   a 118px contained tile floating in a §7 gradient box; the selected
+   plan card wore §3s's red gradient wash + a 1px ring + a red glow
+   shadow; every plan card carried mobile-ux's coloured top bar; the
+   BEST VALUE tag was a loud amber pill; the Buy button glowed
+   (rgba(229,9,20,.28) 0 6px 18px). All of that goes. What stays:
+   every binding, the plan-selection logic, prices, the Round 3/6
+   footer hierarchy (red Buy / outlined WhatsApp / logo pay chips)
+   and the Round 6 plan-top row, so the "✓ Selected" chip still sits
+   in-flow and can never cover spec text (re-verified by bounding
+   box on every Claude plan after this pass). The only app.js change
+   is presentational: the head's loud category eyebrow is replaced
+   by one quiet meta line (category · rating · duration) built from
+   data each render already has.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Banner: full-width cover artwork on a flat surround --- */
+.pd-banner {
+  height: 168px;
+  background: #121212;
+}
+[data-theme="light"] .pd-banner {
+  background: #ededf0;
+}
+.pd-banner img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .pd-banner {
+    height: 140px;
+  }
+}
+@media (max-height: 720px) and (min-width: 640px) {
+  .pd-banner {
+    height: 72px;
+  }
+}
+
+/* --- 2. Head: calm title, one quiet meta line --- */
+.product-dialog .pd-layout h1 {
+  font-size: 1.5rem;
+  letter-spacing: -.02em;
+}
+.product-dialog .pd-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+/* --- 3. Sections: quieter headings, compact feature list --- */
+.product-dialog .pd-block h2 {
+  font-size: .95rem;
+  letter-spacing: 0;
+}
+.product-dialog .feature-list {
+  margin: .35rem 0;
+}
+.product-dialog .feature-list li {
+  margin: .28rem 0;
+}
+
+/* --- 4. Plan cards: flat hairline cards; selected = red border only --- */
+.product-dialog .plan-option {
+  background: #121212;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .plan-option {
+  background: #ffffff;
+}
+.product-dialog .plan-option::before,
+.product-dialog .plan-option::after {
+  display: none;
+}
+.product-dialog .plan-option.selected {
+  border-color: var(--red);
+  background: #121212;
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .plan-option.selected {
+  background: #ffffff;
+}
+.product-dialog .plan-option.selected .plan-duration {
+  color: var(--text);
+}
+
+/* --- 5. BEST VALUE: a small quiet tag (same data, same conditions) --- */
+.product-dialog .plan-best-tag {
+  background: rgba(255, 255, 255, .07);
+  color: var(--text-muted);
+  font-weight: 700;
+  padding: .14rem .45rem;
+}
+[data-theme="light"] .product-dialog .plan-best-tag {
+  background: rgba(15, 15, 20, .07);
+  color: var(--text-muted);
+}
+
+/* --- 6. Trust chips: quiet outline chips --- */
+.product-dialog .pd-trust-chips span {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+/* --- 7. Buy area: flat footer, no glow, compact buttons --- */
+.product-dialog .pd-footer {
+  background: #121212;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .pd-footer {
+  background: #ffffff;
+}
+.product-dialog .pd-price-card::before {
+  display: none;
+}
+.product-dialog .pd-actions .button {
+  box-shadow: none;
+  padding-top: .68rem;
+  padding-bottom: .68rem;
+}
+.product-dialog .pd-actions .button.button-whatsapp {
+  background: transparent;
+}
+/* The Buy glow specifically: §7 painted it with an ID-selector
+   !important shadow and card-premium floors the button at
+   min-height 3.25rem !important — matching strength is required. */
+.product-dialog .pd-actions #start-order,
+.product-dialog .pd-actions #start-order:hover {
+  box-shadow: none !important;
+  transform: none !important;
+  min-height: 2.9rem !important;
+  padding-top: .62rem !important;
+  padding-bottom: .62rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   §15. UI REFACTOR — ROUND 8c, ORDER TOAST BACK TO THE BOTTOM (branch
+   ui-refactor-preview; owner decision 2026-12-04 02:04, reversing
+   §7's top-center anchoring — his Round 3 spec had allowed either
+   anchor; he now chooses bottom). POSITION ONLY: the bubble's
+   show/hide logic, content, timing and data are untouched (app.js
+   not involved); the slide transform returns to the base sheet's
+   translateY pattern §7 replaced.
+
+   Geometry, measured at 360x800 before writing this block: the
+   sticky bottom nav (.mob-bottom-nav) occupies y 738-800 (62px,
+   the --mob-bottom-nav token); the WhatsApp float is a 56px circle
+   at x 289.6-345.6, y 668.4-724.4 — its band (bottom: nav + .85rem)
+   is the same band the toast needs, so on phones the toast anchors
+   left with its width capped to end 8px before the float's left
+   edge (the float is fixed-size and right-anchored, so
+   calc(100vw - 91px) holds the clearance at every phone width),
+   sitting 12px above the nav. On desktop there is no bottom nav:
+   the toast returns to the base sheet's bottom-left corner, where
+   the right-side float can never reach it.
+   -------------------------------------------------------------------------- */
+.proof-bubble {
+  top: auto;
+  bottom: 1.5rem;
+  left: 1rem;
+  right: auto;
+  width: max-content;
+  max-width: 24rem;
+  transform: translateY(10px);
+}
+.proof-bubble:not([hidden]) {
+  transform: translateY(0);
+}
+.proof-bubble.is-out {
+  transform: translateY(10px);
+}
+@media (max-width: 720px) {
+  .proof-bubble {
+    top: auto;
+    left: .75rem;
+    bottom: calc(var(--mob-bottom-nav) + var(--mob-safe-bottom, 0px) + .75rem);
+    max-width: calc(100vw - 91px);
+    width: auto;
+  }
+}
