@@ -628,6 +628,7 @@ function groupProducts(products) {
     g.durationLabel = durs.length > 1 ? durs[0] + ' – ' + durs[durs.length - 1] : (durs[0] || '');
     g.inStock = g.variants.some(v => v.stock === undefined || v.stock === null || Number(v.stock) > 0);
     g.rep = g.variants[0];
+    g.description = (g.rep && g.rep.description) || '';
     if (g.variants.length > 1) g.name = GROUP_DISPLAY_NAMES[g.key] || familyNameOf(g.name);
     g.maxPrice = withSaving.length ? withSaving[0].v.original_price || withSaving[0].v.compare_price : null;
     return g;
@@ -709,15 +710,15 @@ function productCard(group) {
   // the old card pills used). View Details and card clicks carry no
   // selection, so the popup opens on its default plan via openGroup.
   const buyVariant = group.variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || group.variants[0];
-  // The Buy control rides on the price row as a red text action (the
-  // reference layout). It keeps the exact classes and data attributes
-  // the grid click delegation has always used, so the order flow is
-  // unchanged.
+  // UI refactor Phase 1: the Buy control becomes the card footer's
+  // primary "Order Now" button. It keeps the exact classes and data
+  // attributes the grid click delegation has always used, so the
+  // order flow is unchanged — only the label and placement move.
   const buyAction = isFreeFire
     ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
     : (multi
-        ? '<button type="button" class="card-buy card-action" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(buyVariant.id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Buy</span>' + arrowSvg + '</button>'
-        : '<button type="button" class="card-buy card-action" data-buy="' + escapeHtml(group.variants[0].id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Buy</span>' + arrowSvg + '</button>');
+        ? '<button type="button" class="card-buy card-action" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(buyVariant.id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Order Now</span>' + arrowSvg + '</button>'
+        : '<button type="button" class="card-buy card-action" data-buy="' + escapeHtml(group.variants[0].id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Order Now</span>' + arrowSvg + '</button>');
   // One full-width pill at the bottom of the card opens the same
   // popup / group view the old Plans / Details buttons opened.
   const viewAction = isFreeFire
@@ -747,6 +748,14 @@ function productCard(group) {
   const priceExtra = repSaving
     ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="price-off-pill">-' + repSaving.percent + '%</span></span>'
     : '<span class="price-extra" aria-hidden="true"></span>';
+  // UI refactor Phase 1: the card gains the product's own short
+  // description (an existing API field the card never rendered),
+  // clamped by CSS to a fixed two-line slot so every card in a row
+  // keeps the same geometry; an empty slot renders when a product
+  // has no description yet.
+  const descHtml = group.description && String(group.description).trim()
+    ? '<p class="card-desc">' + escapeHtml(String(group.description).trim()) + '</p>'
+    : '<p class="card-desc" aria-hidden="true"></p>';
 
   return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-glow" aria-hidden="true"></div>' +
@@ -755,13 +764,14 @@ function productCard(group) {
       '<div class="card-cat">' + escapeHtml(group.category_name || 'DIGITAL SERVICE') + '</div>' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
       ratingHtml +
+      descHtml +
       '<p class="card-meta-line">' + metaParts.join(' · ') + '</p>' +
-      '<div class="price-row">' +
+      '<div class="card-foot">' +
         '<div class="price-main">' + (multi ? '<small class="price-context">FROM</small>' : '<small class="price-context" aria-hidden="true">&nbsp;</small>') + '<span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
-        buyAction +
-      '</div>' +
-      '<div class="product-actions">' +
-        viewAction +
+        '<div class="product-actions">' +
+          buyAction +
+          viewAction +
+        '</div>' +
       '</div>' +
     '</div>' +
   '</article>';

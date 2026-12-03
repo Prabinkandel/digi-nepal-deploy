@@ -3880,3 +3880,200 @@ body:has(dialog[open]) .proof-bubble {
 [data-theme="dark"] .header .brand .brand-logo-light {
   display: none;
 }
+
+/* --------------------------------------------------------------------------
+   §5. UI REFACTOR — PHASE 1 PREVIEW (branch ui-refactor-preview; owner
+   Master Prompt 2026-12-03, cards first): premium minimal product
+   cards in black / white / red. PRESENTATION ONLY — app.js
+   productCard keeps every data binding, data attribute, aria label
+   and click target; this block restyles that one component and
+   supersedes the §3j–§3w catalogue-card paint. Flash-deal and
+   discovery cards are untouched in this phase. All colours are theme
+   tokens, so light and dark share one geometry and one spacing.
+   -------------------------------------------------------------------------- */
+
+/* Grid: rows stretch so every card in a row shares one height;
+   phones get the two-column layout the brief requires. */
+.product-grid {
+  align-items: stretch;
+}
+@media (max-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: .65rem;
+  }
+}
+
+/* Card shell: one flat surface, hairline border, one soft shadow,
+   no gradients. */
+.product-grid .product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: var(--elevation-1);
+  overflow: hidden;
+}
+.product-grid .product-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--elevation-2);
+}
+.product-grid .product-card:focus-visible {
+  outline: 2px solid var(--red-bright);
+  outline-offset: 2px;
+}
+/* The decorative glow layer retires in the minimal system. */
+.product-grid .product-card .card-glow {
+  display: none;
+}
+
+/* Image stage: §3w's square contained stage stands (wide wordmarks
+   are never cropped); only the frame paint is flattened. */
+.product-grid .product-card .card-visual {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Badges: the same stack, flattened — solid red discount pill, solid
+   grey Sold Out pill, no gradients, no shadows. */
+.product-grid .product-card .card-badges .store-badge-save {
+  background: var(--red);
+  box-shadow: none;
+}
+.product-grid .product-card .card-badges .store-badge-soldout {
+  box-shadow: none;
+}
+
+/* Body: one padding and one rhythm for every card. */
+.product-grid .product-card .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: .95rem 1rem 1rem;
+}
+.product-grid .product-card h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+  min-height: 2.6em;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Short description: a fixed two-line slot, rendered or empty, so a
+   long or missing description never moves the price baseline. */
+.product-grid .product-card .card-desc {
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  height: 2.32rem;
+  margin: .45rem 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* The meta line may wrap; the footer below absorbs the difference,
+   so §3w's per-breakpoint height reservations retire. */
+.product-grid .product-card .card-meta-line {
+  min-height: 1.15em;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-meta-line {
+    min-height: 1.15em;
+  }
+}
+
+/* Footer: pinned to the card bottom by the auto margin — the price
+   baseline and the buttons align across every row no matter how the
+   text above wraps. The price cluster keeps §3w's three reserved
+   slots (label / price / was + pill) under the new wrapper. */
+.product-grid .product-card .card-foot {
+  margin-top: auto;
+  padding-top: .85rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 4.05rem;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 3.55rem;
+  }
+}
+.product-grid .product-card .price-context {
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--text-faint);
+  line-height: 1.2;
+  min-height: 1.2em;
+}
+.product-grid .product-card .price-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 1.25rem;
+  margin-top: .28rem;
+}
+
+/* Actions: one primary + one secondary button, one height, always
+   at the bottom. Order Now is the existing Buy binding; View Details
+   is the existing plan-picker binding. */
+.product-grid .product-card .product-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+.product-grid .product-card .product-actions .card-buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .6rem 1rem;
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: .75rem;
+  color: #ffffff;
+  font-size: .92rem;
+  font-weight: 800;
+  box-shadow: none;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-buy:hover {
+  background: var(--red-bright);
+  border-color: var(--red-bright);
+}
+.product-grid .product-card .product-actions .card-buy:disabled {
+  background: var(--surface-raised);
+  border-color: var(--line);
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+.product-grid .product-card .product-actions .card-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: .6rem 1rem;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: .75rem;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--surface-raised);
+}
