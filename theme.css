@@ -4077,3 +4077,202 @@ body:has(dialog[open]) .proof-bubble {
 .product-grid .product-card .product-actions .card-view:hover {
   background: var(--surface-raised);
 }
+
+/* --------------------------------------------------------------------------
+   §6. UI REFACTOR — PHASE 1 FIX ROUND (branch ui-refactor-preview;
+   owner phone review 2026-12-03 23:35: "buy now dekhko xain", logo
+   size off, cards too big). Three fixes, catalogue cards first:
+
+   1) BUTTON CLIPPING — ROOT CAUSE: card-premium.css §8 sets
+      .product-card .product-actions { display:grid !important;
+      grid-template-columns:1fr auto !important } (0,2,0)+!important.
+      §5's display:flex / flex-direction:column carried NO !important,
+      so the actions stayed a 2-column grid: the View Details pill
+      took its nowrap auto width (~118px) and Order Now was squeezed
+      into the ~27px 1fr column, its centred nowrap label clipped by
+      the card's overflow:hidden — only the tail "er N" showed.
+      card-premium §15 / theme §3m-add M6 also paint both buttons
+      with !important (wide side paddings, 999px pill, red gradient
+      on View Details). Every rule below therefore uses the (0,4,0)+
+      .product-grid .product-card .product-actions .card-* selectors
+      WITH !important on the contested properties, so the stacked
+      full-width layout actually wins.
+   2) LOGO OVERFLOW: the product tiles are square brand artwork with
+      the logo baked edge-to-edge; §3w's img{width:100%;height:100%}
+      painted the tile across the whole stage, so wordmarks touched
+      the stage sides. The img box is now 80% x 80% of the stage,
+      centred by the stage's flex layout — no logo can touch an edge.
+   3) COMPACT CARD: stage 1/1 -> 8/5, tighter body padding/gaps,
+      smaller title/price, 40px buttons, no reserved slack in the
+      price cluster. Same geometry in both themes (token colours
+      only); equal heights per row kept via the grid stretch + the
+      fixed title/description slots.
+   -------------------------------------------------------------------------- */
+
+/* --- 1+3. Stage: shorter (8/5 = 62.5% height) and contained --- */
+.product-grid .product-card .card-visual .product-image {
+  aspect-ratio: 8 / 5;
+  height: auto;
+}
+.product-grid .product-card .card-visual .product-image img {
+  width: 80% !important;
+  height: 80% !important;
+  max-width: 80%;
+  max-height: 80%;
+  object-fit: contain !important;
+  object-position: center;
+  padding: 0 !important;
+  margin: auto;
+  transform: none !important;
+}
+/* Emblem fallback (no image): same containment, never edge-to-edge. */
+.product-grid .product-card .product-image .banner-logo-wrap,
+.product-grid .product-card .product-image .brand-fallback-wrap {
+  max-width: 80%;
+  max-height: 80%;
+  margin: auto;
+}
+/* Flash-deal tops: extra inset so deal artwork also clears its edges. */
+.flash-deal-card.fdc-rich .fdc-top .deal-thumb {
+  padding: .85rem 1.5rem;
+}
+/* Discovery rail thumbs: a touch more inset, same idea. */
+.discovery-card .compact-product-image img {
+  padding: .6rem;
+}
+
+/* --- 3. Badges: smaller stack in the corner, clear of the centred
+   logo (the logo box now starts 10% in from every stage edge). --- */
+.product-grid .product-card .card-badges {
+  top: .5rem;
+  left: .5rem;
+  right: .5rem;
+}
+.product-grid .product-card .badge-slot-left {
+  gap: .25rem;
+}
+.product-grid .product-card .card-badges .store-badge {
+  font-size: .6rem;
+  padding: .16rem .42rem;
+  line-height: 1.25;
+}
+
+/* --- 3. Body: tighter padding and rhythm --- */
+.product-grid .product-card .card-body {
+  padding: .6rem .75rem .7rem;
+}
+.product-grid .product-card h3 {
+  font-size: .92rem;
+  line-height: 1.3;
+  min-height: 2.4em;
+}
+.product-grid .product-card .card-cat {
+  margin-bottom: .2rem;
+}
+.product-grid .product-card .card-rating {
+  margin-top: .25rem;
+}
+.product-grid .product-card .card-desc {
+  font-size: .76rem;
+  line-height: 1.42;
+  height: 2.16rem;
+  margin-top: .3rem;
+}
+.product-grid .product-card .card-meta-line {
+  font-size: .72rem;
+  margin-top: .3rem;
+  min-height: 1.15em;
+}
+
+/* --- 3. Price cluster: same three slots, no slack --- */
+.product-grid .product-card .card-foot {
+  padding-top: .4rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  min-height: 3.3rem;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 3.3rem;
+  }
+}
+.product-grid .product-card .price {
+  font-size: 1.12rem;
+}
+.product-grid .product-card .price-extra {
+  min-height: 1.1rem;
+  margin-top: .18rem;
+}
+
+@media (max-width: 640px) {
+  .product-grid .product-card .card-desc {
+    height: 1.08rem;
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* --- 1. Actions: stacked vertically, full width, inside the card.
+   !important is required here (see the root-cause note above):
+   card-premium §8's grid and §15's button paint are !important. --- */
+.product-grid .product-card .product-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  gap: .4rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: .55rem;
+}
+.product-grid .product-card .product-actions .card-buy,
+.product-grid .product-card .product-actions .card-view {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px !important;
+  padding: .5rem .6rem !important;
+  border-radius: .65rem !important;
+  font-size: .84rem !important;
+  line-height: 1.25;
+  white-space: normal;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-buy {
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  color: #ffffff !important;
+}
+.product-grid .product-card .product-actions .card-buy:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+}
+.product-grid .product-card .product-actions .card-buy:disabled {
+  background: var(--surface-raised) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  color: var(--text-faint) !important;
+  cursor: not-allowed;
+}
+.product-grid .product-card .product-actions .card-buy .card-buy-text {
+  font-size: .84rem !important;
+  white-space: normal !important;
+  text-shadow: none !important;
+}
+.product-grid .product-card .product-actions .card-view {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--text) !important;
+  font-weight: 700;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--surface-raised) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+}
