@@ -3880,3 +3880,35 @@ body:has(dialog[open]) .proof-bubble {
 [data-theme="dark"] .header .brand .brand-logo-light {
   display: none;
 }
+
+/* --------------------------------------------------------------------------
+   Header logo size (2026-12-03, owner request): the wide per-theme logos
+   rendered too large in the pill header (responsive-fix.css forces 38px).
+   Shrink to a comfortable height, identical in both themes, with a
+   max-width cap so the wide dark logo (~7.5:1) leaves room for the
+   search / theme-toggle / Login controls on phones. Header only.
+   -------------------------------------------------------------------------- */
+.header .brand .brand-logo-light,
+.header .brand .brand-logo-dark {
+  width: auto !important;
+  height: 30px !important;
+  max-height: 30px !important;
+  max-width: 200px !important;
+  object-fit: contain;
+}
+@media (min-width: 768px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 34px !important;
+    max-height: 34px !important;
+    max-width: 230px !important;
+  }
+}
+@media (max-width: 560px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 26px !important;
+    max-height: 26px !important;
+    max-width: 168px !important;
+  }
+}
