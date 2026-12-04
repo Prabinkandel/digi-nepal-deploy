@@ -8,7 +8,9 @@
       "maxDuration": 30,
       "memory": 1024,
       "includeFiles": "server/**",
-      "regions": ["bom1"]
+      "regions": [
+        "bom1"
+      ]
     }
   },
   "redirects": [
@@ -40,6 +42,31 @@
     {
       "source": "/refund.html",
       "destination": "/refund",
+      "permanent": true
+    },
+    {
+      "source": "/prices.html",
+      "destination": "/prices",
+      "permanent": true
+    },
+    {
+      "source": "/gaming.html",
+      "destination": "/gaming",
+      "permanent": true
+    },
+    {
+      "source": "/faqs.html",
+      "destination": "/faqs",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works.html",
+      "destination": "/how-it-works",
+      "permanent": true
+    },
+    {
+      "source": "/reviews.html",
+      "destination": "/reviews",
       "permanent": true
     }
   ],
@@ -88,6 +115,26 @@
       "source": "/(.*)",
       "destination": "/404.html",
       "statusCode": 404
+    },
+    {
+      "source": "/prices",
+      "destination": "/prices.html"
+    },
+    {
+      "source": "/gaming",
+      "destination": "/gaming.html"
+    },
+    {
+      "source": "/faqs",
+      "destination": "/faqs.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/how-it-works.html"
+    },
+    {
+      "source": "/reviews",
+      "destination": "/reviews.html"
     }
   ],
   "headers": [
