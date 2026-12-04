@@ -1487,17 +1487,39 @@ function renderGroupDetail(group, preselectVariantId) {
         '<section class="pd-block pd-plans" aria-label="Available plans"><h2>Available Plans</h2><div class="plan-grid" id="plan-grid">' +
           variants.map(v => planOptionCard(v, v.id === fallback.id, dupes, planExtra(v))).join('') +
         '</div></section>' +
+        /* §21: two-panel checkout composition (owner reference) —
+           LEFT: Order Summary card (thumbnail + name/plan + total)
+           over a Payment Methods card (genuine logo chips, Bank
+           Transfer / Bank QR wide). RIGHT: Customer Details, then a
+           How to Pay card whose numbered steps state the REAL flow
+           (pay, then share the Transaction ID) — the raw settings
+           payment-instructions block no longer renders here (it
+           duplicated the steps and still mentioned receipt upload,
+           a step the owner removed); the settings data itself is
+           untouched and the other dialogs keep using it. One
+           Confirm button + the trust row close the block; every id
+           and the confirm handler below are unchanged. */
         '<section class="pv-order" aria-label="Complete your order">' +
-          customerBlock +
-          '<div class="pv-summary-card"><h3>Order Summary</h3>' +
-            '<p class="pv-sum-line"><span id="pv-sum-name"></span><b id="pv-sum-price"></b></p>' +
-            '<p class="pv-sum-total"><span>Total Amount</span><b id="pv-sum-total"></b></p></div>' +
-          '<div class="pv-pay"><h3>Payment Methods</h3>' + pvPayLogos() + paymentMethodsTextHtml(settings, methods) +
-            '<label class="pv-field"><span>Transaction ID <em>(optional — if you already paid)</em></span><input id="pv-txn" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Khalti / eSewa transaction ID"></label></div>' +
-          '<p class="pv-error" id="pv-error" role="alert"></p>' +
-          '<button type="button" class="button pv-confirm" id="pv-confirm">✓ Confirm Order on WhatsApp</button>' +
+          '<div class="pv-checkout">' +
+            '<div class="pv-co-left">' +
+              '<div class="pv-summary-card"><h3>Order Summary</h3>' +
+                '<div class="pv-sum-main"><img class="pv-sum-thumb" id="pv-sum-thumb" alt="" loading="lazy"><span class="pv-sum-text"><b id="pv-sum-name"></b><small id="pv-sum-plan"></small></span><b class="pv-sum-price" id="pv-sum-price"></b></div>' +
+                '<p class="pv-sum-total"><span>Total Amount</span><b id="pv-sum-total"></b></p></div>' +
+              '<div class="pv-pay"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
+            '</div>' +
+            '<div class="pv-co-right">' +
+              customerBlock +
+              '<div class="pv-howto"><h3>How to Pay</h3>' +
+                '<ol class="pv-steps">' +
+                  '<li><span class="pv-step-n" aria-hidden="true">1</span><span>Pay with eSewa, Khalti or Bank Transfer.</span></li>' +
+                  '<li><span class="pv-step-n" aria-hidden="true">2</span><span>Share your Transaction ID here for verification.</span></li>' +
+                '</ol>' +
+                '<label class="pv-field"><span>Transaction ID <em>(Optional)</em></span><input id="pv-txn" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Khalti / eSewa ID"></label></div>' +
+              '<p class="pv-error" id="pv-error" role="alert"></p>' +
+              '<button type="button" class="button pv-confirm" id="pv-confirm">✓ Confirm Order on WhatsApp</button>' +
+            '</div>' +
+          '</div>' +
           '<div class="pv-trust"><span>🛡️ 100% Secure &amp; Trusted</span><span>🎧 24/7 Support</span><span>⚡ Fast Process</span></div>' +
-          '<p class="pv-secure-note">🔒 Your information is safe and secure</p>' +
         '</section>' +
       '</div>' +
     '</div>' +
@@ -1549,7 +1571,12 @@ function renderGroupDetail(group, preselectVariantId) {
     $('pv-price-side').innerHTML = priceSideHtml(v);
     renderMetaRow(v);
     renderChips(v);
-    $('pv-sum-name').textContent = group.name + ' (' + planLabelFor(v, dupes) + ')';
+    /* §21: the summary card shows name and plan on separate lines
+       (reference layout) plus the plan's thumbnail. */
+    $('pv-sum-name').textContent = group.name;
+    const sumPlan = $('pv-sum-plan'); if (sumPlan) sumPlan.textContent = planLabelFor(v, dupes);
+    const sumThumb = $('pv-sum-thumb');
+    if (sumThumb) { const src = v.image_url || group.image_url || ''; if (src) { sumThumb.src = src; sumThumb.hidden = false; } else { sumThumb.hidden = true; } }
     $('pv-sum-price').textContent = formatMoney(v.price);
     $('pv-sum-total').textContent = formatMoney(v.price);
     const btn = $('pv-confirm');
@@ -3020,6 +3047,7 @@ async function initBrowse() {
     const sortSel = $('product-sort');
     if (sortSel && sortSel.value) browseState.sort = sortSel.value;
     renderBrowse();
+    renderPopular();
   } catch (error) {
     /* Browse is the only catalog presentation — a failed fetch gets
        an explicit error + retry in the grid, never the old paginated
@@ -3203,6 +3231,72 @@ function renderBrowse() {
   if (empty) empty.hidden = list.length > 0;
   renderBrowseStatus(list.length);
   updateFiltersCount();
+}
+
+/* ── Popular Products rail (§21, owner reference 2026-12-05) ─────
+   Homepage rail styled after the owner's reference: compact cards
+   (artwork, a −% badge ONLY when the displayed plan really carries
+   a saving, name, price + strikethrough compare, the product's own
+   ★ rating exactly as the catalog cards render it, and a
+   full-width red Buy Now) with dot indicators under the row. Data
+   is the real grouped catalog (browseGroupsAll): the families the
+   owner named lead the rail, the remaining slots fill from the
+   other in-stock groups. Buy Now opens the product view on the
+   displayed plan (the group's cheapest in-stock variant) through
+   the same openGroupWithPlan path the browse cards use; tapping
+   the card opens the group view. Free Fire keeps its own flow and
+   stays out of this rail. */
+const POPULAR_KEYS = ['netflix', 'prime video', 'spotify', 'capcut', 'chatgpt', 'gemini'];
+function popularRepVariant(group) {
+  return group.variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || group.rep;
+}
+function renderPopular() {
+  const section = $('popular');
+  const rail = $('pop-rail');
+  if (!section || !rail || !Array.isArray(browseGroupsAll)) return;
+  const usable = browseGroupsAll.filter(g => g && !g.stockOut && !g.name.toLowerCase().includes('free fire'));
+  const picked = [];
+  for (const needle of POPULAR_KEYS) {
+    const hit = usable.find(g => g.name.toLowerCase().includes(needle) && !picked.includes(g));
+    if (hit) picked.push(hit);
+  }
+  for (const g of usable) { if (picked.length >= 8) break; if (!picked.includes(g)) picked.push(g); }
+  if (!picked.length) { section.hidden = true; return; }
+  rail.innerHTML = picked.map(group => {
+    const v = popularRepVariant(group);
+    const s = savingsOf(v);
+    const rating = Number(v.rating) || 0;
+    const media = (group.image_url || v.image_url)
+      ? '<img class="pop-img" src="' + escapeHtml(group.image_url || v.image_url) + '" alt="" loading="lazy" decoding="async">'
+      : productVisual({ name: group.name, image_url: '' });
+    return '<article class="pop-card" role="listitem" data-pop-group="' + escapeHtml(group.key) + '">' +
+      '<div class="pop-media">' + media + (s ? '<span class="pop-off">-' + s.percent + '%</span>' : '') + '</div>' +
+      '<div class="pop-body"><h3>' + escapeHtml(group.name) + '</h3>' +
+      '<p class="pop-price"><b>' + formatMoney(v.price) + '</b>' + (s ? '<s>' + formatMoney(v.original_price) + '</s>' : '') + '</p>' +
+      (rating > 0 ? '<p class="pop-rating"><span aria-hidden="true">★</span> ' + rating.toFixed(1) + '</p>' : '') +
+      '<button type="button" class="pop-buy" data-pop-buy="' + escapeHtml(group.key) + '" data-pop-variant="' + escapeHtml(v.id) + '">Buy Now <span aria-hidden="true">→</span></button>' +
+      '</div></article>';
+  }).join('');
+  const dots = $('pop-dots');
+  if (dots) dots.innerHTML = picked.map((_, i) => '<span class="pop-dot' + (i === 0 ? ' active' : '') + '"></span>').join('');
+  section.hidden = false;
+  rail.querySelectorAll('[data-pop-buy]').forEach(btn => {
+    btn.onclick = (event) => { event.stopPropagation(); openGroupWithPlan(btn.dataset.popBuy, btn.dataset.popVariant); };
+  });
+  rail.querySelectorAll('[data-pop-group]').forEach(card => {
+    card.onclick = () => openGroup(card.dataset.popGroup);
+  });
+  if (!rail.dataset.dotsWired) {
+    rail.dataset.dotsWired = '1';
+    rail.addEventListener('scroll', () => {
+      const d = $('pop-dots');
+      if (!d || !d.children.length) return;
+      const card = rail.querySelector('.pop-card');
+      const w = card ? card.offsetWidth + 12 : 1;
+      const idx = Math.max(0, Math.min(d.children.length - 1, Math.round(rail.scrollLeft / w)));
+      [...d.children].forEach((el, i) => el.classList.toggle('active', i === idx));
+    }, { passive: true });
+  }
 }
 
 function browseActiveFilterCount() {
