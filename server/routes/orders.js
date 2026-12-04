@@ -1,11 +1,12 @@
 const router=require('express').Router();
 const {randomUUID}=require('node:crypto');
 const auth=require('../middleware/auth'),admin=require('../middleware/adminAuth'),limit=require('../middleware/limits');
-const {z,id,text,fail,query,page,searchFilter}=require('../utils/validation');
+const {z,id,text,email,fail,query,page,searchFilter}=require('../utils/validation');
 const Order=require('../models/Order'),Product=require('../models/Product'),User=require('../models/User'),Payment=require('../models/Payment');
 const Audit=require('../models/Audit');
 const {decorate}=require('../utils/catalog');
 const mailer=require('../utils/mailer');
+const normalizePhone=raw=>{const digits=String(raw||'').replace(/\D/g,'');const local=digits.startsWith('977')&&digits.length===13?digits.slice(3):digits;return /^9[678]\d{8}$/.test(local)?'977'+local:null;};
 
 router.post('/',auth,limit('orders',20,3600,req=>req.user.id),async(req,res)=>{
  const data=z.object({product_id:id,request_key:z.string().uuid()}).strict().parse(req.body);
@@ -42,6 +43,40 @@ router.post('/',auth,limit('orders',20,3600,req=>req.user.id),async(req,res)=>{
  res.status(201).json(order);
 });
 
+/* Guest checkout (owner order 2026-12-04): a visitor with no account
+   can place a real order. The record carries the guest's name, email
+   and contact number with is_guest set and user_id null; the price is
+   computed server-side from the product record and the stock guard
+   applies exactly as for signed-in orders. Status starts 'pending'. */
+router.post('/guest',limit('guest-orders',10,3600),async(req,res)=>{
+ const data=z.object({product_id:id,request_key:z.string().uuid(),guest_name:z.string().trim().min(2).max(100),guest_email:email,guest_phone:text(40)}).strict().parse(req.body);
+ const phone=normalizePhone(data.guest_phone);
+ if(!phone)fail(400,'Please enter a valid Nepali mobile number.');
+ const existing=await Order.findOne({request_key:data.request_key}).lean();
+ if(existing)return res.json(existing);
+ const product=await Product.findOne({id:data.product_id,is_active:1}).lean();
+ if(!product)fail(404,'This product is unavailable.');
+ if(Number(product.stock_out)===1||(product.stock!==null&&product.stock!==undefined&&Number(product.stock)<=0))fail(400,'This plan is currently out of stock.');
+ const current=(await decorate([product]))[0];
+ const order=await Order.create({id:randomUUID(),user_id:null,is_guest:true,guest_name:data.guest_name,guest_email:data.guest_email,guest_phone:phone,product_id:product.id,product_name:product.name,price:current.price,status:'pending',request_key:data.request_key});
+ const refCode=String(order.id).slice(0,8).toUpperCase();
+ Audit.create({actor_id:'guest',action:'ORDER_PLACED',target:'order',outcome:'completed',status:201,detail:'#'+refCode+' '+order.product_name+' Rs '+Number(order.price).toLocaleString()+' (guest: '+data.guest_name+', +'+phone+')'}).catch(()=>{});
+ const adminEmail=await mailer.getAdminEmail();
+ mailer.sendMail({
+   to:data.guest_email,
+   subject:`🛒 Order Confirmation - Ref #${refCode}`,
+   html: mailer.wrapEmail('Order placed successfully!', '#15803d', `<p style="margin:0 0 10px">Hello <strong>${data.guest_name}</strong>,</p><p style="margin:0 0 10px">Thank you for your order of <strong>${order.product_name}</strong>.</p><div style="background:#f6f6f8;padding:14px 16px;border-radius:10px;margin:14px 0"><p style="margin:3px 0">Order Ref: <strong>#${refCode}</strong></p><p style="margin:3px 0">Product: <strong>${order.product_name}</strong></p><p style="margin:3px 0">Total: <strong>Rs ${Number(order.price).toLocaleString()}</strong></p><p style="margin:3px 0">Status: <strong style="color:#b45309">PENDING PAYMENT</strong></p></div><p style="color:#55555e;font-size:13px;margin:0">Complete your payment on WhatsApp to activate your subscription.</p>`)
+ }).catch(()=>{});
+ if(adminEmail){
+   mailer.sendMail({
+     to:adminEmail,
+     subject:`🚨 NEW GUEST ORDER PLACED: ${order.product_name} (Ref #${refCode})`,
+     html: mailer.wrapEmail('New guest order placed', '#e50914', mailer.detailRows([['Customer', data.guest_name + ' (' + data.guest_email + ')'],['Contact', '+' + phone],['Guest order', 'Yes — no account'],['Product', order.product_name],['Price', 'Rs ' + Number(order.price).toLocaleString()],['Order Ref', '#' + refCode]]), { admin: true })
+   }).catch(()=>{});
+ }
+ res.status(201).json(order);
+});
+
 router.get('/my',auth,async(req,res)=>res.json(await page(Order,{user_id:req.user.id},query(req))));
 
 router.get('/all',admin,async(req,res)=>{
@@ -55,7 +90,10 @@ router.get('/all',admin,async(req,res)=>{
      { product_name: searchRegex },
      { id: searchRegex },
      { user_id: { $in: userIds } },
-     { id: { $in: matchingPayments.map(p=>p.order_id) } }
+     { id: { $in: matchingPayments.map(p=>p.order_id) } },
+     { guest_name: searchRegex },
+     { guest_email: searchRegex },
+     { guest_phone: searchRegex }
    ];
  }
  if(q.status)filter.status=z.enum(['pending','verified','rejected','delivered']).parse(q.status);
@@ -65,7 +103,7 @@ router.get('/all',admin,async(req,res)=>{
  const payments=orderIds.length?await Payment.find({order_id:{$in:orderIds}}).sort({created_at:-1}).lean():[];
  const payByOrder={};
  for(const p of payments){if(!payByOrder[p.order_id])payByOrder[p.order_id]=p;}
- result.items=result.items.map(o=>{const p=payByOrder[o.id];return {...o,user_name:users.find(u=>u.id===o.user_id)?.name||'Unknown',user_email:users.find(u=>u.id===o.user_id)?.email||'',payment_phone:p?.phone||'',payment_screenshot:p?.screenshot_url||'',payment_method:p?.payment_method||'',payment_txn:p?.transaction_id||'',payment_status:p?.status||'',payer_name:p?.payer_name||''};});
+ result.items=result.items.map(o=>{const p=payByOrder[o.id];const u=users.find(x=>x.id===o.user_id);return {...o,is_guest:!!o.is_guest,guest_phone:o.guest_phone||'',user_name:o.is_guest?(o.guest_name||'Guest'):(u?.name||'Unknown'),user_email:o.is_guest?(o.guest_email||''):(u?.email||''),payment_phone:p?.phone||o.guest_phone||'',payment_screenshot:p?.screenshot_url||'',payment_method:p?.payment_method||'',payment_txn:p?.transaction_id||'',payment_status:p?.status||'',payer_name:p?.payer_name||''};});
  const [cAll,cPending,cVerified,cDelivered,cRejected]=await Promise.all([Order.countDocuments({}),Order.countDocuments({status:'pending'}),Order.countDocuments({status:'verified'}),Order.countDocuments({status:'delivered'}),Order.countDocuments({status:'rejected'})]);
  result.counts={all:cAll,pending:cPending,verified:cVerified,delivered:cDelivered,rejected:cRejected};
  res.json(result);

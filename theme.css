@@ -5795,3 +5795,729 @@ body:has(dialog[open]) .proof-bubble {
     width: auto;
   }
 }
+
+/* ==========================================================================
+   §16. UI REFACTOR — ROUND 9, REBUILT (branch ui-round9-preview).
+   Owner review 2026-12-04: of the original Round 9 preview only the
+   two section changes in items 1-2 were kept; everything else was
+   reverted to main ("previous model"). Items 3-4 support the
+   WhatsApp-only / guest checkout and Recently Viewed features of the
+   same rebuild. Presentation only: no prices, no SEO, no data.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. "Why gamers choose" — compact cards: 2x2 on mobile,
+   4-across on desktop, smaller icons and padding (was: four tall
+   stacked cards, ~165-188px each at 360px). Subtitle clamped to two
+   lines; the copy itself is unchanged. --- */
+.gaming-trust-grid { gap: .7rem; }
+.gt-item { padding: 1.05rem 1rem .95rem; }
+.gt-icon { width: 42px; height: 42px; font-size: 1.15rem; border-radius: 11px; margin-bottom: .65rem; }
+.gt-item h3 { font-size: .98rem; margin-bottom: .35rem; }
+.gt-item p { font-size: .8rem; line-height: 1.5; }
+@media (min-width: 1024px) {
+  .gaming-trust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .gaming-trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .gt-item { padding: .8rem .75rem .75rem; }
+  .gt-icon { width: 36px; height: 36px; font-size: 1rem; border-radius: 9px; margin-bottom: .5rem; }
+  .gt-item h3 { font-size: .84rem; }
+  .gt-item p {
+    font-size: .72rem; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+}
+
+/* --- 2. POPULAR SUBSCRIPTIONS — visual-only compact grid: product
+   tile, name, starting price, arrow link. The long descriptive
+   paragraph is gone from the markup (index.html). --- */
+.cp-card { gap: .5rem; padding: .9rem .95rem; }
+.cp-card .cp-img {
+  width: 52px; height: 52px;
+  border-radius: .7rem;
+  object-fit: cover;
+  display: block;
+}
+.cp-card h3 { font-size: .95rem; }
+.cp-card .cp-price { margin-top: auto; }
+@media (max-width: 560px) {
+  .core-product-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .cp-card { padding: .75rem .8rem; }
+  .cp-card .cp-img { width: 44px; height: 44px; border-radius: .6rem; }
+  .cp-card h3 { font-size: .86rem; }
+  .cp-card .cp-price { font-size: .84rem; }
+  .cp-card .text-link { font-size: .8rem; }
+}
+
+/* --- 3. Recently Viewed row (app.js renders the cards from
+   localStorage; the section stays hidden while history is empty) --- */
+.rv-section { padding-top: 1.7rem; padding-bottom: .3rem; }
+.rv-row { display: flex; gap: .65rem; overflow-x: auto; padding: .55rem .1rem .5rem; scrollbar-width: thin; }
+.rv-card { position: relative; flex: 0 0 auto; width: 132px; }
+.rv-open { display: flex; flex-direction: column; gap: .3rem; width: 100%; height: 100%; text-align: left; background: var(--surface, #141419); border: 1px solid var(--line-strong); border-radius: .8rem; padding: .55rem; cursor: pointer; color: var(--text); font: inherit; }
+.rv-img { width: 100%; height: 76px; object-fit: cover; border-radius: .55rem; display: block; }
+.rv-name { font-size: .78rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rv-price { font-size: .74rem; color: var(--text-muted); margin-top: auto; }
+.rv-cta { font-size: .74rem; font-weight: 750; color: var(--red); }
+.rv-remove { position: absolute; top: .3rem; right: .3rem; z-index: 2; width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(10,10,12,.72); color: #fff; font-size: .85rem; line-height: 1; cursor: pointer; padding: 0; }
+[data-theme="light"] .rv-remove { background: rgba(255,255,255,.88); color: var(--text); }
+
+/* --- 4. Checkout (WhatsApp-only): payment methods and instructions
+   as plain text, plus the optional transaction ID field --- */
+.pay-info { border: 1px solid var(--line-strong); border-radius: .8rem; padding: .8rem .9rem; margin: 0 0 1rem; font-size: .84rem; }
+.pay-info p { margin: .25rem 0; }
+.pay-info-title { font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .7rem; color: var(--text-muted); }
+.pay-info-note { color: var(--text-muted); font-size: .78rem; }
+.pay-txn-field { display: block; margin: 0 0 1rem; }
+
+/* --- 5. Catalog browse (item 9): filter toolbar, filter sheet,
+   browse cards. Mobile: bottom sheet + 2-column compact grid.
+   Desktop >=1024px: the sheet becomes a left drawer (sidebar). --- */
+.filters-btn { display: inline-flex; align-items: center; gap: .45rem; background: var(--red); color: #fff; border: 0; border-radius: 999px; padding: .62rem 1rem; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.filters-btn svg { flex: 0 0 auto; }
+.filters-count { background: #fff; color: var(--red); border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800; padding: 0 .3rem; }
+.catalog-toolbar { flex-wrap: wrap; }
+.filter-sheet[hidden] { display: none; }
+#catalog-status { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.filter-clear-all { margin-left: auto; background: none; border: 0; color: var(--red); font: inherit; font-size: .82rem; font-weight: 750; cursor: pointer; padding: .2rem 0; }
+.filter-backdrop { position: fixed; inset: 0; background: rgba(5,5,8,.62); z-index: 900; }
+.filter-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; background: var(--surface, #121216); border-top: 1px solid var(--line-strong); border-radius: 1.1rem 1.1rem 0 0; transform: translateY(105%); transition: transform .28s ease; max-height: 86vh; display: flex; flex-direction: column; }
+.filter-sheet.open { transform: none; }
+.fs-head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.1rem .4rem; font-size: 1rem; color: var(--text); }
+.fs-close { background: none; border: 0; color: var(--text); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: .2rem .4rem; }
+.fs-body { overflow-y: auto; padding: .4rem 1.1rem 1rem; }
+.fs-group { border: 0; margin: 0 0 1.05rem; padding: 0; min-width: 0; }
+.fs-group legend { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: .5rem; padding: 0; }
+.fs-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+.fs-opt { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: .42rem .8rem; font-size: .82rem; cursor: pointer; color: var(--text); }
+.fs-opt input { accent-color: var(--red); margin: 0; }
+.fs-opt:has(input:checked) { border-color: var(--red); background: rgba(229,9,20,.12); }
+.fs-price { display: flex; align-items: center; gap: .5rem; }
+.fs-price input { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--line-strong); border-radius: .6rem; color: var(--text); font: inherit; font-size: .85rem; padding: .55rem .7rem; }
+.fs-foot { display: flex; gap: .6rem; padding: .8rem 1.1rem calc(.9rem + var(--mob-safe-bottom, 0px)); border-top: 1px solid var(--line-strong); }
+.fs-foot .button { flex: 1; }
+@media (min-width: 1024px) {
+  .filter-sheet { left: 0; right: auto; top: 0; bottom: 0; width: 340px; max-height: none; border-radius: 0; border-top: 0; border-right: 1px solid var(--line-strong); transform: translateX(-105%); }
+  .filter-sheet.open { transform: none; }
+}
+.bc-price { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; margin-top: .35rem; }
+.bc-off { background: var(--red); color: #fff; border-radius: 999px; font-size: .68rem; font-weight: 800; padding: .12rem .5rem; }
+.bc-delivery { font-size: .72rem; color: var(--text-muted); margin: .45rem 0 0; }
+.bc-feats { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .5rem; font-size: .72rem; font-weight: 650; color: var(--text-muted); }
+.bc-feats span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.bc-actions { display: flex; gap: .5rem; margin-top: .6rem; }
+.bc-actions .card-action { flex: 1 1 0; justify-content: center; white-space: nowrap; gap: .4rem; }
+.bc-actions .card-action svg { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .catalog-section .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .browse-card .card-body { padding: .7rem .7rem .8rem; }
+  .browse-card h3 { font-size: .88rem; line-height: 1.3; }
+  .browse-card .card-meta-line { font-size: .72rem; }
+  .bc-actions { gap: .4rem; }
+  .bc-actions .card-action { font-size: .78rem; padding-left: .4rem; padding-right: .4rem; }
+}
+
+/* --- 6. Footer redesign (item 10): brand + socials, Explore,
+   Account & Support with a WhatsApp pill, Legal row, trust row,
+   WE ACCEPT strip with genuine logo assets, copyright bar.
+   Mobile: brand full-width, then two link columns. --- */
+.f2 { padding-bottom: 1.2rem; }
+.f2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 1.4rem; }
+.f2-brand { grid-column: 1 / -1; }
+.f2-brand .brand img { max-width: 210px; height: auto; }
+.f2-brand p { color: var(--text-muted); font-size: .86rem; margin: .7rem 0 0; max-width: 34ch; }
+.f2-socials { display: flex; gap: .55rem; margin-top: 1rem; }
+.f2-socials a { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; color: var(--text); }
+.f2-socials a svg { width: 19px; height: 19px; }
+.f2-socials a:hover { border-color: var(--red); color: var(--red); }
+.f2-col h3, .f2-legal h3 { font-size: .95rem; margin: 0 0 .7rem; border-left: 3px solid var(--red); padding-left: .55rem; line-height: 1.25; }
+.f2-col a, .f2-col .footer-link { display: flex; align-items: center; gap: .55rem; margin: .52rem 0; font-size: .86rem; color: var(--text-muted); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; }
+.f2-col a:hover, .f2-col .footer-link:hover { color: var(--text); }
+.f2-ico { width: 15px; height: 15px; flex: 0 0 auto; opacity: .85; }
+.f2-wa { display: inline-flex !important; align-items: center; gap: .5rem; margin-top: .9rem !important; border: 1px solid rgba(37,211,102,.55) !important; color: #25d366 !important; border-radius: 999px; padding: .55rem 1rem !important; font-weight: 750; }
+.f2-wa:hover { background: rgba(37,211,102,.1); }
+.f2-legal { margin-top: 1.8rem; border-top: 1px solid var(--line-strong); padding-top: 1.2rem; }
+.f2-legal-links { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
+.f2-legal-links a { display: inline-flex; align-items: center; gap: .55rem; font-size: .86rem; color: var(--text-muted); }
+.f2-legal-links a:hover { color: var(--text); }
+.f2-trust { display: flex; flex-wrap: wrap; gap: .9rem 1.6rem; margin-top: 1.4rem; border-top: 1px solid var(--line-strong); padding-top: 1.1rem; color: var(--text); }
+.f2-trust-item { display: inline-flex; align-items: center; gap: .55rem; }
+.f2-trust-ico { font-size: 1.15rem; line-height: 1; }
+.f2-trust-text { display: flex; flex-direction: column; gap: .05rem; }
+.f2-trust-text b { font-size: .84rem; font-weight: 750; color: var(--text); }
+.f2-trust-text small { font-size: .72rem; color: var(--text-muted); }
+.f2 .seo-product-links { margin-top: 1.2rem; }
+.f2-pay { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: 1.3rem; border: 1px solid var(--line-strong); border-radius: .9rem; padding: .8rem .9rem; }
+.f2-pay-label { display: inline-flex; align-items: center; gap: .55rem; font-size: .88rem; font-weight: 800; color: var(--text); margin-right: .4rem; }
+.f2-pay-label svg { color: var(--text-muted); flex: 0 0 auto; }
+.f2-pay-item { display: inline-flex; align-items: center; gap: .45rem; background: var(--surface, #141419); border: 1px solid var(--line-strong); border-radius: .6rem; padding: .38rem .7rem; font-size: .8rem; font-weight: 700; color: var(--text); }
+.f2-pay-item img { height: 20px; width: auto; max-width: 76px; object-fit: contain; display: block; }
+.f2-pay-item .f2-logo-light { display: none; }
+[data-theme="light"] .f2-pay-item .f2-logo-light { display: block; }
+[data-theme="light"] .f2-pay-item .f2-logo-dark { display: none; }
+.f2-bottom { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; justify-content: space-between; margin-top: 1.4rem; }
+@media (min-width: 900px) {
+  .f2-grid { grid-template-columns: 1.5fr 1fr 1fr; }
+  .f2-brand { grid-column: auto; }
+}
+
+/* --- 7. Product view (item 11): full-screen sheet on mobile, large
+   panel on desktop; banner with back button, price row, feature
+   chips, unified order block with a single WhatsApp action. --- */
+@media (max-width: 700px) {
+  dialog.dialog.product-dialog[open] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; padding: 0; }
+}
+@media (min-width: 701px) {
+  dialog.dialog.product-dialog[open] { width: min(880px, 94vw); max-width: 880px; max-height: 92vh; }
+}
+.pv-banner { position: relative; }
+.pv-back { position: absolute; top: .7rem; left: .7rem; z-index: 4; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(10,10,14,.55); color: #fff; font-size: 1.05rem; line-height: 1; cursor: pointer; backdrop-filter: blur(4px); }
+.pv-price-row { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-top: .85rem; }
+.pv-price-main { font-size: 1.55rem; font-weight: 850; color: var(--text); }
+.pv-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.pv-chip { border: 1px solid var(--line-strong); border-radius: .7rem; padding: .5rem .7rem; font-size: .78rem; font-weight: 650; color: var(--text); }
+.pv-order { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.25rem; }
+.pv-customer, .pv-summary-card, .pv-pay { border: 1px solid var(--line-strong); border-radius: 1rem; padding: 1rem; }
+.pv-customer-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.pv-customer h3, .pv-summary-card h3, .pv-pay h3 { margin: 0; font-size: .98rem; color: var(--text); }
+.pv-guest-chip { background: var(--red); color: #fff; border-radius: 999px; font-size: .72rem; font-weight: 800; padding: .3rem .7rem; white-space: nowrap; }
+.pv-account-chip { border: 1px solid var(--line-strong); border-radius: 999px; font-size: .72rem; font-weight: 700; padding: .3rem .7rem; color: var(--text-muted); white-space: nowrap; }
+.pv-customer-sub { color: var(--text-muted); font-size: .8rem; margin: .35rem 0 .2rem; }
+.pv-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.pv-form-grid .pv-field { margin-top: .6rem; }
+.pv-field { display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; font-weight: 650; color: var(--text); margin-top: .6rem; }
+.pv-field em { font-style: normal; color: var(--text-muted); font-weight: 500; }
+.pv-field input { background: transparent; border: 1px solid var(--line-strong); border-radius: .65rem; color: var(--text); font: inherit; font-size: .9rem; font-weight: 400; padding: .65rem .75rem; width: 100%; box-sizing: border-box; }
+.pv-user-line { margin: .55rem 0 0; font-size: .88rem; color: var(--text-muted); }
+.pv-user-line b { color: var(--text); }
+.pv-sum-line { display: flex; justify-content: space-between; gap: .8rem; margin: .65rem 0 0; font-size: .88rem; color: var(--text-muted); }
+.pv-sum-line b { color: var(--text); white-space: nowrap; }
+.pv-sum-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line-strong); margin: .7rem 0 0; padding-top: .7rem; font-weight: 800; color: var(--text); }
+.pv-sum-total b { color: var(--red); font-size: 1.25rem; }
+.pv-pay-logos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.pv-pay .pay-info { margin-top: .85rem; }
+.pv-error { color: #ff6b6b; font-size: .85rem; margin: 0; }
+.pv-error:empty { display: none; }
+.pv-confirm { width: 100%; padding: 1rem; font-size: 1rem; border-radius: .9rem; }
+.pv-trust { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; justify-content: center; font-size: .78rem; font-weight: 650; color: var(--text-muted); }
+.pv-secure-note { text-align: center; color: var(--text-muted); font-size: .78rem; margin: 0; }
+
+/* --- 8. Order Confirmed screen (item 12) --- */
+.oc-wrap { padding: 1.6rem 1.2rem 1.4rem; text-align: center; position: relative; }
+.oc-accent { color: var(--red); }
+.oc-confetti { position: absolute; top: .4rem; left: 50%; width: 0; height: 0; pointer-events: none; }
+.oc-confetti i { position: absolute; width: 7px; height: 11px; border-radius: 2px; background: var(--red); opacity: .9; }
+.oc-confetti i:nth-child(1) { transform: translate(-104px, 6px) rotate(24deg); background: #f59e0b; }
+.oc-confetti i:nth-child(2) { transform: translate(-72px, 34px) rotate(-18deg); border-radius: 999px; width: 6px; height: 6px; }
+.oc-confetti i:nth-child(3) { transform: translate(-44px, 2px) rotate(40deg); background: #22c55e; }
+.oc-confetti i:nth-child(4) { transform: translate(38px, 4px) rotate(-30deg); background: #f59e0b; }
+.oc-confetti i:nth-child(5) { transform: translate(66px, 30px) rotate(16deg); border-radius: 999px; width: 6px; height: 6px; background: #fff; }
+.oc-confetti i:nth-child(6) { transform: translate(98px, 8px) rotate(-42deg); background: #22c55e; }
+.oc-confetti i:nth-child(7) { transform: translate(-88px, 62px) rotate(58deg); background: #fff; width: 5px; height: 8px; }
+.oc-confetti i:nth-child(8) { transform: translate(84px, 60px) rotate(-55deg); width: 5px; height: 8px; }
+.oc-confetti i:nth-child(9) { transform: translate(-56px, 22px) rotate(12deg); border-radius: 999px; width: 5px; height: 5px; background: #f59e0b; }
+.oc-confetti i:nth-child(10) { transform: translate(52px, 52px) rotate(33deg); background: #f59e0b; width: 5px; height: 8px; }
+.oc-confetti i:nth-child(11) { transform: translate(-118px, 38px) rotate(-24deg); width: 5px; height: 8px; background: #22c55e; }
+.oc-confetti i:nth-child(12) { transform: translate(114px, 40px) rotate(20deg); border-radius: 999px; width: 5px; height: 5px; }
+.oc-check { width: 74px; height: 74px; margin: 0 auto .9rem; border-radius: 999px; background: rgba(34,197,94,.16); color: #22c55e; display: flex; align-items: center; justify-content: center; animation: oc-pop .45s ease; }
+.oc-check svg { width: 38px; height: 38px; }
+@keyframes oc-pop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.oc-wrap h2 { margin: 0; font-size: 1.45rem; color: var(--text); }
+.oc-thanks { color: var(--text-muted); font-size: .9rem; margin: .45rem auto 1.1rem; max-width: 42ch; }
+.oc-card { border: 1px solid var(--line-strong); border-radius: 1rem; padding: .95rem 1rem; text-align: left; }
+.oc-card-top { display: flex; align-items: center; gap: .55rem; flex-wrap: nowrap; }
+.oc-cart { width: 37px; height: 37px; flex: 0 0 auto; border-radius: 999px; background: var(--red); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.oc-id { display: flex; flex-direction: column; gap: .05rem; margin-right: auto; min-width: 0; }
+.oc-id small { font-size: .68rem; color: var(--text-muted); white-space: nowrap; }
+.oc-id b { color: var(--text); font-size: .94rem; white-space: nowrap; }
+.oc-pill { background: var(--red); color: #fff; border-radius: 999px; font-size: .64rem; font-weight: 800; padding: .3rem .55rem; white-space: nowrap; flex: 0 0 auto; }
+.oc-product { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; }
+.oc-product img { width: 52px; height: 52px; border-radius: .6rem; object-fit: cover; flex: 0 0 auto; }
+.oc-product-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.oc-product-text b { color: var(--text); font-size: .92rem; }
+.oc-product-text small { color: var(--text-muted); font-size: .78rem; }
+.oc-total-row { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line-strong); margin-top: .8rem; padding-top: .7rem; font-weight: 750; color: var(--text); }
+.oc-total-row b { color: var(--red); font-size: 1.15rem; }
+.oc-pay { margin-top: 1.1rem; text-align: left; }
+.oc-pay h3 { margin: 0 0 .55rem; font-size: .92rem; color: var(--text); }
+.oc-pay-card { margin-top: 1rem; }
+.oc-pay-card h3 { margin: 0 0 .55rem; font-size: .92rem; color: var(--text); }
+.oc-pay-card .pv-pay-logos { margin-top: 0; }
+.oc-note { display: flex; align-items: flex-start; gap: .6rem; text-align: left; color: var(--text-muted); font-size: .84rem; margin: 1rem auto 0; border: 1px solid var(--line-strong); border-radius: .9rem; padding: .8rem .95rem; }
+.oc-note-ico { color: var(--text); font-size: 1.05rem; line-height: 1.3; flex: 0 0 auto; }
+.oc-note b { color: var(--red); }
+.oc-actions { display: flex; flex-direction: row; gap: .6rem; margin-top: 1.1rem; }
+.oc-actions .button { flex: 1 1 0; width: auto; justify-content: center; padding: .95rem .5rem; font-size: .9rem; }
+.oc-trust { margin-top: 1.1rem; }
+
+/* Item 12 spec: the confirmed screen's WhatsApp action is the OUTLINE
+   button; "Go to Home" carries the red primary (.button default). */
+.oc-actions #oc-wa { background: transparent; border: 1.5px solid #25d366; color: #25d366; box-shadow: none; }
+
+/* ==========================================================================
+   §17. REFERENCE FIDELITY ROUND (owner, 2026-12-04 — "Exactly this",
+   re-sent browse + product-view references after the fix round).
+   Catalog: the toolbar gains the reference's third control (Grid ▾
+   view toggle → Grid/List, persisted), cards gain the reference's
+   wishlist heart (a real localStorage favorite toggle) and its
+   badge pills (🔥/✨ glyphs, per-label colours, data labels only).
+   Product view: plan cards become the reference's compact row
+   (selected = red border + red ✓ circle, −% pill in the sub-row)
+   and the meta row is restored (★ rating display as the catalog
+   cards show it, shield Instant Delivery, bolt + real feature).
+   Everything is appended here so it wins over the §5/§7 browse and
+   product-view rules and mobile-ux's plan styling by source order.
+   ========================================================================== */
+
+/* --- 1. Toolbar controls row: Filters | Sort by | Grid ▾ --- */
+.catalog-controls { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.catalog-controls .catalog-sort { display: inline-flex; align-items: center; }
+.view-toggle { position: relative; flex: 0 0 auto; }
+.view-btn { display: inline-flex; align-items: center; gap: .45rem; background: transparent; border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px; padding: .62rem .95rem; font: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; white-space: nowrap; min-height: 2.75rem; }
+.view-btn:hover { border-color: var(--red); }
+.view-btn-icon { display: inline-flex; }
+.view-btn-icon svg { flex: 0 0 auto; }
+.view-caret { font-size: .68rem; color: var(--text-muted); }
+.view-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 80; min-width: 152px; background: var(--surface, #141419); border: 1px solid var(--line-strong); border-radius: .8rem; padding: .35rem; box-shadow: 0 18px 40px rgba(0,0,0,.38); }
+.view-menu[hidden] { display: none; }
+.view-opt { display: flex; align-items: center; gap: .55rem; width: 100%; background: none; border: 0; color: var(--text); font: inherit; font-size: .85rem; font-weight: 650; padding: .55rem .65rem; border-radius: .55rem; cursor: pointer; text-align: left; }
+.view-opt:hover { background: rgba(127,127,140,.14); }
+.view-opt[aria-checked="true"] { color: var(--red); }
+@media (max-width: 640px) {
+  .catalog-controls { width: 100%; }
+  .catalog-controls .filters-btn { flex: 0 0 auto; padding: .58rem .6rem; }
+  .catalog-controls .catalog-sort { flex: 1 1 auto; min-width: 0; font-size: 0; }
+  .catalog-controls .catalog-sort select { flex: 1; min-width: 0; width: 100%; padding-left: .5rem; padding-right: 1.2rem; font-size: .8rem; }
+  .view-btn { padding: .58rem .6rem; }
+}
+/* The count badge honours its [hidden] state: §5 sets display:
+   inline-flex on .filters-count, which silently defeats the
+   hidden attribute updateFiltersCount() toggles — the badge sat
+   visible at "0" with no filters active. */
+.filters-count[hidden] { display: none !important; }
+
+/* --- 2. Wishlist heart on browse cards --- */
+.browse-card .card-visual { position: relative; }
+.fav-btn { position: absolute; top: .45rem; right: .45rem; z-index: 3; width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(8,8,10,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: transform .15s ease, color .15s ease, border-color .15s ease; }
+.fav-btn:active { transform: scale(.88); }
+.fav-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fav-btn.is-fav { color: #ff3355; border-color: rgba(255,51,85,.65); }
+.fav-btn.is-fav svg { fill: #ff3355; stroke: #ff3355; }
+[data-theme="light"] .fav-btn { background: rgba(255,255,255,.72); border-color: var(--line-strong); color: #3a3a42; }
+[data-theme="light"] .fav-btn.is-fav { color: #e0244f; border-color: rgba(224,36,79,.55); }
+[data-theme="light"] .fav-btn.is-fav svg { fill: #e0244f; stroke: #e0244f; }
+
+/* --- 3. Reference badge pills (browse cards) --- */
+.bbadge { display: inline-flex; align-items: center; gap: .32rem; color: #fff; font-size: .66rem; font-weight: 800; line-height: 1; padding: .34rem .62rem; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.35); white-space: nowrap; text-transform: capitalize; }
+.bbadge-glyph { font-size: .72rem; line-height: 1; }
+.bbadge.bb-red { background: #e50914; }
+.bbadge.bb-purple { background: #7c3aed; }
+.bbadge.bb-green { background: #16a34a; }
+.bbadge.bb-blue { background: #2563eb; }
+
+/* --- 4. List view: one column of horizontal rows --- */
+/* !important + ID specificity: mobile-ux.css pins the mobile grid
+   to 2 columns with !important, and responsive-fix.css does the
+   same with auto-fill on wide screens — the view mode must win
+   over both. */
+#product-grid.view-list { grid-template-columns: minmax(0, 1fr) !important; }
+#product-grid.view-list .browse-card { flex-direction: row; align-items: stretch; min-height: 0; }
+#product-grid.view-list .browse-card .card-visual { flex: 0 0 34%; max-width: 300px; max-height: none; border-radius: calc(1rem - 1px) 0 0 calc(1rem - 1px); }
+#product-grid.view-list .browse-card .card-visual .product-image { aspect-ratio: auto; height: 100%; max-height: none; }
+#product-grid.view-list .browse-card .card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 640px) {
+  #product-grid.view-list .browse-card .card-visual { flex-basis: 36%; }
+  #product-grid.view-list .bc-actions { gap: .45rem; }
+  #product-grid.view-list .bc-actions .card-action { font-size: .78rem; padding-left: .5rem; padding-right: .5rem; min-width: 0; }
+  /* The row body is ~200px: icon + label overflows the Buy slot
+     and the cart glyph spills off the button (measured). Text-only
+     actions in list rows; grid cards keep their icons. */
+  #product-grid.view-list .bc-actions .card-action svg { display: none; }
+}
+
+/* --- 5. Product view: compact plan row (reference) --- */
+.pv-shell .plan-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: .55rem; margin-top: .75rem; padding: .15rem .1rem .45rem; scrollbar-width: thin; }
+.pv-shell .plan-option { flex: 1 0 31%; max-width: 190px; min-width: 104px; padding: .6rem .65rem .65rem; border-radius: .85rem; border: 1.5px solid var(--line-strong); background: var(--surface, #141419); backdrop-filter: none; -webkit-backdrop-filter: none; gap: .3rem; }
+.pv-shell .plan-option::before { display: none; }
+.pv-shell .plan-option::after { display: none; }
+.pv-shell .plan-option:hover { transform: none; box-shadow: none; border-color: var(--line-strong); }
+.pv-shell .plan-option.selected { border-color: var(--red); background: rgba(229,9,20,.07); box-shadow: 0 0 0 1px var(--red); }
+.pv-shell .plan-option.selected:hover { border-color: var(--red); }
+.pv-shell .plan-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; }
+.pv-shell .plan-duration { text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 750; color: var(--text); }
+.pv-shell .plan-option.selected .plan-duration { color: var(--text); text-shadow: none; }
+.pv-shell .plan-check { display: none; width: 18px; height: 18px; flex: 0 0 auto; border-radius: 999px; background: var(--red); color: #fff; font-size: .62rem; font-weight: 900; line-height: 1; align-items: center; justify-content: center; order: 2; }
+.pv-shell .plan-top .plan-duration { order: 1; }
+.pv-shell .plan-option.selected .plan-check { display: inline-flex; }
+.pv-shell .plan-price { font-size: 1.05rem; color: var(--text); }
+.pv-shell .plan-option.selected .plan-price { color: var(--text); text-shadow: none; }
+.pv-shell .plan-sub { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.pv-shell .plan-off { background: var(--red); color: #fff; border-radius: 999px; font-size: .6rem; font-weight: 800; padding: .12rem .45rem; line-height: 1.35; }
+.pv-shell .plan-per-month { font-size: .62rem; }
+/* Keep the §3o flex order coherent with the new wrappers: the
+   dialog's own order rules still land on best-tag (2), price (3)
+   and per-month (5); the new plan-top / plan-sub / plan-out rows
+   take 1 / 4 / 6 so the sequence reads duration → price → sub-row. */
+.pv-shell .plan-top { order: 1; }
+.pv-shell .plan-sub { order: 4; }
+.pv-shell .plan-out { order: 6; }
+
+/* --- 6. Product view: meta row (reference) --- */
+.pv-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; margin-top: .85rem; font-size: .86rem; font-weight: 700; color: var(--text); }
+.pv-meta-row:empty { display: none; }
+/* Items may wrap their text (real feature strings can be long);
+   a nowrap here would force the whole product layout wider than
+   the dialog — measured 417px in a 331px scrollport before this
+   fix. Only the rating badge stays nowrap. */
+.pv-meta-row > * { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
+.pv-meta-row > * + * { border-left: 1px solid var(--line-strong); padding-left: .8rem; }
+.pv-meta-row .card-rating-badge { font-weight: 800; white-space: nowrap; }
+.pv-meta-row .card-rating-star { color: #f5b301; }
+.pv-meta-item { display: inline-flex; align-items: center; gap: .35rem; }
+.pv-meta-shield { flex: 0 0 auto; }
+.pv-meta-bolt { color: #f5b301; }
+
+/* ==========================================================================
+   §18. BROWSE CARD REBUILT TO THE OWNER'S REFERENCE CARD (2026-12-04 —
+   "Cards are not same make same" + "Buy now button red"). The browse
+   card becomes the reference's composition: a full-bleed wide
+   artwork banner flush to the card's top edges (measured off the
+   reference at ≈1.85:1, object-fit: cover, no inset stage, no
+   ambient blur, no badge-lane padding), badge pill and
+   wishlist heart OVER the artwork, then a compact 12px-padded body —
+   single-line name, one muted meta line, one-line price row (big NPR
+   price + strikethrough + red −% pill), one-line ticks row, and a
+   40px actions row pinned to the card bottom: SOLID RED Buy Now
+   (#E50914, white text + cart icon) + outline View. Scoped to
+   #product-grid .browse-card so the flash carousel, discovery rail,
+   Recently Viewed and the product view keep their own cards. The
+   card-premium brand-gradient Buy paint is !important at (0,2,0);
+   the red below is !important at ID specificity and wins in both
+   Grid and List views (List rows keep their icons — §17.4's
+   text-only rule is overridden at the end of this section).
+   ========================================================================== */
+#product-grid .browse-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--surface, #121216);
+  border: 1px solid var(--line-strong);
+}
+
+/* --- Artwork: full card width, ≈1.85:1 banner, cover, flush top --- */
+#product-grid .browse-card .card-visual {
+  position: relative;
+  flex: 0 0 auto;
+  aspect-ratio: 1.85;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+#product-grid .browse-card .card-ambient { display: none; }
+#product-grid .browse-card .card-visual .product-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#product-grid .browse-card .card-visual .product-image img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  filter: none;
+  transform: none;
+  display: block;
+}
+#product-grid .browse-card.is-out .card-visual .product-image img {
+  filter: grayscale(1);
+  opacity: .55;
+}
+/* Emblem fallback (no bitmap): centred in the banner, no lane shift. */
+#product-grid .browse-card .product-image .banner-logo-wrap,
+#product-grid .browse-card .product-image .brand-fallback-wrap {
+  margin: 0;
+  height: 62%;
+  max-width: 72%;
+  align-items: center;
+  justify-content: center;
+}
+#product-grid .browse-card .product-image .banner-logo-wrap svg,
+#product-grid .browse-card .product-image .brand-fallback-wrap svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+/* --- Badge pill + heart sit OVER the artwork --- */
+#product-grid .browse-card .card-badges {
+  top: .55rem;
+  left: .55rem;
+  right: .55rem;
+}
+#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; }
+
+/* --- Body: compact, reference rhythm --- */
+#product-grid .browse-card .card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: .7rem;
+}
+#product-grid .browse-card h3 {
+  margin: 0;
+  min-height: 0;
+  font-size: .94rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#product-grid .browse-card .card-meta-line {
+  margin: .22rem 0 0;
+  font-size: .72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#product-grid .browse-card .bc-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: .32rem;
+  min-width: 0;
+  margin: .5rem 0 0;
+}
+#product-grid .browse-card .bc-price .price {
+  flex: 0 0 auto;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  color: var(--text);
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-price .was-price {
+  /* The only shrinkable element in the row: on the narrowest
+     phones the widest compare prices (NPR 2,500 / 3,599) give up a
+     few px here instead of pushing the −% pill off the card. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .66rem;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-off {
+  flex: 0 0 auto;
+  font-size: .62rem;
+  padding: .14rem .45rem;
+}
+#product-grid .browse-card .bc-feats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: .55rem;
+  min-width: 0;
+  margin: .55rem 0 0;
+  font-size: .7rem;
+}
+#product-grid .browse-card .bc-feats span:first-child { flex: 0 0 auto; }
+#product-grid .browse-card .bc-feats span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Actions: 40px row pinned to the bottom; Buy is SOLID RED --- */
+#product-grid .browse-card .bc-actions {
+  display: flex;
+  gap: .45rem;
+  margin-top: auto;
+  padding-top: .6rem;
+}
+#product-grid .browse-card .bc-actions .card-action {
+  /* min-height !important: card-premium's ≤620px block pins .card-buy
+     to 2.65rem !important and .card-view to 2.45rem !important at
+     (0,2,0) — the reference's uniform 40px row wins at (1,3,0).
+     min-width: 0 lets flex actually distribute the row (the buttons'
+     automatic min-content floors otherwise squeeze Buy below its
+     label); overflow hidden keeps any residual squeeze clean. */
+  height: 2.5rem;
+  min-height: 2.5rem !important;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: .65rem;
+  padding: 0 .45rem !important;
+  font-size: .8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* gap !important: card-premium's .card-buy block pins gap .45rem
+     !important at (0,2,0). */
+  gap: .35rem !important;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-actions .card-action svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+/* card-premium pins the buy label to .84rem !important at ≤620px —
+   match the row's .8rem so icon + label fit the reference split. */
+#product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+  font-size: .8rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-actions .bc-buy {
+  flex: 1.45 1 0;
+  background: #e50914 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 0;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, .32) !important;
+}
+#product-grid .browse-card .bc-actions .bc-buy::before { display: none !important; }
+#product-grid .browse-card .bc-actions .bc-buy:hover {
+  background: #f6121d !important;
+  background-image: none !important;
+}
+#product-grid .browse-card .bc-actions .bc-buy.is-soldout {
+  background: #3f3f46 !important;
+  background-image: none !important;
+  color: #d4d4d8 !important;
+  box-shadow: none !important;
+}
+#product-grid .browse-card .bc-actions .bc-view {
+  flex: 1 1 0;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+[data-theme="light"] #product-grid .browse-card .bc-actions .bc-view {
+  background: rgba(10, 10, 20, .03);
+}
+
+/* --- List view: same card, laid out as a row; Buy stays red --- */
+#product-grid.view-list .browse-card {
+  flex-direction: row;
+  align-items: stretch;
+  height: auto;
+}
+#product-grid.view-list .browse-card .card-visual {
+  flex: 0 0 36%;
+  max-width: 300px;
+  aspect-ratio: auto;
+  height: auto;
+  border-radius: 0;
+}
+@media (max-width: 640px) {
+  #product-grid.view-list .browse-card .card-visual { flex-basis: 38%; }
+}
+#product-grid.view-list .browse-card .card-body { justify-content: center; }
+/* §17.4 made list-row buttons text-only; the reference keeps the
+   cart/eye icons in both views, and Buy stays the solid red button. */
+#product-grid.view-list .browse-card .bc-actions .card-action svg { display: inline-block; }
+
+/* --- Phone widths: the reference's cards run on tighter gutters
+   than this section's inner padding leaves (cards measured only
+   ~147px at 360px, too narrow for the reference's one-line price
+   and button rows). Pull the GRID (only the grid — toolbar, sheet
+   and section behaviour untouched) .75rem wider on each side so
+   the card composition fits the way the reference shows it. --- */
+@media (max-width: 640px) {
+  #product-grid { margin-inline: -.75rem; }
+  #product-grid.view-list { margin-inline: 0; }
+  /* The reference's absolute type sizes are drawn for a ~179px
+     card; at 360px the card is ~159px and the buttons' real text
+     (icon + label) is ~20px wider than the row. A small trim of
+     the actions type/padding at phone widths absorbs it — the
+     buttons stay 40px tall, red, icon + label — and the price row
+     (already fitting) is untouched. */
+  #product-grid .browse-card .card-body { padding: .58rem; }
+  #product-grid .browse-card .bc-actions { gap: .35rem; }
+  #product-grid .browse-card .bc-actions .card-action {
+    font-size: .72rem;
+    padding: 0 .38rem !important;
+    gap: .3rem !important;
+  }
+  #product-grid .browse-card .bc-actions .card-action svg { width: 13px; height: 13px; }
+  #product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+    font-size: .72rem !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   §19. BROWSE CARD INNER-FIT FIXES (2026-12-04, post-§18 verification):
+   at 360px the card's inner width is ~138px and three §18 rows
+   overflowed it — the price row squeezed the compare price to
+   "NP…" (26px for a 43px text), the ticks row ellipsized the
+   second feature to a single letter, and the action buttons'
+   content was squeezed 1–3px past their boxes. Fixes: slightly
+   smaller price / compare / pill type with tighter gaps so the
+   compare price fits WHOLE on every catalog card (the ellipsis
+   stays only as a safety net), the ticks row wraps so both ticks
+   read in full (the second tick's label is shortened at render
+   time — see browseTickLabel in app.js), and the actions row
+   gets a little more room. Prices, labels and structure are
+   unchanged; card heights stay uniform via §18's height:100% +
+   margin-top:auto pinning. The Canva Edu artwork needed no fix:
+   its tile (byte-identical to production) renders correctly —
+   the black area in the §18 harness shot was a headless-Chromium
+   stale first paint of the original lazy img node, proven by the
+   same node painting fully after a forced repaint.
+   ========================================================================== */
+#product-grid .browse-card .bc-price { gap: .22rem; }
+#product-grid .browse-card .bc-price .price { font-size: .9rem; }
+#product-grid .browse-card .bc-price .was-price { font-size: .56rem; }
+#product-grid .browse-card .bc-off { font-size: .55rem; padding: .12rem .3rem; }
+
+/* Ticks: wrap instead of squeeze — each tick keeps its full text
+   on one line; the second tick drops to a second line when the
+   pair cannot share the ~138px row. */
+#product-grid .browse-card .bc-feats { flex-wrap: wrap; row-gap: .12rem; }
+#product-grid .browse-card .bc-feats span { flex: 0 0 auto; }
+#product-grid .browse-card .bc-feats span:last-child {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (max-width: 640px) {
+  /* A touch more inner width + a touch less button chrome so
+     icon + label sit fully inside both action buttons. */
+  #product-grid .browse-card .card-body { padding: .45rem; }
+  #product-grid .browse-card .bc-actions { gap: .3rem; }
+  #product-grid .browse-card .bc-actions .card-action {
+    font-size: .7rem;
+    padding: 0 .32rem !important;
+    gap: .28rem !important;
+  }
+  #product-grid .browse-card .bc-actions .card-action svg { width: 12px; height: 12px; }
+  #product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+    font-size: .7rem !important;
+  }
+}

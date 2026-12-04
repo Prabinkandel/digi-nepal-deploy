@@ -725,7 +725,7 @@ function renderOrderCards(orders){
     if(o.payment_phone)actions.push(`<a class="btn-wa oc-act" target="_blank" rel="noopener" href="https://wa.me/${escapeHtml(o.payment_phone)}?text=${encodeURIComponent(waTextFor(o))}">WhatsApp</a>`);
     actions.push(`<button class="oc-del" data-del="${o.id}" title="Delete order">🗑</button>`);
     return `<div class="order-card">
-      <div class="oc-top"><code class="oc-ref">#${ref}</code><span class="oc-time">${timeAgo(o.created_at)}</span><span class="badge badge-${o.status}">${o.status}</span></div>
+      <div class="oc-top"><code class="oc-ref">#${ref}</code><span class="oc-time">${timeAgo(o.created_at)}</span><span class="badge badge-${o.status}">${o.status}</span>${o.is_guest?`<span class="badge badge-guest">GUEST</span>`:``}</div>
       <div class="oc-main">${shot}<div class="oc-info">
         <div class="oc-product">${escapeHtml(o.product_name||'')}</div>
         <div class="oc-price">${fmt(o.price)}</div>

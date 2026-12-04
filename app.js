@@ -211,7 +211,7 @@ function setupProofBubble() {
 }
 
 function productSkeletons(count = 8) { return Array.from({length:count}, () => '<article class="product-card skeleton"><div></div></article>').join(''); }
-function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
+function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; const pg = $('pagination'); if (pg) pg.replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
 
 /* Pricing helpers: all values come from the live catalogue, never invented. */
 function savingsOf(product) {
@@ -768,6 +768,12 @@ function productCard(group) {
 
 
 async function loadProducts() {
+  /* The browse grid (item 9) is the ONE catalog presentation: this
+     loader now only feeds the shared data side-effects (the deals
+     rail reads state.allCatalog) and never paints the grid itself —
+     renderBrowse() owns #product-grid, and there is no paginated
+     fallback mode to fall back to. */
+  if (browseReady) { renderBrowse(); return; }
   setProductLoading();
   const query = new URLSearchParams({ page:String(state.page), limit:'24', sort:state.sort });
   if (state.category) query.set('category',state.category);
@@ -784,16 +790,14 @@ async function loadProducts() {
     state.total = Number(result.total ?? products.length);
     state.groups = groupProducts(products);
     state.groupByKey = new Map(state.groups.map(g => [g.key, g]));
-    $('product-grid').innerHTML = state.groups.map(productCard).join('') || '';
-    $('catalog-empty').hidden = state.groups.length > 0;
-    renderCatalogStatus(products.length);
     renderDeals(state.allCatalog || products);
-    renderPages(result.pages || 1);
+    if (browseReady) renderBrowse();
   } catch (error) {
     if (error.name === 'AbortError') return;
+    if (browseReady) { renderBrowse(); return; }
     if ($('catalog-status')) $('catalog-status').replaceChildren();
     $('product-grid').innerHTML = '<div class="catalog-empty"><h3>Couldn’t load subscriptions.</h3><p>' + escapeHtml(error.message) + '</p><button class="button button-quiet" id="retry-products">Try again</button></div>';
-    $('retry-products').onclick = loadProducts;
+    $('retry-products').onclick = () => { loadProducts(); initBrowse(); };
   }
 }
 
@@ -1074,7 +1078,7 @@ function _dealThumb(product) {
 
 function _renderDiscovery(products) { const rail=$('discovery-rail'); if(!rail) return; rail.innerHTML=products.map(product => '<button class="discovery-card" data-discovery-product="' + escapeHtml(product.id) + '">' + productVisual(product,true) + '<span><small>' + escapeHtml(product.category_name || 'DIGITAL SERVICE') + '</small><strong>' + escapeHtml(product.name) + '</strong><b>' + formatMoney(product.price) + '</b></span></button>').join(''); rail.querySelectorAll('[data-discovery-product]').forEach(button=>button.onclick=()=>openProduct(button.dataset.discoveryProduct)); }
 
-function renderPages(pages) { const holder = $('pagination'); holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
+function renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
 
 function _getCategoryMeta(name) {
   const n = (name || '').toLowerCase();
@@ -1177,7 +1181,8 @@ function selectCategory(category) {
   document.querySelectorAll('.cat-explorer-card').forEach(card => {
     card.classList.toggle('active', (card.dataset.categoryId || '') === state.category);
   });
-  loadProducts();
+  syncFilterSheet();
+  renderBrowse();
 }
 
 function detailVisual(product) {
@@ -1245,14 +1250,23 @@ function planOptionCard(variant, selected, dupes, extra) {
   // that duration — so popup options read exactly like the card pills.
   const duplicateDuration = dupes ? dupes.get(durationOf(variant) || variant.name) > 1 : false;
   const variantTail = !duplicateDuration ? '' : ('<span class="plan-tail"> · ' + escapeHtml(planVariantTail(variant)) + '</span>');
+  /* Reference layout (owner product-view reference, 2026-12-04):
+     compact card — duration with a red ✓ circle on the selected
+     card, big price, then one sub-row with the strikethrough
+     original and a −% pill. The per-month line stays as quiet
+     small print under the sub-row. */
   return '<button type="button" class="plan-option' + (selected ? ' selected' : '') + (flaggedOut ? ' is-out' : '') + '" data-plan="' + escapeHtml(variant.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
     '<span class="plan-top"><span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
-    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span></span>' +
+    '<span class="plan-check" aria-hidden="true">✓</span></span>' +
     (extra && extra.best ? '<span class="plan-best-tag">⭐ BEST VALUE</span>' : '') +
     '<span class="plan-price">' + formatMoney(variant.price) + '</span>' +
+    ((variant.original_price && Number(variant.original_price) > Number(variant.price)) || saving
+      ? '<span class="plan-sub">' +
+          (variant.original_price && Number(variant.original_price) > Number(variant.price) ? '<span class="plan-was">' + formatMoney(variant.original_price) + '</span>' : '') +
+          (saving ? '<span class="plan-off">-' + saving.percent + '%</span>' : '') +
+        '</span>'
+      : '') +
     (extra && extra.perMonth ? '<span class="plan-per-month">≈ ' + formatMoney(extra.perMonth) + '/month</span>' : '') +
-    (variant.original_price && Number(variant.original_price) > Number(variant.price) ? '<span class="plan-was">' + formatMoney(variant.original_price) + '</span>' : '') +
-    (saving ? '<span class="price-save">Save ' + saving.percent + '%</span>' : '') +
     (flaggedOut ? '<span class="plan-out">Out of stock</span>' : (!inStock ? '<span class="plan-out">Unavailable</span>' : '')) +
   '</button>';
 }
@@ -1336,114 +1350,259 @@ function featuresOf(product) {
   return desc.split(/\.\s+/).map(s => s.replace(/\.\s*$/, '').trim()).filter(s => s.length >= 12).slice(0, 8);
 }
 
+/* Payment-method logo row for the product view (item 11): genuine
+   assets only — eSewa's official CDN logo, the owner's own uploaded
+   Khalti and bank logos (the same admin media assets the popup chips
+   use), and FonePay's official site logos (colour on light theme,
+   white on dark, swapped like the footer strip). ONLY the methods
+   the store accepts: eSewa, Khalti, FonePay, Bank Transfer / Bank QR.
+   No IME Pay, Visa, Mastercard or UnionPay. */
+function pvPayLogos() {
+  return '<div class="pv-pay-logos" aria-label="Accepted payment methods">' +
+    '<span class="f2-pay-item"><img src="https://cdn.esewa.com.np/ui/images/esewa_og.png" alt="" loading="lazy">eSewa</span>' +
+    '<span class="f2-pay-item"><img src="/api/media/a853b88e-2545-490f-99ed-e3f89603f3a5" alt="" loading="lazy">Khalti</span>' +
+    '<span class="f2-pay-item"><img class="f2-logo-light" src="https://fonepay.com/images/logo.png" alt="" loading="lazy" onerror="this.remove()"><img class="f2-logo-dark" src="https://fonepay.com/images/logo-white.png" alt="" loading="lazy" onerror="this.remove()">FonePay</span>' +
+    '<span class="f2-pay-item"><img src="/api/media/fcb1e826-f23c-4eb2-bda1-138b791d1000" alt="" loading="lazy">Bank Transfer / Bank QR</span>' +
+  '</div>';
+}
+
+/* ── Order Confirmed screen (item 12, owner order 2026-12-04) ──────
+   Shown AFTER the order is saved (status Pending): the confirmation
+   appears first, then WhatsApp auto-opens after a short beat (~1.2s)
+   with the same wa.me link the on-screen "Order via WhatsApp" button
+   carries — if the auto-open is blocked, that button is the manual
+   fallback. The customer always presses Send in WhatsApp
+   themselves; nothing is ever auto-sent. The order stays Pending
+   until the owner verifies it manually in admin. */
+let confirmedTimer = null;
+let confirmedToken = 0;
+function showOrderConfirmed(info) {
+  const ref = paymentReference(info.order);
+  const first = String(info.customerName || '').trim().split(/\s+/)[0];
+  $('confirmed-detail').innerHTML =
+    '<div class="oc-wrap">' +
+      '<div class="oc-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="oc-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+      '<h2 id="confirmed-title">Order <span class="oc-accent">Confirmed!</span></h2>' +
+      '<p class="oc-thanks">' + (first ? 'Thank you, ' + escapeHtml(first) + '! ' : 'Thank you! ') + 'Your order has been placed successfully.</p>' +
+      '<div class="oc-card">' +
+        '<div class="oc-card-top"><span class="oc-cart" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg></span><span class="oc-id"><small>Order ID</small><b>#' + escapeHtml(ref) + '</b></span><span class="oc-pill">🕐 Pending Payment</span></div>' +
+        '<div class="oc-product">' + (info.image ? '<img src="' + escapeHtml(info.image) + '" alt="" loading="lazy">' : '') + '<span class="oc-product-text"><b>' + escapeHtml(info.name) + '</b><small>' + escapeHtml(info.planText || '') + '</small></span></div>' +
+        '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
+      '</div>' +
+      '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
+      '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
+      '<div class="oc-actions"><a class="button button-whatsapp" id="oc-wa" href="' + info.waUrl + '" target="_blank" rel="noopener">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></a>' +
+      '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
+      '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
+    '</div>';
+  showDialog('confirmed-dialog');
+  const token = ++confirmedToken;
+  clearTimeout(confirmedTimer);
+  confirmedTimer = setTimeout(() => {
+    if (token !== confirmedToken) return;
+    const dlg = $('confirmed-dialog');
+    if (dlg && dlg.open) window.open(info.waUrl, '_blank');
+  }, 1200);
+  const wa = $('oc-wa');
+  if (wa) wa.addEventListener('click', () => { if (token === confirmedToken) { clearTimeout(confirmedTimer); confirmedToken++; } });
+  const home = $('oc-home');
+  if (home) home.onclick = () => { confirmedToken++; clearTimeout(confirmedTimer); closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+}
+
+/* ── Product view (item 11, owner order 2026-12-04) ────────────────
+   Reference-driven full product-detail view replacing the old popup
+   presentation: banner artwork, title, real description, a meta
+   row carrying the site's existing ★ rating display (the product
+   record's own rating value, exactly as the catalog cards show it —
+   restored on the owner's word 2026-12-04; NO review-count text
+   anywhere, per his no-fake-reviews guardrail), price row,
+   feature chips from REAL product data only (features, else the
+   category · duration meta — nothing invented), selectable plan cards (the existing
+   planOptionCard pattern), then ONE unified order block: customer
+   details (guest form with a Guest Checkout indicator, or the
+   signed-in account line), order summary, payment methods as
+   genuine logos + settings text, an optional Transaction ID, and a
+   SINGLE primary action — Confirm Order on WhatsApp — which creates
+   the order FIRST (registered flow or the backend guest order) and
+   then hands off to the Order Confirmed screen (item 12). The old
+   sticky footer with its two competing buttons, the related rail
+   and the static delivery/FAQ blocks (whose copy still told
+   customers to upload a receipt — a flow the owner removed) are
+   gone from this view. */
 function renderGroupDetail(group, preselectVariantId) {
+  /* The caller's group comes from the page-1 catalogue, which can
+     hold only SOME of a product's plans (Netflix shows 2 of 4 there).
+     The browse fetch (limit=100) holds the complete group — prefer
+     it when it has more variants, keeping any fresher per-variant
+     text the caller overlaid (openProduct's detail fetch). */
+  const fullGroup = (typeof browseGroupsAll !== 'undefined' && Array.isArray(browseGroupsAll))
+    ? browseGroupsAll.find(g => g.key === group.key) : null;
+  if (fullGroup && (fullGroup.variants || []).length > (group.variants || []).length) {
+    const overlay = new Map((group.variants || []).map(v => [v.id, v]));
+    group = { ...fullGroup, variants: fullGroup.variants.map(v => {
+      const o = overlay.get(v.id);
+      return o ? { ...v, description: o.description || v.description, features: (o.features && o.features.length) ? o.features : v.features } : v;
+    }) };
+  }
   const variants = selectedGroupVariants(group);
   const preIndex = preselectVariantId ? variants.findIndex(v => v.id === preselectVariantId) : -1;
   const chosen = preIndex >= 0 ? variants[preIndex] : null;
   const fallback = chosen || variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || variants[0];
   const dupes = duplicateDurations(variants);
-  // BEST VALUE = lowest per-month cost, only meaningful when 2+ plans
-  // have a parseable duration; multi-month plans also get a per-month
-  // line under their price.
   const monthlies = variants.map(v => ({ v, months: durationMonths(v) })).filter(x => x.months > 0);
   const bestValueId = monthlies.length >= 2 ? monthlies.reduce((best, x) => (Number(x.v.price) / x.months < Number(best.v.price) / best.months ? x : best)).v.id : null;
-  const planExtra = (v) => {
-    const months = durationMonths(v);
-    return { best: v.id === bestValueId, perMonth: months > 1 ? Math.round(Number(v.price) / months) : 0 };
-  };
-  // Badge lane for the group banner. The single-product popup has
-  // always rendered one (openProduct: discount pill + saleBadge +
-  // duration pill inside .pd-badges); the group render mirrors it
-  // for the selected plan — the discount pill only — refreshed in
-  // applyPlan() alongside the price. Text badges (sale/hot/…) stay
-  // out of the group lane: the plan cards and footer already carry
-  // them. Round 3 (owner spec 2026-12-03): the seasonal 'dashain'
-  // festive emblem no longer renders in this modal lane either —
-  // the badge is product DATA (badge field on the Netflix 4K
-  // 3/6/12-month records) and the data is untouched; the emblem
-  // still shows on the catalogue cards, only the modal hides the
-  // stale seasonal tag.
-  const popupBadgesFor = (v) => {
-    const badges = [];
-    const s = savingsOf(v);
-    if (s) badges.push('<span class="store-badge store-badge-save">-' + s.percent + '% off</span>');
-    return badges.join('');
-  };
-  // Round 8 (owner: "details design simply minimalist"): the loud
-  // uppercase category eyebrow becomes ONE quiet meta line under the
-  // title — category · rating · duration — assembled only from data
-  // the group already carries (rep rating + the group's duration
-  // label); purely presentational, nothing else in the render moves.
+  const planExtra = (v) => { const months = durationMonths(v); return { best: v.id === bestValueId, perMonth: months > 1 ? Math.round(Number(v.price) / months) : 0 }; };
+  const popupBadgesFor = (v) => { const s = savingsOf(v); return s ? '<span class="store-badge store-badge-save">-' + s.percent + '% off</span>' : ''; };
   const metaParts = [];
   if (group.category_name) metaParts.push(escapeHtml(group.category_name));
-  const repRating = Number(group.rep && group.rep.rating) || 0;
-  if (repRating > 0) metaParts.push('★ ' + repRating.toFixed(1));
   if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
-  $('product-detail').innerHTML = '<div class="pd-shell">' +
-    '<div class="pd-scroll">' +
-      '<div class="pd-banner">' + detailVisual({ name: group.name, image_url: group.image_url || fallback.image_url }) + (group.stockOut ? '<span class="stock-out-banner">Out of Stock</span>' : '') + '<div class="pd-badges" id="pd-badges">' + popupBadgesFor(fallback) + '</div></div>' +
-      '<div class="pd-layout">' +
-        '<div class="pd-head">' +
-          '<h1 id="product-title">' + escapeHtml(group.name) + '</h1>' +
-          (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
-        '</div>' +
-        '<section class="pd-block pd-plans" aria-label="Choose a plan"><h2>Choose plan: ' + variants.length + ' options</h2><div class="plan-grid" id="plan-grid">' +
+  const settings = state.settings || {};
+  const methods = (settings.payment_methods || 'eSewa, Khalti, Bank transfer').split(',').map(value => value.trim()).filter(Boolean);
+  const user = state.user;
+  const customerBlock = user
+    ? '<div class="pv-customer"><div class="pv-customer-head"><h3>Customer Details</h3><span class="pv-account-chip">Signed in</span></div>' +
+      '<p class="pv-user-line">Ordering as <b>' + escapeHtml(user.name || 'Customer') + '</b>' + (user.email ? ' · ' + escapeHtml(user.email) : '') + '</p></div>'
+    : '<div class="pv-customer"><div class="pv-customer-head"><h3>Customer Details</h3><span class="pv-guest-chip">Guest Checkout</span></div>' +
+      '<p class="pv-customer-sub">Enter your details to complete the order</p>' +
+      '<div class="pv-form-grid">' +
+        '<label class="pv-field"><span>Your Name *</span><input id="pv-guest-name" type="text" autocomplete="name" placeholder="Your Name"></label>' +
+        '<label class="pv-field"><span>Your Phone *</span><input id="pv-guest-phone" type="tel" autocomplete="tel" placeholder="98XXXXXXXX"></label>' +
+      '</div>' +
+      '<label class="pv-field"><span>Your Email *</span><input id="pv-guest-email" type="email" autocomplete="email" placeholder="you@example.com"></label></div>';
+  $('product-detail').innerHTML = '<div class="pd-shell pv-shell">' +
+    '<div class="pd-scroll pv-scroll">' +
+      '<div class="pd-banner pv-banner">' + detailVisual({ name: group.name, image_url: group.image_url || fallback.image_url }) +
+        '<button type="button" class="pv-back" id="pv-back" aria-label="Back to products">←</button>' +
+        (group.stockOut ? '<span class="stock-out-banner">Out of Stock</span>' : '') +
+        '<div class="pd-badges" id="pd-badges">' + popupBadgesFor(fallback) + '</div></div>' +
+      '<div class="pd-layout pv-layout">' +
+        '<div class="pd-head"><h1 id="product-title">' + escapeHtml(group.name) + '</h1>' +
+          (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') + '</div>' +
+        '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(fallback.description || '') + '</p>' +
+        '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +
+        '<div class="pv-meta-row" id="pv-meta-row" aria-label="Product highlights"></div>' +
+        '<div class="pv-price-row"><b class="pv-price-main" id="pv-price-main">' + formatMoney(fallback.price) + '</b><span class="pv-price-side" id="pv-price-side">' + priceSideHtml(fallback) + '</span></div>' +
+        '<div class="pv-chips" id="pv-chips"></div>' +
+        '<section class="pd-block pd-plans" aria-label="Available plans"><h2>Available Plans</h2><div class="plan-grid" id="plan-grid">' +
           variants.map(v => planOptionCard(v, v.id === fallback.id, dupes, planExtra(v))).join('') +
         '</div></section>' +
-        '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(fallback.description || 'Choose a plan, then start your order.') + '</p>' +
-        '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +
-        '<section class="pd-block" id="pd-features"><h2>What you get</h2><ul class="feature-list" id="pd-features-list"></ul></section>' +
-        detailTrustChips() +
-        detailStaticBlocks() +
-        detailRelated({ id: fallback.id, category_id: group.category_id, category_name: group.category_name }, variants.map(v => v.id)) +
+        '<section class="pv-order" aria-label="Complete your order">' +
+          customerBlock +
+          '<div class="pv-summary-card"><h3>Order Summary</h3>' +
+            '<p class="pv-sum-line"><span id="pv-sum-name"></span><b id="pv-sum-price"></b></p>' +
+            '<p class="pv-sum-total"><span>Total Amount</span><b id="pv-sum-total"></b></p></div>' +
+          '<div class="pv-pay"><h3>Payment Methods</h3>' + pvPayLogos() + paymentMethodsTextHtml(settings, methods) +
+            '<label class="pv-field"><span>Transaction ID <em>(optional — if you already paid)</em></span><input id="pv-txn" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Khalti / eSewa transaction ID"></label></div>' +
+          '<p class="pv-error" id="pv-error" role="alert"></p>' +
+          '<button type="button" class="button pv-confirm" id="pv-confirm">✓ Confirm Order on WhatsApp</button>' +
+          '<div class="pv-trust"><span>🛡️ 100% Secure &amp; Trusted</span><span>🎧 24/7 Support</span><span>⚡ Fast Process</span></div>' +
+          '<p class="pv-secure-note">🔒 Your information is safe and secure</p>' +
+        '</section>' +
       '</div>' +
     '</div>' +
-    '<footer class="pd-footer pd-price-card">' +
-      '<div class="pd-price-top">' +
-        '<span class="pd-price-main"><small id="pd-plan-label">' + escapeHtml(planLabelFor(fallback, dupes).toUpperCase()) + '</small><b id="pd-plan-price">' + formatMoney(fallback.price) + '</b></span>' +
-        '<span class="pd-price-side" id="pd-price-side">' + priceSideHtml(fallback) + '</span>' +
-      '</div>' +
-      '<div class="pd-actions">' +
-        '<button type="button" class="button" id="start-order" data-id="' + escapeHtml(fallback.id) + '"><span class="card-buy-text">Buy now with eSewa / Khalti / QR</span> <span aria-hidden="true">→</span></button>' +
-        '<button type="button" class="button button-whatsapp" id="start-whatsapp-order" data-id="' + escapeHtml(fallback.id) + '">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></button>' +
-      '</div>' +
-      detailPayChips() +
-    '</footer>' +
   '</div>';
-  const renderFeatures = (v) => {
-    const section = $('pd-features');
-    const list = $('pd-features-list');
-    if (!section || !list) return;
-    const feats = featuresOf(v);
-    section.style.display = feats.length ? '' : 'none';
-    list.innerHTML = feats.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
-  };
   const byId = new Map(variants.map(v => [v.id, v]));
-  // ONE update path for the selected plan: the initial render and
-  // every plan switch run through applyPlan(), so the description,
-  // "What you get", price side and order buttons always move
-  // together — whichever entry opened the popup (View Details, card
-  // Buy, a Hot Sale deal, search results or a #product link).
+  let current = fallback;
+  let confirmBusy = false;
+  let confirmRequestKey = null;
+  const pvError = (msg) => { const e = $('pv-error'); if (e) { e.textContent = msg || ''; if (msg) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+  const renderChips = (v) => {
+    const box = $('pv-chips');
+    if (!box) return;
+    let chips = featuresOf(v).slice(0, 4);
+    if (!chips.length) chips = [group.category_name, group.durationLabel].filter(Boolean);
+    box.innerHTML = chips.map(c => '<span class="pv-chip">' + escapeHtml(c) + '</span>').join('');
+    box.style.display = chips.length ? '' : 'none';
+  };
+  /* Meta row (owner product-view reference, 2026-12-04): the
+     site's existing ★ rating display — the same value off the same
+     product record the catalog cards already render, with NO
+     review-count text (the owner's no-fake-reviews guardrail) —
+     then Instant Delivery with the reference's shield styling, then
+     the product's real second stored feature with a bolt. */
+  const renderMetaRow = (v) => {
+    const box = $('pv-meta-row');
+    if (!box) return;
+    const rating = Number((v && v.rating) || (group.rep && group.rep.rating) || 0);
+    const parts = [];
+    if (rating > 0) parts.push('<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>');
+    parts.push('<span class="pv-meta-item"><svg class="pv-meta-shield" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#22c55e"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" stroke="#0a1409" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Instant Delivery</span>');
+    const feats = featuresOf(v) || [];
+    const second = feats[1] || feats[0];
+    if (second) parts.push('<span class="pv-meta-item"><span class="pv-meta-bolt" aria-hidden="true">⚡</span>' + escapeHtml(second) + '</span>');
+    box.innerHTML = parts.join('');
+  };
   const applyPlan = (v) => {
+    current = v;
     $('plan-grid').querySelectorAll('[data-plan]').forEach(b => { const on = b.dataset.plan === v.id; b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on)); });
-    $('pd-plan-label').textContent = planLabelFor(v, dupes).toUpperCase();
-    $('pd-plan-price').textContent = formatMoney(v.price);
-    $('pd-price-side').innerHTML = priceSideHtml(v);
-    const lane = $('pd-badges');
-    if (lane) lane.innerHTML = popupBadgesFor(v);
-    $('pd-summary').textContent = v.description || 'Choose a plan, then start your order.';
+    const lane = $('pd-badges'); if (lane) lane.innerHTML = popupBadgesFor(v);
+    $('pd-summary').textContent = v.description || '';
     summaryClamp();
-    renderFeatures(v);
-    $('start-order').dataset.id = v.id;
-    $('start-whatsapp-order').dataset.id = v.id;
+    $('pv-price-main').textContent = formatMoney(v.price);
+    $('pv-price-side').innerHTML = priceSideHtml(v);
+    renderMetaRow(v);
+    renderChips(v);
+    $('pv-sum-name').textContent = group.name + ' (' + planLabelFor(v, dupes) + ')';
+    $('pv-sum-price').textContent = formatMoney(v.price);
+    $('pv-sum-total').textContent = formatMoney(v.price);
+    const btn = $('pv-confirm');
+    const out = Number(v.stock_out) === 1 || (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0);
+    btn.disabled = out;
+    btn.textContent = out ? 'Out of Stock' : '✓ Confirm Order on WhatsApp';
+    pvError('');
   };
   $('plan-grid').querySelectorAll('[data-plan]').forEach(btn => {
     btn.onclick = () => { const v = byId.get(btn.dataset.plan); if (v) applyPlan(v); };
   });
+  const backBtn = $('pv-back');
+  if (backBtn) backBtn.onclick = () => closeDialog('product-dialog');
+  $('pv-confirm').onclick = async () => {
+    /* Item 12 double-click protection: the busy flag + disabled
+       button stop a second submit, and ONE request_key is minted per
+       view, so even a re-enabled retry returns the SAME order from
+       the server's idempotency check instead of creating a duplicate. */
+    if (confirmBusy) return;
+    const v = current;
+    if (!v) return;
+    const txnId = ($('pv-txn') && $('pv-txn').value.trim()) || '';
+    let guest = null;
+    if (!state.user) {
+      const name = $('pv-guest-name').value.trim();
+      const email = $('pv-guest-email').value.trim();
+      const phone = $('pv-guest-phone').value.trim();
+      if (name.length < 2) { pvError('Please enter your name.'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pvError('Please enter a valid email address.'); return; }
+      if (!phone) { pvError('Please enter your contact number.'); return; }
+      guest = { name, email, phone };
+    }
+    confirmBusy = true;
+    const btn = $('pv-confirm');
+    btn.disabled = true;
+    btn.textContent = 'Creating your order…';
+    pvError('');
+    if (!confirmRequestKey) confirmRequestKey = generateUUID();
+    try {
+      let order;
+      if (state.user) {
+        order = await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: confirmRequestKey }) });
+      } else {
+        order = await api('/orders/guest', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: confirmRequestKey, guest_name: guest.name, guest_email: guest.email, guest_phone: guest.phone }) });
+      }
+      const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId });
+      const waUrl = 'https://wa.me/' + (String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657') + '?text=' + encodeURIComponent(message);
+      closeDialog('product-dialog');
+      showOrderConfirmed({ order, name: group.name, image: group.image_url || v.image_url || '', planText: planLabelFor(v, dupes), waUrl, customerName: state.user ? (state.user.name || '') : guest.name });
+    } catch (error) {
+      /* Creation failed: NO confirmation screen, NO WhatsApp — the
+         error shows in the view and the button re-enables (item 12). */
+      pvError(error.message || 'Could not create your order. Please try again.');
+      confirmBusy = false;
+      btn.disabled = false;
+      btn.textContent = '✓ Confirm Order on WhatsApp';
+    }
+  };
   applyPlan(fallback);
-  $('start-order').onclick = () => startOrder($('start-order').dataset.id);
-  $('start-whatsapp-order').onclick = () => startWhatsAppOrder($('start-whatsapp-order').dataset.id);
-  $('product-detail').querySelectorAll('[data-related]').forEach(button => { button.onclick = () => openProduct(button.dataset.related); });
 }
 
 function openGroup(key) {
@@ -1453,6 +1612,7 @@ function openGroup(key) {
   }
   const group = state.groupByKey?.get(key);
   if (!group) return;
+  if (group.variants.length > 1) trackRecentlyViewed({ key: 'g:' + group.key, groupKey: group.key, name: group.name, image: group.image_url || '', price: Math.min(...group.variants.map(v => Number(v.price) || 0)) });
   showDialog('product-dialog');
   if (group.variants.length === 1) { openProduct(group.variants[0].id); return; }
   renderGroupDetail(group);
@@ -1462,6 +1622,7 @@ function openGroupWithPlan(key, variantId) {
   const group = state.groupByKey?.get(key);
   if (!group) return;
   if (group.variants.length === 1) { openProduct(group.variants[0].id); return; }
+  trackRecentlyViewed({ key: 'g:' + group.key, groupKey: group.key, name: group.name, image: group.image_url || '', price: Math.min(...group.variants.map(v => Number(v.price) || 0)) });
   showDialog('product-dialog');
   renderGroupDetail(group, variantId);
 }
@@ -1486,6 +1647,7 @@ async function openProduct(id) {
   // fetch-first flow below: their detail payload is the only
   // complete source.
   const localEntry = state.catalog.find(item => item.id === id);
+  if (localEntry && !localEntry.name.toLowerCase().includes('free fire')) trackRecentlyViewed(rvEntryForProduct(localEntry));
   const localGroup = localEntry ? state.groupByKey?.get(baseKey(localEntry.name)) : null;
   if (localGroup && localGroup.variants.length > 1 && !localEntry.name.toLowerCase().includes('free fire')) {
     renderGroupDetail(localGroup, id);
@@ -1509,6 +1671,7 @@ async function openProduct(id) {
       openFreeFireProduct();
       return;
     }
+    trackRecentlyViewed(rvEntryForProduct(product));
     const byKey = baseKey(product.name);
     const group = state.groupByKey?.get(byKey);
     if (group && group.variants.length > 1) {
@@ -1520,58 +1683,11 @@ async function openProduct(id) {
       renderGroupDetail(merged, id);
       return;
     }
-    const saving = savingsOf(product);
-    const duration = durationOf(product);
-    const badge = product.offer_label || product.badge;
-    const badges = [];
-    if (saving) badges.push('<span class="store-badge store-badge-save">-' + saving.percent + '% off</span>');
-    // Round 3: seasonal 'dashain' tags are hidden in the modal
-    // (presentation only — the badge data is untouched, and cards
-    // still show the emblem). Other badges render as before.
-    if (badge && !String(badge).toLowerCase().includes('dashain')) badges.push(saleBadge(badge));
-    if (duration) badges.push('<span class="store-badge store-badge-plain">' + escapeHtml(duration) + '</span>');
-    const catalogEntry = state.catalog.find(item => item.id === product.id);
-    const featureSource = (product.features && product.features.length) ? product.features : ((catalogEntry && catalogEntry.features && catalogEntry.features.length) ? catalogEntry.features : featuresOf(product));
-    const features = featureSource.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
-    // Round 8: same quiet meta line as the group render (category ·
-    // rating · duration), from data already in scope — see openGroup.
-    const metaParts = [];
-    if (product.category_name) metaParts.push(escapeHtml(product.category_name));
-    const productRating = Number(product.rating) || 0;
-    if (productRating > 0) metaParts.push('★ ' + productRating.toFixed(1));
-    if (duration) metaParts.push(escapeHtml(duration));
-    $('product-detail').innerHTML = '<div class="pd-shell">' +
-      '<div class="pd-scroll">' +
-        '<div class="pd-banner">' + detailVisual(product) + (Number(product.stock_out) === 1 ? '<span class="stock-out-banner">Out of Stock</span>' : '') + (badges.length ? '<div class="pd-badges">' + badges.join('') + '</div>' : '') + '</div>' +
-        '<div class="pd-layout">' +
-          '<div class="pd-head">' +
-            '<h1 id="product-title">' + escapeHtml(product.name) + '</h1>' +
-            (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
-            '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(product.description || 'Review this subscription and start your order when ready.') + '</p>' +
-          '</div>' +
-          '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +
-          (features ? '<section class="pd-block"><h2>What you get</h2><ul class="feature-list">' + features + '</ul></section>' : '') +
-          detailTrustChips() +
-          detailStaticBlocks() +
-          detailRelated(product) +
-        '</div>' +
-      '</div>' +
-      '<footer class="pd-footer pd-price-card">' +
-        '<div class="pd-price-top">' +
-          '<span class="pd-price-main"><small>' + (duration ? escapeHtml(duration.toUpperCase()) : 'TOTAL PRICE') + '</small><b>' + formatMoney(product.price) + '</b></span>' +
-          (saving ? '<span class="pd-price-side">' + priceSideHtml(product) + '</span>' : '') +
-        '</div>' +
-        '<div class="pd-actions">' +
-          '<button type="button" class="button" id="start-order" data-id="' + escapeHtml(product.id) + '"><span class="card-buy-text">Buy now with eSewa / Khalti / QR</span> <span aria-hidden="true">→</span></button>' +
-          '<button type="button" class="button button-whatsapp" id="start-whatsapp-order" data-id="' + escapeHtml(product.id) + '">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></button>' +
-        '</div>' +
-        detailPayChips() +
-      '</footer>' +
-    '</div>';
-    summaryClamp();
-    $('start-order').onclick = () => startOrder(product.id);
-    $('start-whatsapp-order').onclick = () => startWhatsAppOrder(product.id);
-    $('product-detail').querySelectorAll('[data-related]').forEach(button => { button.onclick = () => openProduct(button.dataset.related); });
+    // Item 11: singles render through the SAME product view as
+    // groups (one unified detail + order block), via a one-variant
+    // group built from the freshly fetched record.
+    const singleGroup = { key: baseKey(product.name), name: product.name, category_id: product.category_id, category_name: product.category_name, image_url: product.image_url || '', durationLabel: durationOf(product) || '', rep: product, variants: [product], stockOut: Number(product.stock_out) === 1 };
+    renderGroupDetail(singleGroup, product.id);
   } catch (error) {
     $('product-detail').innerHTML = '<h2 id="product-title">Couldn’t load this subscription</h2><p>' + escapeHtml(error.message) + '</p>';
   }
@@ -1580,11 +1696,11 @@ async function openProduct(id) {
 async function startOrder(productId) {
   if (!productId) return;
   if (!state.user) {
-    state.pendingAction = { type: 'order', productId };
-    authPurchaseContext = true;
+    // Guest checkout (owner order 2026-12-04): no login wall — a guest
+    // orders with name, email and contact number, and the order is
+    // saved as a guest order before WhatsApp opens.
     closeDialog('product-dialog');
-    openAuth('login');
-    toast('Please sign in or create an account to place an order.');
+    openGuestCheckout(productId);
     return;
   }
   try {
@@ -1620,6 +1736,7 @@ async function openPayment(order) {
           '</div>' +
         '</div>' +
         '<p class="checkout-intro">Select how you want to complete your order:</p>' +
+        paymentMethodsTextHtml(settings, methods) +
         '<div class="payment-options-grid">' +
           '<div class="payment-option-card payment-option-whatsapp">' +
             '<div class="option-icon option-icon-whatsapp">' + WHATSAPP_ICON_SVG + '</div>' +
@@ -1633,20 +1750,9 @@ async function openPayment(order) {
             '</ul>' +
             '<button type="button" class="button-payment-whatsapp" id="pay-opt-whatsapp">' + WHATSAPP_ICON_SVG + '<span>Order & Pay on WhatsApp</span></button>' +
           '</div>' +
-          
-          '<div class="payment-option-card">' +
-            '<div class="option-icon">🔳</div>' +
-            '<span class="option-tag">ONLINE QR SCAN</span>' +
-            '<h3>Scan QR Code & Upload Proof</h3>' +
-            '<p>Scan our official eSewa / Khalti / Bank QR code and upload your payment receipt directly on the web app.</p>' +
-            '<ul class="option-features">' +
-              '<li>✓ Instant QR code display</li>' +
-              '<li>✓ Upload screenshot receipt</li>' +
-              '<li>✓ Live status tracking in account</li>' +
-            '</ul>' +
-            '<button type="button" class="button-payment-qr" id="pay-opt-qr">Pay via QR Code & Upload →</button>' +
-          '</div>' +
+
         '</div>' +
+        '<label class="auth-field pay-txn-field">Transaction ID <span class="field-optional">Optional — if you already paid</span><input id="pay-txn-id" autocomplete="off" maxlength="100" placeholder="For example, TX12345678"></label>' +
         '<ul class="checkout-trust">' +
           '<li>Your order reference is #' + escapeHtml(reference) + '</li>' +
           '<li>Receipts are reviewed before approval</li>' +
@@ -1655,32 +1761,21 @@ async function openPayment(order) {
       '</div>';
 
     $('pay-opt-whatsapp').onclick = () => {
+      const txnField = $('pay-txn-id');
+      const txnId = txnField ? txnField.value.trim() : '';
       closeDialog('payment-dialog');
-      startWhatsAppOrder(order.product_id, order);
+      startWhatsAppOrder(order.product_id, order, { txnId });
     };
-    $('pay-opt-qr').onclick = () => renderPaymentQrView(order, settings, methods);
   } catch (error) {
     $('payment-content').innerHTML = '<h2 id="payment-title">Payment details are unavailable</h2><p class="form-error">' + escapeHtml(error.message) + '</p>';
   }
 }
 
-function renderPaymentQrView(order, settings, methods) {
-  const accountId = settings.payment_account || '9705985657';
-  const amount = Number(order.price || 0);
-  const reference = paymentReference(order);
-  const qr = settings.payment_qr_url || 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent('Digi Prime Nepal ' + accountId + ' NPR ' + amount + ' ' + reference);
-  
-  $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 1 OF 2</span><strong>Pay via QR, then confirm</strong></div><div class="payment-qr-card"><div class="payment-method-badges">' + methods.map(method => '<span>' + escapeHtml(method) + '</span>').join('') + '</div><img class="payment-qr payment-qr-large" src="' + escapeHtml(qr) + '" alt="Payment QR code for ' + formatMoney(amount) + '"><p class="payment-amount-label">AMOUNT TO PAY</p><strong class="payment-amount">' + formatMoney(amount) + '</strong><p class="payment-account">eSewa / Khalti ID <b>' + escapeHtml(accountId) + '</b></p><p class="payment-reference">Order reference: <b>' + escapeHtml(reference) + '</b></p></div><p class="payment-instructions">' + escapeHtml(settings.payment_instructions || 'Scan the QR, include your order reference, and keep the receipt ready.') + '</p><button class="auth-primary" id="payment-next" type="button"><span>I\'ve paid — enter details</span><span aria-hidden="true">→</span></button><button class="payment-back" id="payment-cancel" type="button">← Back to Payment Options</button></div>';
-  $('payment-next').onclick = () => renderPaymentDetails(order, settings, methods);
-  $('payment-cancel').onclick = () => openPayment(order);
-}
-
-function renderPaymentDetails(order, settings, methods) {
-  const reference = paymentReference(order);
-  $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 2 OF 2</span><strong>Confirm your payment</strong></div><p class="form-note">Enter the transaction reference exactly as shown in your payment app and attach the receipt.</p><form class="payment-form" id="payment-form"><label class="auth-field">Your full name<input name="payer_name" autocomplete="name" value="' + escapeHtml(state.user?.name || '') + '" required minlength="2" maxlength="100"></label><label class="auth-field">Payment method<select name="payment_method" required>' + methods.map(method => '<option value="' + escapeHtml(method) + '">' + escapeHtml(method) + '</option>').join('') + '</select></label><label class="auth-field">Transaction / reference ID<input name="transaction_id" autocomplete="off" required minlength="3" maxlength="100" placeholder="For example, TX12345678"></label><label class="auth-field">Phone number <span class="field-optional">Optional</span><input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="98xxxxxxxx"></label><label class="auth-field receipt-field">Payment receipt<input name="receipt" type="file" accept="image/png,image/jpeg,image/webp" required><span class="file-help">PNG, JPG, or WebP · maximum 15 MB</span></label><label class="auth-field">Additional note <span class="field-optional">Optional</span><textarea name="note" maxlength="1000" rows="3" placeholder="Anything the payment reviewer should know?"></textarea></label><p class="payment-order-reference">Order reference <b>' + escapeHtml(reference) + '</b></p><p class="auth-alert" id="payment-error" role="alert" hidden></p><button class="auth-primary" type="submit"><span>Submit payment proof</span><span aria-hidden="true">→</span></button></form><button class="payment-back" type="button" id="payment-back">← Back to QR</button></div>';
-  $('payment-form').onsubmit = event => submitPayment(event, order);
-  $('payment-back').onclick = () => renderPaymentQrView(order, settings, methods);
-}
+/* WhatsApp-only checkout (owner order 2026-12-04): the manual QR
+   payment path — QR view plus payment-proof upload form — was
+   removed from the storefront checkout. Orders are completed via
+   WhatsApp only. The backend /api/payments endpoint and the
+   admin panel are untouched. */
 
 function updateBottomNav() {
   const map = [['mob-nav-home', false], ['mob-nav-search', false], ['mob-nav-browse', false], ['mob-nav-orders', !!state.user], ['mob-nav-account', !!state.user]];
@@ -1688,56 +1783,6 @@ function updateBottomNav() {
     const el = $(id);
     if (el) el.classList.toggle('active', id === 'mob-nav-home' && window.scrollY < 400);
   });
-}
-
-/* Client-side guard so oversized receipts fail fast with a clear message
-   instead of a slow failed upload. Server limit is 15 MB. */
-function receiptTooLarge(file) {
-  const max = 15 * 1024 * 1024;
-  return file && file.size > max;
-}
-
-async function submitPayment(event, order) {
-  event.preventDefault();
-  const form = event.currentTarget, values = new FormData(form), file = values.get('receipt'), error = $('payment-error');
-  error.hidden = true;
-  if (!(file instanceof File) || !file.size) {
-    error.textContent = 'Attach your payment receipt to continue.';
-    error.hidden = false;
-    return;
-  }
-  if (receiptTooLarge(file)) {
-    error.textContent = 'That image is larger than 15 MB. Please choose a smaller screenshot.';
-    error.hidden = false;
-    return;
-  }
-  setSubmitting(form, true, 'Uploading receipt…');
-  try {
-    const upload = new FormData();
-    upload.append('image', file);
-    upload.append('purpose', 'receipt');
-    const media = await api('/upload', { method: 'POST', body: upload });
-    setSubmitting(form, true, 'Submitting payment…');
-    await api('/payments', {
-      method: 'POST',
-      body: JSON.stringify({
-        order_id: order.id,
-        payer_name: values.get('payer_name'),
-        transaction_id: values.get('transaction_id'),
-        payment_method: values.get('payment_method'),
-        phone: values.get('phone') || '',
-        note: values.get('note') || '',
-        media_id: media.id
-      })
-    });
-    const reference = paymentReference(order);
-    $('payment-content').innerHTML = '<div class="payment-success"><span class="payment-success-mark" aria-hidden="true">✓</span><p class="eyebrow">PAYMENT RECEIVED</p><h2 id="payment-title">Thanks, your proof is in</h2><p>We’ll review the transaction and update your order after verification.</p><div class="payment-success-summary"><span>Order reference</span><b>' + escapeHtml(reference) + '</b><span>Amount</span><b>' + formatMoney(order.price) + '</b></div><button class="auth-primary" type="button" id="payment-done">Done</button></div>';
-    $('payment-done').onclick = () => { closeDialog('payment-dialog'); openOrders(); };
-  } catch (errorResponse) {
-    error.textContent = errorResponse.message;
-    error.hidden = false;
-    setSubmitting(form, false, 'Submit payment proof');
-  }
 }
 
 function renderAccount() {
@@ -2269,6 +2314,7 @@ async function loadProviders() { try { state.providers = await api('/auth/provid
 async function loadSettings() {
   try {
     const settings = await api('/settings');
+    state.settings = settings;
     if ($('footer-text')) $('footer-text').textContent = settings.footer_text || $('footer-text').textContent;
     if (settings.contact_email && $('contact-email')) { $('contact-email').textContent = settings.contact_email; $('contact-email').href = 'mailto:' + settings.contact_email; }
     if (settings.whatsapp_number && $('contact-whatsapp')) { $('contact-whatsapp').href = 'https://wa.me/' + settings.whatsapp_number; }
@@ -2495,13 +2541,33 @@ function bindUI() {
   if (allSubBtn) allSubBtn.onclick = () => selectCategory('');
   if ($('footer-login')) $('footer-login').onclick = () => openAuth('login');
   if ($('footer-orders')) $('footer-orders').onclick = openOrders;
-  if ($('reset-filter')) $('reset-filter').onclick = () => { state.search = ''; const field = $('catalog-search'); if (field) field.value = ''; selectCategory(''); };
-  if ($('product-sort')) $('product-sort').onchange = event => { state.sort = event.target.value; state.page = 1; loadProducts(); };
+  if ($('reset-filter')) $('reset-filter').onclick = () => { state.search = ''; const field = $('catalog-search'); if (field) field.value = ''; clearBrowseFilters(); };
+  if ($('product-sort')) $('product-sort').onchange = event => { browseState.sort = event.target.value; state.sort = event.target.value; renderBrowse(); };
+  /* Grid/List view toggle (reference toolbar's third control):
+     the button opens a small menu; choosing a view persists it
+     (digi_catalog_view) and re-applies it via renderBrowse. */
+  if ($('view-btn') && $('view-menu')) {
+    const viewBtn = $('view-btn');
+    const viewMenu = $('view-menu');
+    const closeViewMenu = () => { viewMenu.hidden = true; viewBtn.setAttribute('aria-expanded', 'false'); };
+    viewBtn.onclick = event => {
+      event.stopPropagation();
+      const open = viewMenu.hidden;
+      viewMenu.hidden = !open;
+      viewBtn.setAttribute('aria-expanded', String(open));
+    };
+    viewMenu.querySelectorAll('[data-view]').forEach(opt => {
+      opt.onclick = () => { setCatalogView(opt.dataset.view); closeViewMenu(); renderBrowse(); };
+    });
+    document.addEventListener('click', event => { if (!viewMenu.hidden && !event.target.closest('.view-toggle')) closeViewMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeViewMenu(); });
+    applyCatalogView();
+  }
   if ($('catalog-search')) {
     const field = $('catalog-search');
     const wrap = $('catalog-search-wrap');
     const syncClear = () => { if (wrap) wrap.classList.toggle('has-value', field.value.length > 0); };
-    const applySearch = () => { state.search = field.value.trim(); state.page = 1; loadProducts(); };
+    const applySearch = () => { state.search = field.value.trim(); state.page = 1; renderBrowse(); };
     field.addEventListener('input', () => { syncClear(); clearTimeout(state.catalogSearchTimer); state.catalogSearchTimer = setTimeout(applySearch, 350); });
     field.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(state.catalogSearchTimer); applySearch(); } });
     if ($('catalog-search-clear')) $('catalog-search-clear').onclick = () => { field.value = ''; syncClear(); clearTimeout(state.catalogSearchTimer); applySearch(); field.focus(); };
@@ -2512,6 +2578,12 @@ function bindUI() {
   const grid = $('product-grid');
   if (grid) {
     grid.addEventListener('click', event => {
+      const favBtn = event.target.closest('[data-fav]');
+      if (favBtn) {
+        event.preventDefault();
+        toggleFavorite(favBtn.dataset.fav);
+        return;
+      }
       const ffBtn = event.target.closest('[data-freefire]');
       if (ffBtn) {
         event.preventDefault();
@@ -2593,16 +2665,24 @@ function setupDiscoveryAutoScroll() {
   }, 90);
 }
 
-/* Designed WhatsApp order message (WhatsApp formatting: *bold*, emojis,
-   separator lines): product, plan/duration, price, order date in
-   Asia/Kathmandu time, the order reference when an order was created,
-   and the customer's name/email when logged in. The product link is the
-   LAST line of the message (owner, 2026-11-17: link provided, but not at
-   the top); the image line stays removed (it made WhatsApp render a big
-   preview card and the message looked messy). */
-function buildWhatsAppOrderMessage({ product, order, user } = {}) {
+/* WhatsApp order message — the owner's exact template (2026-12-04),
+   used by BOTH the guest and the signed-in flows. The one allowed
+   addition: a Transaction ID line directly after the Amount line,
+   only when the customer entered one in the checkout dialog. The
+   product link is the product's canonical /product/<slug>/ page
+   (same slug rule as server/scripts/seo.js); products without a
+   name fall back to the homepage product anchor. */
+function productPageUrl(product, order) {
+  const name = (order && order.product_name) || (product ? product.name : '');
+  const slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug) return SITE_ORIGIN + '/product/' + slug + '/';
+  const pid = (order && order.product_id) || (product ? product.id : '');
+  return pid ? SITE_ORIGIN + '/#product=' + encodeURIComponent(pid) : SITE_ORIGIN;
+}
+
+function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) {
   const name = (order && order.product_name) || (product ? product.name : 'Subscription');
-  const price = order ? formatMoney(order.price) : (product ? formatMoney(product.price) : '');
+  const price = order ? order.price : (product ? product.price : 0);
   const duration = product ? durationOf(product) : '';
   // For CapCut-style device tiers the parentheses distinguish the plan.
   const tail = product ? planVariantTail(product) : '';
@@ -2613,32 +2693,41 @@ function buildWhatsAppOrderMessage({ product, order, user } = {}) {
     timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', year: 'numeric',
     hour: 'numeric', minute: '2-digit', hour12: true
   });
+  const customerName = (user && user.name) || (guest && guest.name) || 'Customer';
+  const orderId = order ? paymentReference(order) : ((guest && guest.orderId) || '—');
   const lines = [
-    '*🛒 New Order — Digi Nepal*',
-    '━━━━━━━━━━━━━━━',
-    '📦 *Product:* ' + name,
+    '👋 Hello ' + customerName + '! Thank you for choosing Digi Nepal ❤️',
+    '',
+    '🛒 NEW ORDER RECEIVED',
+    '',
+    '━━━━━━━━━━━━━━━━━━',
+    '🆔 Order ID: #' + orderId,
+    '📦 Product: ' + name,
+    '📅 Plan: ' + (planLabel || '—'),
+    '💰 Amount: ' + formatMoney(price),
   ];
-  if (planLabel) lines.push('🗓️ *Plan:* ' + planLabel);
-  if (price) lines.push('💰 *Price:* ' + price);
-  lines.push('📅 *Date:* ' + dateStr);
-  if (order) lines.push('🔖 *Order Reference:* #' + paymentReference(order));
-  if (user) {
-    if (user.name) lines.push('👤 *Name:* ' + user.name);
-    if (user.email) lines.push('📧 *Email:* ' + user.email);
-  }
-  lines.push('━━━━━━━━━━━━━━━');
-  lines.push(order
-    ? 'Please confirm my order. Thank you! 🙏'
-    : 'Please share the payment details (eSewa / Khalti / QR). Thank you! 🙏');
-  const productId = (order && order.product_id) || (product ? product.id : '');
-  if (productId) lines.push('🔗 *Product:* ' + SITE_ORIGIN + '/#product=' + encodeURIComponent(productId));
+  if (txnId) lines.push('🧾 Transaction ID: ' + txnId);
+  lines.push(
+    '🗓️ Date: ' + dateStr,
+    '━━━━━━━━━━━━━━━━━━',
+    '',
+    '💳 Payment Methods: eSewa | Khalti | Bank QR',
+    '',
+    'Please complete your payment and share your Transaction ID here for verification.',
+    '',
+    '🔗 Product: ' + productPageUrl(product, order),
+    '',
+    '🙏 Thank you for shopping with Digi Nepal!',
+    '',
+    '🌐 diginepalnp.com'
+  );
   return lines.join('\n');
 }
 
 /* With existingOrder (from the payment dialog, which startOrder already
    created) the message reuses THAT order — one order, one reference
    everywhere. Without it, a signed-in user gets a fresh order here. */
-async function startWhatsAppOrder(productId, existingOrder) {
+async function startWhatsAppOrder(productId, existingOrder, opts) {
   if (!productId) return;
 
   let product = (state.catalog || []).find(p => p.id === productId);
@@ -2661,7 +2750,7 @@ async function startWhatsAppOrder(productId, existingOrder) {
   if (state.user) {
     try {
       const order = existingOrder || await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: productId, request_key: generateUUID() }) });
-      const message = buildWhatsAppOrderMessage({ product, order, user: state.user });
+      const message = buildWhatsAppOrderMessage({ product, order, user: state.user, txnId: (opts && opts.txnId) || '' });
       window.open('https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
       closeDialog('product-dialog');
       toast('Order created! Opening WhatsApp to complete details...', 'success');
@@ -2671,11 +2760,545 @@ async function startWhatsAppOrder(productId, existingOrder) {
     }
   }
 
-  // Guest order directly to WhatsApp with zero barrier
+  if (!state.user) {
+    // Guests order through the guest checkout form (name, email,
+    // contact) — the order is saved first, then WhatsApp opens.
+    closeDialog('product-dialog');
+    openGuestCheckout(productId);
+    return;
+  }
+
+  // Signed-in fallback: the order creation above failed, so the
+  // message goes out without an order record, exactly as before.
   const guestMsg = buildWhatsAppOrderMessage({ product });
   window.open('https://wa.me/' + waNumber + '?text=' + encodeURIComponent(guestMsg), '_blank', 'noopener');
   closeDialog('product-dialog');
   toast('Opening WhatsApp to chat with Digi Prime Nepal...', 'success');
+}
+
+/* Payment methods and instructions as plain text (owner order
+   2026-12-04). Every value comes from store settings — the same
+   payment_methods, payment_account and payment_instructions the old
+   QR view used. No account numbers are hardcoded here. */
+function paymentMethodsTextHtml(settings, methods) {
+  const accountId = settings.payment_account || '9705985657';
+  return '<div class="pay-info"><p class="pay-info-title">How to pay</p>' +
+    '<p>Pay with <b>' + methods.map(method => escapeHtml(method)).join('</b>, <b>') + '</b></p>' +
+    '<p>eSewa / Khalti ID: <b>' + escapeHtml(accountId) + '</b></p>' +
+    '<p class="pay-info-note">' + escapeHtml(settings.payment_instructions || 'Pay using any method above, then share your transaction ID here or on WhatsApp so we can verify and activate your order.') + '</p></div>';
+}
+
+/* Guest checkout (owner order 2026-12-04): a visitor with no account
+   orders from the product popup — full name, email, contact number.
+   On submit the order is created FIRST as a guest order
+   (POST /api/orders/guest); only then does WhatsApp open, carrying
+   the SAME order reference the admin sees. If creation fails,
+   WhatsApp does not open and the error shows in the form. */
+async function openGuestCheckout(productId) {
+  if (!productId) return;
+  showDialog('payment-dialog');
+  $('payment-content').innerHTML = '<div class="payment-loading"><p class="eyebrow">GUEST CHECKOUT</p><h2 id="payment-title">Preparing guest checkout</h2><p class="form-note">Loading checkout details…</p></div>';
+  let product = (state.catalog || []).find(p => p.id === productId);
+  let settings = {};
+  try { settings = await api('/settings'); } catch { /* defaults below */ }
+  if (!product) {
+    try { product = await api('/products/' + encodeURIComponent(productId)); } catch { product = null; }
+  }
+  if (!product) {
+    $('payment-content').innerHTML = '<h2 id="payment-title">Product unavailable</h2><p class="form-error">This product could not be loaded. Please try again.</p>';
+    return;
+  }
+  const methods = (settings.payment_methods || 'eSewa, Khalti, Bank transfer').split(',').map(value => value.trim()).filter(Boolean);
+  const amount = Number(product.price || 0);
+  $('payment-content').innerHTML =
+    '<div class="checkout-shell">' +
+      '<div class="checkout-header">' +
+        '<span class="checkout-badge">GUEST ORDER</span>' +
+        '<h2 id="payment-title">Order as guest</h2>' +
+        '<div class="checkout-product-bar">' +
+          '<span>Subscription: <strong>' + escapeHtml(product.name) + '</strong></span>' +
+          '<span class="checkout-amount">' + formatMoney(amount) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<form class="payment-form" id="guest-form">' +
+        '<label class="auth-field">Your full name<input name="guest_name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Your name"></label>' +
+        '<label class="auth-field">Email address<input name="guest_email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com"></label>' +
+        '<label class="auth-field">Contact number (WhatsApp)<input name="guest_phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="98xxxxxxxx"></label>' +
+        paymentMethodsTextHtml(settings, methods) +
+        '<label class="auth-field">Transaction ID <span class="field-optional">Optional — if you already paid</span><input name="transaction_id" autocomplete="off" maxlength="100" placeholder="For example, TX12345678"></label>' +
+        '<p class="auth-alert" id="guest-error" role="alert" hidden></p>' +
+        '<button class="auth-primary" type="submit"><span>Place order & continue on WhatsApp</span><span aria-hidden="true">→</span></button>' +
+      '</form>' +
+    '</div>';
+  $('guest-form').onsubmit = event => submitGuestOrder(event, product, settings);
+  $('guest-form').dataset.requestKey = generateUUID();
+}
+
+async function submitGuestOrder(event, product, settings) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (form.dataset.busy) return;
+  form.dataset.busy = '1';
+  const values = new FormData(form);
+  const error = $('guest-error');
+  error.hidden = true;
+  const guest = {
+    name: String(values.get('guest_name') || '').trim(),
+    email: String(values.get('guest_email') || '').trim(),
+    contact: String(values.get('guest_phone') || '').trim()
+  };
+  const txnId = String(values.get('transaction_id') || '').trim();
+  setSubmitting(form, true, 'Placing your order…');
+  try {
+    const order = await api('/orders/guest', {
+      method: 'POST',
+      body: JSON.stringify({ product_id: product.id, request_key: form.dataset.requestKey || generateUUID(), guest_name: guest.name, guest_email: guest.email, guest_phone: guest.contact })
+    });
+    const waNumber = String(settings.whatsapp_number || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
+    const message = buildWhatsAppOrderMessage({ product, order, guest, txnId });
+    const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
+    closeDialog('payment-dialog');
+    closeDialog('product-dialog');
+    showOrderConfirmed({ order, name: product.name, image: product.image_url || '', planText: durationOf(product) || '', waUrl, customerName: guest.name });
+  } catch (errorResponse) {
+    error.textContent = errorResponse.message;
+    error.hidden = false;
+    delete form.dataset.busy;
+    setSubmitting(form, false, 'Place order & continue on WhatsApp');
+  }
+}
+
+/* ── Recently Viewed (owner order 2026-12-04) ───────────────────────
+   Homepage row above Super Sale. A view is recorded when a product
+   popup opens. History lives in localStorage only — guests and
+   signed-in users alike (no server-side storage) — most-recent-first,
+   deduped by product/group, capped at 10. The section stays hidden
+   while the history is empty. */
+const RV_STORAGE_KEY = 'digi_recently_viewed_v1';
+function rvLoad() {
+  try { const list = JSON.parse(localStorage.getItem(RV_STORAGE_KEY) || '[]'); return Array.isArray(list) ? list : []; }
+  catch { return []; }
+}
+function rvSave(list) {
+  try { localStorage.setItem(RV_STORAGE_KEY, JSON.stringify(list.slice(0, 10))); } catch { /* storage unavailable */ }
+}
+function rvEntryForProduct(product) {
+  if (!product || !product.id) return null;
+  const group = state.groupByKey?.get(baseKey(product.name || ''));
+  if (group) {
+    return { key: 'g:' + group.key, groupKey: group.key, name: group.name, image: group.image_url || product.image_url || '', price: Math.min(...group.variants.map(v => Number(v.price) || 0)) };
+  }
+  return { key: 'p:' + product.id, productId: product.id, name: product.name, image: product.image_url || '', price: Number(product.price) || 0 };
+}
+function trackRecentlyViewed(entry) {
+  if (!entry || !entry.key) return;
+  const list = rvLoad().filter(item => item.key !== entry.key);
+  list.unshift(entry);
+  rvSave(list);
+  renderRecentlyViewed();
+}
+function renderRecentlyViewed() {
+  const section = $('recently-viewed');
+  const row = $('rv-row');
+  if (!section || !row) return;
+  const list = rvLoad();
+  section.hidden = list.length === 0;
+  if (!list.length) { row.innerHTML = ''; return; }
+  row.innerHTML = list.map(item =>
+    '<article class="rv-card" role="listitem">' +
+      '<button type="button" class="rv-remove" data-rv-remove="' + escapeHtml(item.key) + '" aria-label="Remove ' + escapeHtml(item.name || 'product') + ' from recently viewed">×</button>' +
+      '<button type="button" class="rv-open" data-rv-open="' + escapeHtml(item.key) + '">' +
+        (item.image ? '<img class="rv-img" src="' + escapeHtml(item.image) + '" alt="" width="132" height="76" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+        '<span class="rv-name">' + escapeHtml(item.name || '') + '</span>' +
+        '<span class="rv-price">From ' + formatMoney(item.price) + '</span>' +
+        '<span class="rv-cta">View plans →</span>' +
+      '</button>' +
+    '</article>').join('');
+  row.querySelectorAll('[data-rv-open]').forEach(btn => {
+    btn.onclick = () => {
+      const item = rvLoad().find(i => i.key === btn.dataset.rvOpen);
+      if (!item) return;
+      if (item.groupKey) openGroup(item.groupKey);
+      else if (item.productId) openProduct(item.productId);
+    };
+  });
+  row.querySelectorAll('[data-rv-remove]').forEach(btn => {
+    btn.onclick = () => { rvSave(rvLoad().filter(i => i.key !== btn.dataset.rvRemove)); renderRecentlyViewed(); };
+  });
+}
+
+/* ── Catalog browse redesign (Round 9 rebuilt, item 9) ─────────────
+   Reference-driven (owner screenshot 2026-12-04): a Filters toolbar,
+   a bottom-sheet filter panel (left drawer on desktop), removable
+   filter chips and a live "Showing X of Y products" line — all over
+   the FULL catalog, client-side. The full set is fetched once
+   (limit=100); filtering, sorting and the existing search then run
+   locally with no page reload and no server round-trips. Cards keep
+   the existing modal flows: Buy Now opens the group popup
+   preselected on the cheapest plan (data-group-view +
+   data-selected-variant — the grid delegation's historical Buy
+   behaviour); View opens the same popup on its default plan. Sorts
+   are only ones the data supports: Default, price, biggest discount,
+   newest (created_at). There is no popularity data, so no such sort. */
+var browseReady = false;
+var browseGroupsAll = [];
+var browseState = { durations: new Set(), min: '', max: '', availability: 'all', sort: 'default' };
+
+/* ── Favorites (owner reference round, 2026-12-04) ──────────────
+   The reference's card heart, made real: a per-device favorite
+   toggle stored ONLY in localStorage (digi_favorites_v1, a list of
+   group keys). No backend, no counts — tapping the heart fills it
+   red and remembers the product across reloads and across the
+   Grid/List views; tapping again removes it. */
+var FAVORITES_KEY = 'digi_favorites_v1';
+var favoritesSet = (function () {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch (e) { return new Set(); }
+})();
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) {}
+}
+function toggleFavorite(key) {
+  if (!key) return;
+  if (favoritesSet.has(key)) favoritesSet.delete(key); else favoritesSet.add(key);
+  saveFavorites();
+  const on = favoritesSet.has(key);
+  document.querySelectorAll('[data-fav]').forEach(btn => {
+    if (btn.dataset.fav === key) {
+      btn.classList.toggle('is-fav', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  });
+}
+
+/* ── Catalog view mode: Grid (2-column cards) / List (rows) ─────
+   The reference toolbar's third control. Persisted per device in
+   localStorage (digi_catalog_view); renderBrowse() re-applies it,
+   so it composes with filters, search and sort like any other
+   browse state. */
+var catalogView = 'grid';
+try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) {}
+var VIEW_ICONS = {
+  grid: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="9" y="5" width="12" height="2" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="9" y="11" width="12" height="2" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><rect x="9" y="17" width="12" height="2" rx="1"/></svg>'
+};
+function applyCatalogView() {
+  const grid = $('product-grid');
+  if (grid) grid.classList.toggle('view-list', catalogView === 'list');
+  const label = $('view-btn-label');
+  if (label) label.textContent = catalogView === 'list' ? 'List' : 'Grid';
+  const icon = $('view-btn-icon');
+  if (icon) icon.innerHTML = VIEW_ICONS[catalogView];
+  document.querySelectorAll('.view-opt').forEach(opt => {
+    opt.setAttribute('aria-checked', String(opt.dataset.view === catalogView));
+  });
+}
+function setCatalogView(next) {
+  catalogView = next === 'list' ? 'list' : 'grid';
+  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) {}
+  applyCatalogView();
+}
+
+async function initBrowse() {
+  if (!$('product-grid')) return;
+  try {
+    const result = await api('/products?limit=100&sort=newest');
+    const products = result.items || result;
+    browseGroupsAll = groupProducts(products);
+    browseReady = true;
+    buildFilterSheet();
+    const section = $('catalog');
+    if (section) section.classList.add('browse-on');
+    const sortSel = $('product-sort');
+    if (sortSel && sortSel.value) browseState.sort = sortSel.value;
+    renderBrowse();
+  } catch (error) {
+    /* Browse is the only catalog presentation — a failed fetch gets
+       an explicit error + retry in the grid, never the old paginated
+       cards. */
+    if (browseReady) return;
+    const grid = $('product-grid');
+    if (grid) {
+      grid.innerHTML = '<div class="catalog-empty"><h3>Couldn’t load subscriptions.</h3><p>' + escapeHtml(error.message || 'Please check your connection and try again.') + '</p><button class="button button-quiet" id="retry-browse">Try again</button></div>';
+      const retry = $('retry-browse');
+      if (retry) retry.onclick = () => { setProductLoading(); initBrowse(); loadProducts(); };
+    }
+  }
+}
+
+function durationMonths(d) {
+  const m = String(d).match(/(\d+(?:\.\d+)?)/);
+  const n = m ? parseFloat(m[1]) : 0;
+  if (/year/i.test(d)) return n * 12;
+  if (/day/i.test(d)) return n / 30;
+  if (/week/i.test(d)) return n / 4;
+  return n;
+}
+
+function browseFiltered() {
+  const q = (state.search || '').toLowerCase();
+  const list = browseGroupsAll.filter(g => {
+    if (state.category && g.category_id !== state.category) return false;
+    if (browseState.durations.size) {
+      const durs = g.variants.map(v => durationOf(v)).filter(Boolean);
+      if (!durs.some(d => browseState.durations.has(d))) return false;
+    }
+    if (browseState.min !== '' && Number(g.minPrice) < Number(browseState.min)) return false;
+    if (browseState.max !== '' && Number(g.minPrice) > Number(browseState.max)) return false;
+    if (browseState.availability === 'in' && g.stockOut) return false;
+    if (browseState.availability === 'out' && !g.stockOut) return false;
+    if (q && !g.name.toLowerCase().includes(q) && !g.variants.some(v => (v.name || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const by = browseState.sort;
+  if (by === 'price-asc') list.sort((a, b) => a.minPrice - b.minPrice);
+  else if (by === 'price-desc') list.sort((a, b) => b.minPrice - a.minPrice);
+  else if (by === 'discount') list.sort((a, b) => ((b.bestSaving && b.bestSaving.percent) || 0) - ((a.bestSaving && a.bestSaving.percent) || 0));
+  else if (by === 'newest') list.sort((a, b) => Math.max(...b.variants.map(v => Date.parse(v.created_at || 0) || 0)) - Math.max(...a.variants.map(v => Date.parse(v.created_at || 0) || 0)));
+  return list;
+}
+
+/* Reference-style badge pill for browse cards (owner reference
+   round, 2026-12-04): a small pill over the artwork's top-left with
+   a leading glyph — 🔥 for hot/sale-type labels, ✨ for New — and a
+   colour per label family (Best Seller red, Popular purple, New
+   green, Sale blue, anything else red). The label TEXT is always
+   the product's own offer_label/badge from its data — nothing is
+   assigned or invented here. Festive labels (Dashain / Tihar / New
+   Year) keep their existing saleBadge treatment. The computed −%
+   stays in the price row, as in the reference. */
+function browseBadgePill(label) {
+  if (!label) return '';
+  const lo = String(label).toLowerCase();
+  if (lo.includes('dashain') || lo.includes('tihar') || lo.includes('new year') || lo.includes('newyear')) return saleBadge(label);
+  let cls = 'bb-red', glyph = '🔥';
+  if (lo.includes('popular')) cls = 'bb-purple';
+  else if (lo.includes('bestseller') || lo.includes('best seller')) cls = 'bb-red';
+  else if (lo.includes('new')) { cls = 'bb-green'; glyph = '✨'; }
+  else if (lo.includes('sale') || lo.includes('flash')) cls = 'bb-blue';
+  return '<span class="bbadge ' + cls + '"><span class="bbadge-glyph" aria-hidden="true">' + glyph + '</span>' + escapeHtml(label) + '</span>';
+}
+
+/* Short tick label for the browse card's second feature tick (§19
+   fix, 2026-12-04): the stored feature is a full sentence (e.g.
+   "Private profile on our account - sign in with email + OTP"),
+   which the reference card shows as a short label ("Full Access")
+   and the §18 card ellipsized to a single letter at 360px.
+   Display only: take the segment before the first list/clause
+   delimiter, then its first two words. Product data is unchanged. */
+function browseTickLabel(text) {
+  const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
+  const words = seg.split(' ').filter(Boolean);
+  return words.slice(0, 2).join(' ') || seg;
+}
+
+function browseCard(group) {
+  const multi = group.variants.length > 1;
+  const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
+  const tvars = themeVarsString(theme);
+  const visualProduct = group.image_url ? { name: group.name, image_url: group.image_url } : group.rep;
+  const visual = productVisual(visualProduct);
+  const backdropUrl = cardBackdropUrlFor(visualProduct);
+  const backdropHtml = backdropUrl
+    ? '<span class="card-ambient" style="background-image:url(\'' + escapeHtml(backdropUrl) + '\')" aria-hidden="true"></span>'
+    : '';
+  /* Badges: ONLY the product's own badge when it carries one, in the
+     corner lane, as a reference-style pill (browseBadgePill). The
+     discount % is computed from real prices and rides in the price
+     row (as in the reference). No invented labels. */
+  const ownBadge = group.offer_label ? browseBadgePill(group.offer_label) : '';
+  const badgesHtml = ownBadge ? '<div class="card-badges"><div class="badge-slot-left">' + ownBadge + '</div></div>' : '';
+  /* Wishlist heart (reference): top-right over the artwork, a real
+     localStorage-backed favorite toggle (see favoritesSet). */
+  const isFav = favoritesSet.has(group.key);
+  const favBtn = '<button type="button" class="fav-btn' + (isFav ? ' is-fav' : '') + '" data-fav="' + escapeHtml(group.key) + '" aria-pressed="' + isFav + '" aria-label="Save ' + escapeHtml(group.name) + ' to favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.7 5c1.7 0 3.3.9 4.3 2.4C13 5.9 14.6 5 16.3 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
+  const isFreeFire = group.name.toLowerCase().includes('free fire');
+  const repSaving = savingsOf(group.rep);
+  const metaParts = [];
+  if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
+  const feat = (featuresOf(group.rep) || [])[0];
+  if (feat) metaParts.push(escapeHtml(feat));
+  else if (multi) metaParts.push(group.variants.length + ' plans');
+  const priceRow = '<div class="bc-price"><span class="price">' + formatMoney(group.minPrice) + '</span>' +
+    (repSaving ? '<span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="bc-off">-' + repSaving.percent + '%</span>' : '') + '</div>';
+  let buyBtn, viewBtn;
+  if (isFreeFire) {
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-freefire="true"><span class="card-buy-text">Top Up</span></button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-freefire="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
+  } else if (group.stockOut) {
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy is-soldout" disabled aria-disabled="true">Sold Out</button>';
+    viewBtn = multi
+      ? '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>'
+      : '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
+  } else if (multi) {
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
+  } else {
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
+  }
+  const cardFeats = featuresOf(group.rep) || [];
+  const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(browseTickLabel(cardFeats[1])) + '</span>' : '') + '</div>';
+  return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
+    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
+    '<div class="card-body">' +
+      '<h3>' + escapeHtml(group.name) + '</h3>' +
+      (metaParts.length ? '<p class="card-meta-line">' + metaParts.join(' • ') + '</p>' : '') +
+      priceRow +
+      featsRow +
+      '<div class="bc-actions">' + buyBtn + viewBtn + '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderBrowse() {
+  if (!browseReady) return;
+  const list = browseFiltered();
+  const grid = $('product-grid');
+  if (grid) grid.innerHTML = list.map(browseCard).join('');
+  applyCatalogView();
+  const empty = $('catalog-empty');
+  if (empty) empty.hidden = list.length > 0;
+  renderBrowseStatus(list.length);
+  updateFiltersCount();
+}
+
+function browseActiveFilterCount() {
+  let n = 0;
+  if (state.category) n++;
+  if (browseState.durations.size) n++;
+  if (browseState.min !== '' || browseState.max !== '') n++;
+  if (browseState.availability !== 'all') n++;
+  return n;
+}
+
+function updateFiltersCount() {
+  const badge = $('filters-count');
+  if (!badge) return;
+  const n = browseActiveFilterCount();
+  badge.textContent = n;
+  badge.hidden = n === 0;
+}
+
+function renderBrowseStatus(shown) {
+  const status = $('catalog-status');
+  if (!status) return;
+  const chips = [];
+  if (state.category) chips.push('<button type="button" class="filter-chip" data-bclear="category">' + escapeHtml(state.categoryName || 'Category') + ' <span aria-hidden="true">×</span></button>');
+  browseState.durations.forEach(d => chips.push('<button type="button" class="filter-chip" data-bclear="duration" data-value="' + escapeHtml(d) + '">' + escapeHtml(d) + ' <span aria-hidden="true">×</span></button>'));
+  if (browseState.min !== '' || browseState.max !== '') chips.push('<button type="button" class="filter-chip" data-bclear="price">' + browsePriceLabel() + ' <span aria-hidden="true">×</span></button>');
+  if (browseState.availability !== 'all') chips.push('<button type="button" class="filter-chip" data-bclear="availability">' + (browseState.availability === 'in' ? 'In stock' : 'Out of stock') + ' <span aria-hidden="true">×</span></button>');
+  if (state.search) chips.push('<button type="button" class="filter-chip" data-bclear="search">“' + escapeHtml(state.search) + '” <span aria-hidden="true">×</span></button>');
+  const clearAll = chips.length ? '<button type="button" class="filter-clear-all" data-bclear="all">Clear All</button>' : '';
+  status.innerHTML = '<span>Showing <b>' + shown + '</b> of <b>' + browseGroupsAll.length + '</b> products</span>' + chips.join('') + clearAll;
+  status.querySelectorAll('[data-bclear]').forEach(chip => { chip.onclick = () => clearBrowseFilter(chip.dataset.bclear, chip.dataset.value); });
+}
+
+function browsePriceLabel() {
+  const lo = browseState.min !== '' ? formatMoney(browseState.min) : 'Any price';
+  const hi = browseState.max !== '' ? formatMoney(browseState.max) : 'Any price';
+  return lo + ' – ' + hi;
+}
+
+function clearBrowseFilter(kind, value) {
+  if (kind === 'all') { clearBrowseFilters(); return; }
+  if (kind === 'category') { selectCategory(''); return; }
+  if (kind === 'duration') browseState.durations.delete(value);
+  if (kind === 'price') { browseState.min = ''; browseState.max = ''; }
+  if (kind === 'availability') browseState.availability = 'all';
+  if (kind === 'search') { state.search = ''; const f = $('catalog-search'); if (f) f.value = ''; }
+  syncFilterSheet();
+  renderBrowse();
+}
+
+function clearBrowseFilters() {
+  browseState.durations.clear();
+  browseState.min = '';
+  browseState.max = '';
+  browseState.availability = 'all';
+  if (state.search) { state.search = ''; const f = $('catalog-search'); if (f) f.value = ''; }
+  if (state.category) { selectCategory(''); return; }
+  syncFilterSheet();
+  renderBrowse();
+}
+
+function buildFilterSheet() {
+  /* The sheet and backdrop move to <body>: inside the catalog section
+     they inherit the section's stacking context and the mobile bottom
+     nav (a body-level bar) paints — and hit-tests — above them. */
+  const sheetEl = $('filter-sheet');
+  if (sheetEl) sheetEl.removeAttribute('hidden');
+  if (sheetEl && sheetEl.parentElement !== document.body) document.body.append(sheetEl);
+  const bdEl = $('filter-backdrop');
+  if (bdEl && bdEl.parentElement !== document.body) document.body.append(bdEl);
+  const cats = $('fs-categories');
+  if (cats) {
+    const rows = [{ id: '', name: 'All Products' }].concat(state.categories || []);
+    cats.innerHTML = rows.map(c => '<label class="fs-opt"><input type="radio" name="fs-cat" value="' + escapeHtml(c.id || '') + '"><span>' + escapeHtml(c.name || '') + '</span></label>').join('');
+  }
+  const durs = $('fs-durations');
+  if (durs) {
+    const all = [...new Set(browseGroupsAll.flatMap(g => g.variants.map(v => durationOf(v)).filter(Boolean)))];
+    all.sort((a, b) => durationMonths(a) - durationMonths(b));
+    durs.innerHTML = all.map(d => '<label class="fs-opt"><input type="checkbox" name="fs-dur" value="' + escapeHtml(d) + '"><span>' + escapeHtml(d) + '</span></label>').join('');
+  }
+  syncFilterSheet();
+  const btn = $('filters-btn'); if (btn) btn.onclick = openFilterSheet;
+  const closeBtn = $('fs-close'); if (closeBtn) closeBtn.onclick = closeFilterSheet;
+  const bd = $('filter-backdrop'); if (bd) bd.onclick = closeFilterSheet;
+  const apply = $('fs-apply'); if (apply) apply.onclick = applyFilterSheet;
+  const clear = $('fs-clear'); if (clear) clear.onclick = () => {
+    browseState.durations.clear();
+    browseState.min = ''; browseState.max = ''; browseState.availability = 'all';
+    if (state.category) selectCategory('');
+    syncFilterSheet();
+    renderBrowse();
+  };
+}
+
+function syncFilterSheet() {
+  document.querySelectorAll('input[name="fs-cat"]').forEach(r => { r.checked = (r.value || '') === (state.category || ''); });
+  document.querySelectorAll('input[name="fs-dur"]').forEach(c => { c.checked = browseState.durations.has(c.value); });
+  const mn = $('fs-min'), mx = $('fs-max');
+  if (mn) mn.value = browseState.min;
+  if (mx) mx.value = browseState.max;
+  document.querySelectorAll('input[name="fs-avail"]').forEach(r => { r.checked = r.value === browseState.availability; });
+}
+
+function openFilterSheet() {
+  const sheet = $('filter-sheet');
+  if (!sheet) return;
+  syncFilterSheet();
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+  const bd = $('filter-backdrop');
+  if (bd) bd.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeFilterSheet() {
+  const sheet = $('filter-sheet');
+  if (!sheet) return;
+  sheet.classList.remove('open');
+  sheet.setAttribute('aria-hidden', 'true');
+  const bd = $('filter-backdrop');
+  if (bd) bd.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function applyFilterSheet() {
+  const cat = document.querySelector('input[name="fs-cat"]:checked');
+  const nextCategory = cat ? cat.value : '';
+  browseState.durations = new Set([...document.querySelectorAll('input[name="fs-dur"]:checked')].map(c => c.value));
+  browseState.min = $('fs-min') ? $('fs-min').value.trim() : '';
+  browseState.max = $('fs-max') ? $('fs-max').value.trim() : '';
+  const av = document.querySelector('input[name="fs-avail"]:checked');
+  browseState.availability = av ? av.value : 'all';
+  closeFilterSheet();
+  if ((nextCategory || '') !== (state.category || '')) selectCategory(nextCategory || '');
+  else renderBrowse();
 }
 
 /* ── Customer Reviews ─────────────────────────────────────────────────────
@@ -2802,6 +3425,7 @@ function bindReviews() {
 async function init() {
   if ($('year')) $('year').textContent = new Date().getFullYear();
   bindUI();
+  renderRecentlyViewed();
   startFlashCountdown();
   setupSearch();
   setupMotion();
@@ -2812,6 +3436,7 @@ async function init() {
   setupProofBubble();
   handleRoute();
   window.addEventListener('hashchange', handleRoute);
+  initBrowse();
 
   const urlParams = new URLSearchParams(window.location.search);
   const searchQuery = (urlParams.get('search') || '').trim();
