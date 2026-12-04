@@ -1250,14 +1250,23 @@ function planOptionCard(variant, selected, dupes, extra) {
   // that duration — so popup options read exactly like the card pills.
   const duplicateDuration = dupes ? dupes.get(durationOf(variant) || variant.name) > 1 : false;
   const variantTail = !duplicateDuration ? '' : ('<span class="plan-tail"> · ' + escapeHtml(planVariantTail(variant)) + '</span>');
+  /* Reference layout (owner product-view reference, 2026-12-04):
+     compact card — duration with a red ✓ circle on the selected
+     card, big price, then one sub-row with the strikethrough
+     original and a −% pill. The per-month line stays as quiet
+     small print under the sub-row. */
   return '<button type="button" class="plan-option' + (selected ? ' selected' : '') + (flaggedOut ? ' is-out' : '') + '" data-plan="' + escapeHtml(variant.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
     '<span class="plan-top"><span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
-    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span></span>' +
+    '<span class="plan-check" aria-hidden="true">✓</span></span>' +
     (extra && extra.best ? '<span class="plan-best-tag">⭐ BEST VALUE</span>' : '') +
     '<span class="plan-price">' + formatMoney(variant.price) + '</span>' +
+    ((variant.original_price && Number(variant.original_price) > Number(variant.price)) || saving
+      ? '<span class="plan-sub">' +
+          (variant.original_price && Number(variant.original_price) > Number(variant.price) ? '<span class="plan-was">' + formatMoney(variant.original_price) + '</span>' : '') +
+          (saving ? '<span class="plan-off">-' + saving.percent + '%</span>' : '') +
+        '</span>'
+      : '') +
     (extra && extra.perMonth ? '<span class="plan-per-month">≈ ' + formatMoney(extra.perMonth) + '/month</span>' : '') +
-    (variant.original_price && Number(variant.original_price) > Number(variant.price) ? '<span class="plan-was">' + formatMoney(variant.original_price) + '</span>' : '') +
-    (saving ? '<span class="price-save">Save ' + saving.percent + '%</span>' : '') +
     (flaggedOut ? '<span class="plan-out">Out of stock</span>' : (!inStock ? '<span class="plan-out">Unavailable</span>' : '')) +
   '</button>';
 }
@@ -1403,10 +1412,13 @@ function showOrderConfirmed(info) {
 
 /* ── Product view (item 11, owner order 2026-12-04) ────────────────
    Reference-driven full product-detail view replacing the old popup
-   presentation: banner artwork, title, real description, price row,
+   presentation: banner artwork, title, real description, a meta
+   row carrying the site's existing ★ rating display (the product
+   record's own rating value, exactly as the catalog cards show it —
+   restored on the owner's word 2026-12-04; NO review-count text
+   anywhere, per his no-fake-reviews guardrail), price row,
    feature chips from REAL product data only (features, else the
-   category · duration meta — nothing invented, and NO rating or
-   review counts anywhere), selectable plan cards (the existing
+   category · duration meta — nothing invented), selectable plan cards (the existing
    planOptionCard pattern), then ONE unified order block: customer
    details (guest form with a Guest Checkout indicator, or the
    signed-in account line), order summary, payment methods as
@@ -1469,6 +1481,7 @@ function renderGroupDetail(group, preselectVariantId) {
           (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') + '</div>' +
         '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(fallback.description || '') + '</p>' +
         '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +
+        '<div class="pv-meta-row" id="pv-meta-row" aria-label="Product highlights"></div>' +
         '<div class="pv-price-row"><b class="pv-price-main" id="pv-price-main">' + formatMoney(fallback.price) + '</b><span class="pv-price-side" id="pv-price-side">' + priceSideHtml(fallback) + '</span></div>' +
         '<div class="pv-chips" id="pv-chips"></div>' +
         '<section class="pd-block pd-plans" aria-label="Available plans"><h2>Available Plans</h2><div class="plan-grid" id="plan-grid">' +
@@ -1502,6 +1515,24 @@ function renderGroupDetail(group, preselectVariantId) {
     box.innerHTML = chips.map(c => '<span class="pv-chip">' + escapeHtml(c) + '</span>').join('');
     box.style.display = chips.length ? '' : 'none';
   };
+  /* Meta row (owner product-view reference, 2026-12-04): the
+     site's existing ★ rating display — the same value off the same
+     product record the catalog cards already render, with NO
+     review-count text (the owner's no-fake-reviews guardrail) —
+     then Instant Delivery with the reference's shield styling, then
+     the product's real second stored feature with a bolt. */
+  const renderMetaRow = (v) => {
+    const box = $('pv-meta-row');
+    if (!box) return;
+    const rating = Number((v && v.rating) || (group.rep && group.rep.rating) || 0);
+    const parts = [];
+    if (rating > 0) parts.push('<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>');
+    parts.push('<span class="pv-meta-item"><svg class="pv-meta-shield" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#22c55e"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" stroke="#0a1409" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Instant Delivery</span>');
+    const feats = featuresOf(v) || [];
+    const second = feats[1] || feats[0];
+    if (second) parts.push('<span class="pv-meta-item"><span class="pv-meta-bolt" aria-hidden="true">⚡</span>' + escapeHtml(second) + '</span>');
+    box.innerHTML = parts.join('');
+  };
   const applyPlan = (v) => {
     current = v;
     $('plan-grid').querySelectorAll('[data-plan]').forEach(b => { const on = b.dataset.plan === v.id; b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on)); });
@@ -1510,6 +1541,7 @@ function renderGroupDetail(group, preselectVariantId) {
     summaryClamp();
     $('pv-price-main').textContent = formatMoney(v.price);
     $('pv-price-side').innerHTML = priceSideHtml(v);
+    renderMetaRow(v);
     renderChips(v);
     $('pv-sum-name').textContent = group.name + ' (' + planLabelFor(v, dupes) + ')';
     $('pv-sum-price').textContent = formatMoney(v.price);
@@ -2511,6 +2543,26 @@ function bindUI() {
   if ($('footer-orders')) $('footer-orders').onclick = openOrders;
   if ($('reset-filter')) $('reset-filter').onclick = () => { state.search = ''; const field = $('catalog-search'); if (field) field.value = ''; clearBrowseFilters(); };
   if ($('product-sort')) $('product-sort').onchange = event => { browseState.sort = event.target.value; state.sort = event.target.value; renderBrowse(); };
+  /* Grid/List view toggle (reference toolbar's third control):
+     the button opens a small menu; choosing a view persists it
+     (digi_catalog_view) and re-applies it via renderBrowse. */
+  if ($('view-btn') && $('view-menu')) {
+    const viewBtn = $('view-btn');
+    const viewMenu = $('view-menu');
+    const closeViewMenu = () => { viewMenu.hidden = true; viewBtn.setAttribute('aria-expanded', 'false'); };
+    viewBtn.onclick = event => {
+      event.stopPropagation();
+      const open = viewMenu.hidden;
+      viewMenu.hidden = !open;
+      viewBtn.setAttribute('aria-expanded', String(open));
+    };
+    viewMenu.querySelectorAll('[data-view]').forEach(opt => {
+      opt.onclick = () => { setCatalogView(opt.dataset.view); closeViewMenu(); renderBrowse(); };
+    });
+    document.addEventListener('click', event => { if (!viewMenu.hidden && !event.target.closest('.view-toggle')) closeViewMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeViewMenu(); });
+    applyCatalogView();
+  }
   if ($('catalog-search')) {
     const field = $('catalog-search');
     const wrap = $('catalog-search-wrap');
@@ -2526,6 +2578,12 @@ function bindUI() {
   const grid = $('product-grid');
   if (grid) {
     grid.addEventListener('click', event => {
+      const favBtn = event.target.closest('[data-fav]');
+      if (favBtn) {
+        event.preventDefault();
+        toggleFavorite(favBtn.dataset.fav);
+        return;
+      }
       const ffBtn = event.target.closest('[data-freefire]');
       if (ffBtn) {
         event.preventDefault();
@@ -2886,6 +2944,63 @@ var browseReady = false;
 var browseGroupsAll = [];
 var browseState = { durations: new Set(), min: '', max: '', availability: 'all', sort: 'default' };
 
+/* ── Favorites (owner reference round, 2026-12-04) ──────────────
+   The reference's card heart, made real: a per-device favorite
+   toggle stored ONLY in localStorage (digi_favorites_v1, a list of
+   group keys). No backend, no counts — tapping the heart fills it
+   red and remembers the product across reloads and across the
+   Grid/List views; tapping again removes it. */
+var FAVORITES_KEY = 'digi_favorites_v1';
+var favoritesSet = (function () {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch (e) { return new Set(); }
+})();
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) {}
+}
+function toggleFavorite(key) {
+  if (!key) return;
+  if (favoritesSet.has(key)) favoritesSet.delete(key); else favoritesSet.add(key);
+  saveFavorites();
+  const on = favoritesSet.has(key);
+  document.querySelectorAll('[data-fav]').forEach(btn => {
+    if (btn.dataset.fav === key) {
+      btn.classList.toggle('is-fav', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  });
+}
+
+/* ── Catalog view mode: Grid (2-column cards) / List (rows) ─────
+   The reference toolbar's third control. Persisted per device in
+   localStorage (digi_catalog_view); renderBrowse() re-applies it,
+   so it composes with filters, search and sort like any other
+   browse state. */
+var catalogView = 'grid';
+try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) {}
+var VIEW_ICONS = {
+  grid: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="9" y="5" width="12" height="2" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="9" y="11" width="12" height="2" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><rect x="9" y="17" width="12" height="2" rx="1"/></svg>'
+};
+function applyCatalogView() {
+  const grid = $('product-grid');
+  if (grid) grid.classList.toggle('view-list', catalogView === 'list');
+  const label = $('view-btn-label');
+  if (label) label.textContent = catalogView === 'list' ? 'List' : 'Grid';
+  const icon = $('view-btn-icon');
+  if (icon) icon.innerHTML = VIEW_ICONS[catalogView];
+  document.querySelectorAll('.view-opt').forEach(opt => {
+    opt.setAttribute('aria-checked', String(opt.dataset.view === catalogView));
+  });
+}
+function setCatalogView(next) {
+  catalogView = next === 'list' ? 'list' : 'grid';
+  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) {}
+  applyCatalogView();
+}
+
 async function initBrowse() {
   if (!$('product-grid')) return;
   try {
@@ -2945,6 +3060,27 @@ function browseFiltered() {
   return list;
 }
 
+/* Reference-style badge pill for browse cards (owner reference
+   round, 2026-12-04): a small pill over the artwork's top-left with
+   a leading glyph — 🔥 for hot/sale-type labels, ✨ for New — and a
+   colour per label family (Best Seller red, Popular purple, New
+   green, Sale blue, anything else red). The label TEXT is always
+   the product's own offer_label/badge from its data — nothing is
+   assigned or invented here. Festive labels (Dashain / Tihar / New
+   Year) keep their existing saleBadge treatment. The computed −%
+   stays in the price row, as in the reference. */
+function browseBadgePill(label) {
+  if (!label) return '';
+  const lo = String(label).toLowerCase();
+  if (lo.includes('dashain') || lo.includes('tihar') || lo.includes('new year') || lo.includes('newyear')) return saleBadge(label);
+  let cls = 'bb-red', glyph = '🔥';
+  if (lo.includes('popular')) cls = 'bb-purple';
+  else if (lo.includes('bestseller') || lo.includes('best seller')) cls = 'bb-red';
+  else if (lo.includes('new')) { cls = 'bb-green'; glyph = '✨'; }
+  else if (lo.includes('sale') || lo.includes('flash')) cls = 'bb-blue';
+  return '<span class="bbadge ' + cls + '"><span class="bbadge-glyph" aria-hidden="true">' + glyph + '</span>' + escapeHtml(label) + '</span>';
+}
+
 function browseCard(group) {
   const multi = group.variants.length > 1;
   const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
@@ -2956,11 +3092,15 @@ function browseCard(group) {
     ? '<span class="card-ambient" style="background-image:url(\'' + escapeHtml(backdropUrl) + '\')" aria-hidden="true"></span>'
     : '';
   /* Badges: ONLY the product's own badge when it carries one, in the
-     corner lane. The discount % is computed from real prices and
-     rides in the price row (as in the reference). No invented
-     "Best Seller" / "Popular" labels, no wishlist hearts. */
-  const ownBadge = group.offer_label ? saleBadge(group.offer_label) : '';
+     corner lane, as a reference-style pill (browseBadgePill). The
+     discount % is computed from real prices and rides in the price
+     row (as in the reference). No invented labels. */
+  const ownBadge = group.offer_label ? browseBadgePill(group.offer_label) : '';
   const badgesHtml = ownBadge ? '<div class="card-badges"><div class="badge-slot-left">' + ownBadge + '</div></div>' : '';
+  /* Wishlist heart (reference): top-right over the artwork, a real
+     localStorage-backed favorite toggle (see favoritesSet). */
+  const isFav = favoritesSet.has(group.key);
+  const favBtn = '<button type="button" class="fav-btn' + (isFav ? ' is-fav' : '') + '" data-fav="' + escapeHtml(group.key) + '" aria-pressed="' + isFav + '" aria-label="Save ' + escapeHtml(group.name) + ' to favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.7 5c1.7 0 3.3.9 4.3 2.4C13 5.9 14.6 5 16.3 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
   const isFreeFire = group.name.toLowerCase().includes('free fire');
   const repSaving = savingsOf(group.rep);
   const metaParts = [];
@@ -2989,7 +3129,7 @@ function browseCard(group) {
   const cardFeats = featuresOf(group.rep) || [];
   const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(cardFeats[1]) + '</span>' : '') + '</div>';
   return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
-    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
+    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
       (metaParts.length ? '<p class="card-meta-line">' + metaParts.join(' • ') + '</p>' : '') +
@@ -3005,6 +3145,7 @@ function renderBrowse() {
   const list = browseFiltered();
   const grid = $('product-grid');
   if (grid) grid.innerHTML = list.map(browseCard).join('');
+  applyCatalogView();
   const empty = $('catalog-empty');
   if (empty) empty.hidden = list.length > 0;
   renderBrowseStatus(list.length);

@@ -6053,3 +6053,126 @@ body:has(dialog[open]) .proof-bubble {
 /* Item 12 spec: the confirmed screen's WhatsApp action is the OUTLINE
    button; "Go to Home" carries the red primary (.button default). */
 .oc-actions #oc-wa { background: transparent; border: 1.5px solid #25d366; color: #25d366; box-shadow: none; }
+
+/* ==========================================================================
+   §17. REFERENCE FIDELITY ROUND (owner, 2026-12-04 — "Exactly this",
+   re-sent browse + product-view references after the fix round).
+   Catalog: the toolbar gains the reference's third control (Grid ▾
+   view toggle → Grid/List, persisted), cards gain the reference's
+   wishlist heart (a real localStorage favorite toggle) and its
+   badge pills (🔥/✨ glyphs, per-label colours, data labels only).
+   Product view: plan cards become the reference's compact row
+   (selected = red border + red ✓ circle, −% pill in the sub-row)
+   and the meta row is restored (★ rating display as the catalog
+   cards show it, shield Instant Delivery, bolt + real feature).
+   Everything is appended here so it wins over the §5/§7 browse and
+   product-view rules and mobile-ux's plan styling by source order.
+   ========================================================================== */
+
+/* --- 1. Toolbar controls row: Filters | Sort by | Grid ▾ --- */
+.catalog-controls { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.catalog-controls .catalog-sort { display: inline-flex; align-items: center; }
+.view-toggle { position: relative; flex: 0 0 auto; }
+.view-btn { display: inline-flex; align-items: center; gap: .45rem; background: transparent; border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px; padding: .62rem .95rem; font: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; white-space: nowrap; min-height: 2.75rem; }
+.view-btn:hover { border-color: var(--red); }
+.view-btn-icon { display: inline-flex; }
+.view-btn-icon svg { flex: 0 0 auto; }
+.view-caret { font-size: .68rem; color: var(--text-muted); }
+.view-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 80; min-width: 152px; background: var(--surface, #141419); border: 1px solid var(--line-strong); border-radius: .8rem; padding: .35rem; box-shadow: 0 18px 40px rgba(0,0,0,.38); }
+.view-menu[hidden] { display: none; }
+.view-opt { display: flex; align-items: center; gap: .55rem; width: 100%; background: none; border: 0; color: var(--text); font: inherit; font-size: .85rem; font-weight: 650; padding: .55rem .65rem; border-radius: .55rem; cursor: pointer; text-align: left; }
+.view-opt:hover { background: rgba(127,127,140,.14); }
+.view-opt[aria-checked="true"] { color: var(--red); }
+@media (max-width: 640px) {
+  .catalog-controls { width: 100%; }
+  .catalog-controls .filters-btn { flex: 0 0 auto; padding: .58rem .6rem; }
+  .catalog-controls .catalog-sort { flex: 1 1 auto; min-width: 0; font-size: 0; }
+  .catalog-controls .catalog-sort select { flex: 1; min-width: 0; width: 100%; padding-left: .5rem; padding-right: 1.2rem; font-size: .8rem; }
+  .view-btn { padding: .58rem .6rem; }
+}
+/* The count badge honours its [hidden] state: §5 sets display:
+   inline-flex on .filters-count, which silently defeats the
+   hidden attribute updateFiltersCount() toggles — the badge sat
+   visible at "0" with no filters active. */
+.filters-count[hidden] { display: none !important; }
+
+/* --- 2. Wishlist heart on browse cards --- */
+.browse-card .card-visual { position: relative; }
+.fav-btn { position: absolute; top: .45rem; right: .45rem; z-index: 3; width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(8,8,10,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: transform .15s ease, color .15s ease, border-color .15s ease; }
+.fav-btn:active { transform: scale(.88); }
+.fav-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fav-btn.is-fav { color: #ff3355; border-color: rgba(255,51,85,.65); }
+.fav-btn.is-fav svg { fill: #ff3355; stroke: #ff3355; }
+[data-theme="light"] .fav-btn { background: rgba(255,255,255,.72); border-color: var(--line-strong); color: #3a3a42; }
+[data-theme="light"] .fav-btn.is-fav { color: #e0244f; border-color: rgba(224,36,79,.55); }
+[data-theme="light"] .fav-btn.is-fav svg { fill: #e0244f; stroke: #e0244f; }
+
+/* --- 3. Reference badge pills (browse cards) --- */
+.bbadge { display: inline-flex; align-items: center; gap: .32rem; color: #fff; font-size: .66rem; font-weight: 800; line-height: 1; padding: .34rem .62rem; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.35); white-space: nowrap; text-transform: capitalize; }
+.bbadge-glyph { font-size: .72rem; line-height: 1; }
+.bbadge.bb-red { background: #e50914; }
+.bbadge.bb-purple { background: #7c3aed; }
+.bbadge.bb-green { background: #16a34a; }
+.bbadge.bb-blue { background: #2563eb; }
+
+/* --- 4. List view: one column of horizontal rows --- */
+/* !important + ID specificity: mobile-ux.css pins the mobile grid
+   to 2 columns with !important, and responsive-fix.css does the
+   same with auto-fill on wide screens — the view mode must win
+   over both. */
+#product-grid.view-list { grid-template-columns: minmax(0, 1fr) !important; }
+#product-grid.view-list .browse-card { flex-direction: row; align-items: stretch; min-height: 0; }
+#product-grid.view-list .browse-card .card-visual { flex: 0 0 34%; max-width: 300px; max-height: none; border-radius: calc(1rem - 1px) 0 0 calc(1rem - 1px); }
+#product-grid.view-list .browse-card .card-visual .product-image { aspect-ratio: auto; height: 100%; max-height: none; }
+#product-grid.view-list .browse-card .card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 640px) {
+  #product-grid.view-list .browse-card .card-visual { flex-basis: 36%; }
+  #product-grid.view-list .bc-actions { gap: .45rem; }
+  #product-grid.view-list .bc-actions .card-action { font-size: .78rem; padding-left: .5rem; padding-right: .5rem; min-width: 0; }
+  /* The row body is ~200px: icon + label overflows the Buy slot
+     and the cart glyph spills off the button (measured). Text-only
+     actions in list rows; grid cards keep their icons. */
+  #product-grid.view-list .bc-actions .card-action svg { display: none; }
+}
+
+/* --- 5. Product view: compact plan row (reference) --- */
+.pv-shell .plan-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: .55rem; margin-top: .75rem; padding: .15rem .1rem .45rem; scrollbar-width: thin; }
+.pv-shell .plan-option { flex: 1 0 31%; max-width: 190px; min-width: 104px; padding: .6rem .65rem .65rem; border-radius: .85rem; border: 1.5px solid var(--line-strong); background: var(--surface, #141419); backdrop-filter: none; -webkit-backdrop-filter: none; gap: .3rem; }
+.pv-shell .plan-option::before { display: none; }
+.pv-shell .plan-option::after { display: none; }
+.pv-shell .plan-option:hover { transform: none; box-shadow: none; border-color: var(--line-strong); }
+.pv-shell .plan-option.selected { border-color: var(--red); background: rgba(229,9,20,.07); box-shadow: 0 0 0 1px var(--red); }
+.pv-shell .plan-option.selected:hover { border-color: var(--red); }
+.pv-shell .plan-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; }
+.pv-shell .plan-duration { text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 750; color: var(--text); }
+.pv-shell .plan-option.selected .plan-duration { color: var(--text); text-shadow: none; }
+.pv-shell .plan-check { display: none; width: 18px; height: 18px; flex: 0 0 auto; border-radius: 999px; background: var(--red); color: #fff; font-size: .62rem; font-weight: 900; line-height: 1; align-items: center; justify-content: center; order: 2; }
+.pv-shell .plan-top .plan-duration { order: 1; }
+.pv-shell .plan-option.selected .plan-check { display: inline-flex; }
+.pv-shell .plan-price { font-size: 1.05rem; color: var(--text); }
+.pv-shell .plan-option.selected .plan-price { color: var(--text); text-shadow: none; }
+.pv-shell .plan-sub { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.pv-shell .plan-off { background: var(--red); color: #fff; border-radius: 999px; font-size: .6rem; font-weight: 800; padding: .12rem .45rem; line-height: 1.35; }
+.pv-shell .plan-per-month { font-size: .62rem; }
+/* Keep the §3o flex order coherent with the new wrappers: the
+   dialog's own order rules still land on best-tag (2), price (3)
+   and per-month (5); the new plan-top / plan-sub / plan-out rows
+   take 1 / 4 / 6 so the sequence reads duration → price → sub-row. */
+.pv-shell .plan-top { order: 1; }
+.pv-shell .plan-sub { order: 4; }
+.pv-shell .plan-out { order: 6; }
+
+/* --- 6. Product view: meta row (reference) --- */
+.pv-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; margin-top: .85rem; font-size: .86rem; font-weight: 700; color: var(--text); }
+.pv-meta-row:empty { display: none; }
+/* Items may wrap their text (real feature strings can be long);
+   a nowrap here would force the whole product layout wider than
+   the dialog — measured 417px in a 331px scrollport before this
+   fix. Only the rating badge stays nowrap. */
+.pv-meta-row > * { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
+.pv-meta-row > * + * { border-left: 1px solid var(--line-strong); padding-left: .8rem; }
+.pv-meta-row .card-rating-badge { font-weight: 800; white-space: nowrap; }
+.pv-meta-row .card-rating-star { color: #f5b301; }
+.pv-meta-item { display: inline-flex; align-items: center; gap: .35rem; }
+.pv-meta-shield { flex: 0 0 auto; }
+.pv-meta-bolt { color: #f5b301; }
