@@ -46,6 +46,11 @@
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].setAttribute('aria-label', label);
       buttons[i].setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+      /* Round 9: the pill toggle carries a small visible mode label —
+         it names the CURRENT mode ("Dark" / "Light"). Toggles without
+         a label span (other pages) are untouched. */
+      var name = buttons[i].querySelector('.theme-toggle-label');
+      if (name) name.textContent = theme === 'light' ? 'Light' : 'Dark';
     }
   }
 

@@ -5795,3 +5795,255 @@ body:has(dialog[open]) .proof-bubble {
     width: auto;
   }
 }
+
+/* ==========================================================================
+   §16. UI REFACTOR — ROUND 9 (branch ui-round9-preview; owner master
+   prompt 2026-12-04 09:55 + his phone screen recording of the LIVE
+   site). Presentation only: no prices, no SEO, no data, no flow
+   changes. Items verified against current main first — the catalog
+   badge lane and both header logos were already correct (see the
+   round report); what follows is only what was actually broken.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Theme toggle: compact pill with a visible mode label --- */
+.header .theme-toggle {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 .72rem;
+  gap: .42rem;
+  border-radius: 999px;
+  flex: 0 1 auto;
+}
+.theme-toggle svg { width: 18px; height: 18px; }
+.theme-toggle-label {
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .02em;
+  line-height: 1;
+  color: var(--text, #f4f4f5);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .header .theme-toggle { padding: 0 .55rem; gap: .34rem; }
+  .theme-toggle svg { width: 16px; height: 16px; }
+  .theme-toggle-label { font-size: .66rem; }
+}
+
+/* --- 2. Hero trust strip: wrap cleanly on phones instead of a
+   half-clipped scroll row ("Receipt-verified orde…" in the owner's
+   recording). Desktop keeps the single scrollable row. --- */
+@media (max-width: 640px) {
+  .hero-trust-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: var(--space-4);
+  }
+  .hero-trust-strip li { flex: 0 1 auto; }
+}
+
+/* --- 3. Super Sale badge lane: HIGHLIGHT + discount sit in a static
+   row ABOVE the media — zero overlap with the artwork (the ribbon
+   covered the Prime Video wordmark in the owner's recording). The
+   card name may wrap to two lines instead of truncating
+   ("Gemini AI P…", "Prime Vic…"). --- */
+.flash-deal-card .fdc-badges {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex-wrap: wrap;
+  padding: .5rem .55rem 0;
+}
+.flash-deal-card .fdc-badges .fdc-hl-tag {
+  position: static;
+  animation: none;
+  box-shadow: none;
+}
+.flash-deal-card .fdc-badges .fdc-off-badge {
+  position: static;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .72rem;
+  line-height: 1.25;
+  min-height: 3em;
+}
+
+/* --- 4. "Why gamers choose" — compact cards: 2x2 on mobile,
+   4-across on desktop, smaller icons and padding (was: four tall
+   stacked cards, ~165-188px each at 360px). Subtitle clamped to two
+   lines; the copy itself is unchanged. --- */
+.gaming-trust-grid { gap: .7rem; }
+.gt-item { padding: 1.05rem 1rem .95rem; }
+.gt-icon { width: 42px; height: 42px; font-size: 1.15rem; border-radius: 11px; margin-bottom: .65rem; }
+.gt-item h3 { font-size: .98rem; margin-bottom: .35rem; }
+.gt-item p { font-size: .8rem; line-height: 1.5; }
+@media (min-width: 1024px) {
+  .gaming-trust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .gaming-trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .gt-item { padding: .8rem .75rem .75rem; }
+  .gt-icon { width: 36px; height: 36px; font-size: 1rem; border-radius: 9px; margin-bottom: .5rem; }
+  .gt-item h3 { font-size: .84rem; }
+  .gt-item p {
+    font-size: .72rem; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+}
+
+/* --- 5. POPULAR SUBSCRIPTIONS — visual-only compact grid: product
+   tile, name, starting price, arrow link. The long descriptive
+   paragraph is gone from the markup (index.html). --- */
+.cp-card { gap: .5rem; padding: .9rem .95rem; }
+.cp-card .cp-img {
+  width: 52px; height: 52px;
+  border-radius: .7rem;
+  object-fit: cover;
+  display: block;
+}
+.cp-card h3 { font-size: .95rem; }
+.cp-card .cp-price { margin-top: auto; }
+@media (max-width: 560px) {
+  .core-product-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .cp-card { padding: .75rem .8rem; }
+  .cp-card .cp-img { width: 44px; height: 44px; border-radius: .6rem; }
+  .cp-card h3 { font-size: .86rem; }
+  .cp-card .cp-price { font-size: .84rem; }
+  .cp-card .text-link { font-size: .8rem; }
+}
+
+/* --- 6. Footer — compact: same links, regrouped into 4 columns in
+   the markup (Brand | Explore | Account & Support | Legal), tighter
+   rhythm everywhere (was 1,392px tall at 360px). --- */
+.footer { padding: 2.4rem 0 1.1rem; }
+.footer-grid { gap: 1.3rem 1.8rem; }
+.footer h3 { margin-bottom: .55rem; }
+.footer a, .footer-link { margin: .3rem 0; }
+.footer-bottom { margin-top: 1.5rem; padding-top: .95rem; }
+.footer-pay { margin-top: 1.1rem; }
+@media (max-width: 620px) {
+  .footer { padding: 1.9rem 0 1rem; }
+  .footer-grid { gap: 1.1rem 1.2rem; }
+}
+@media (min-width: 900px) {
+  /* exactly four tracks for the four regrouped columns (older sheets
+     left the grid at six tracks, two of them empty) */
+  .footer-grid { grid-template-columns: 1.6fr 1.25fr 1fr .75fr !important; }
+}
+
+/* --- 7. WhatsApp float: smaller (48px) and a touch higher, so it
+   stops covering card arrow buttons and footer links while scrolling
+   (owner's recording). Still clears the 62px bottom nav. --- */
+@media (max-width: 640px) {
+  .whatsapp-float {
+    width: 48px; height: 48px;
+    bottom: calc(var(--mob-bottom-nav, 62px) + var(--mob-safe-bottom, 0px) + 1rem);
+    right: .8rem;
+    padding: .55rem;
+  }
+  .whatsapp-float .whatsapp-icon { width: 22px; height: 22px; }
+}
+
+/* --- 8. Product modal: soft open transition, theme-correct surface
+   from the first frame (no white flash in dark mode). --- */
+.product-dialog[open] { animation: r9-dialog-in .18s ease-out; }
+@keyframes r9-dialog-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-dialog[open] { animation: none; }
+}
+
+/* --- 9. QR payment view: method tabs, one large QR, copy buttons --- */
+.payment-qr-tabs {
+  display: flex;
+  gap: .5rem;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+.payment-qr-tab {
+  flex: 1 1 0;
+  padding: .62rem .5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .65rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.payment-qr-tab.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.payment-qr-panel { display: grid; justify-items: center; }
+.payment-qr-panel .payment-qr-large {
+  width: min(15rem, 72vw);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+}
+.copy-btn {
+  margin-left: .35rem;
+  padding: .14rem .55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .68rem;
+  font-weight: 750;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.copy-btn.copied { border-color: #2f9e5f; color: #3ecf72; }
+[data-theme="light"] .copy-btn.copied { color: #0d7a4a; border-color: rgba(20, 160, 90, .5); }
+
+/* --- 10. Spotify pre-activated plan badge (app.js renders it only on
+   the pre-activated variant) + category icon alignment --- */
+.plan-preactivated-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: .35rem;
+  padding: .16rem .55rem;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, .13);
+  border: 1px solid rgba(52, 211, 153, .45);
+  color: #34d399;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+[data-theme="light"] .plan-preactivated-badge {
+  background: rgba(20, 160, 90, .1);
+  border-color: rgba(20, 160, 90, .42);
+  color: #0d7a4a;
+}
+.cat-ico svg { display: inline-block; vertical-align: -2px; }
+
+/* --- 11. Per-tile artwork relief (owner refinement 2026-12-04 10:02:
+   "only the cut picture can be adjusted"). Full cover stays for every
+   tile EXCEPT the three whose lockups the cover band actually slices
+   (measured against the source tiles): Muse AI (wordmark bottom cut),
+   Super Duolingo (wordmark below the band, owl ears at its top),
+   ElevenLabs (lockup edge-to-edge, no margin). Each gets a slight
+   scoped scale so the whole lockup reads; the stage behind is the
+   card's own ambient blur of the same tile. Canva Edu was re-checked:
+   its §13 object-position exception already shows the full lockup —
+   untouched. Every other tile is byte-identical to Round 8. --- */
+.product-grid .product-card[data-group-key="muse ai"] .card-visual .product-image img,
+.product-grid .product-card[data-group-key="super duolingo"] .card-visual .product-image img,
+.product-grid .product-card[data-group-key="elevenlabs starter"] .card-visual .product-image img {
+  object-fit: contain !important;
+}

@@ -951,11 +951,18 @@ function renderFlashCards(deals) {
     // offers — animated glow + HIGHLIGHT ribbon in the Special Offers row.
     const hlKey = baseKey(product.name || '');
     const isHighlight = hlKey === 'capcut pro' || hlKey === 'prime video';
+    /* Round 9: badges move OFF the artwork into a dedicated lane above
+       the media — the HIGHLIGHT tag used to sit on the artwork's own
+       wordmark (owner's screen recording, 2026-12-04). The lane renders
+       only when the card actually has a badge. */
+    const badgeLane = (isHighlight || offBadge)
+      ? '<div class="fdc-badges">' + (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') + offBadge + '</div>'
+      : '';
     return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
-      (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
+      badgeLane +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()">' + offBadge + '</div>'
-        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span>' + offBadge + '</div>') +
+        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
+        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
       '<div class="fdc-info">' +
         '<div class="fdc-info-text">' +
           '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
@@ -1150,7 +1157,13 @@ async function loadCategories() {
       button.dataset.category = category.id;
       button.dataset.categoryName = category.name;
       button.setAttribute('role', 'tab');
-      button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + escapeHtml(category.icon || categoryIcon(category.name)) + '</span><span>' + escapeHtml(category.name) + '</span>';
+      /* Round 9: the AI Tools category's stored icon is a robot emoji —
+         swap it for a clean stroke sparkles SVG (presentation only; the
+         category record itself is untouched). */
+      const iconHtml = String(category.name || '').trim().toLowerCase() === 'ai tools'
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>'
+        : escapeHtml(category.icon || categoryIcon(category.name));
+      button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + iconHtml + '</span><span>' + escapeHtml(category.name) + '</span>';
       button.onclick = () => selectCategory(category.id);
       holder.append(button);
     });
@@ -1245,9 +1258,17 @@ function planOptionCard(variant, selected, dupes, extra) {
   // that duration — so popup options read exactly like the card pills.
   const duplicateDuration = dupes ? dupes.get(durationOf(variant) || variant.name) > 1 : false;
   const variantTail = !duplicateDuration ? '' : ('<span class="plan-tail"> · ' + escapeHtml(planVariantTail(variant)) + '</span>');
+  /* Round 9: a pre-activated plan (e.g. Spotify Premium 3 Months
+     (Pre-activated)) carries a clear inline badge so customers can tell
+     it apart from the readymade plan of the same duration. Only the
+     pre-activated variant gets it — the tail test is the same one that
+     names the plan everywhere else. */
+  const preActivatedBadge = /pre-activated/i.test(planVariantTail(variant))
+    ? '<span class="plan-preactivated-badge">Pre-activated Account</span>' : '';
   return '<button type="button" class="plan-option' + (selected ? ' selected' : '') + (flaggedOut ? ' is-out' : '') + '" data-plan="' + escapeHtml(variant.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
     '<span class="plan-top"><span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
     '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span></span>' +
+    preActivatedBadge +
     (extra && extra.best ? '<span class="plan-best-tag">⭐ BEST VALUE</span>' : '') +
     '<span class="plan-price">' + formatMoney(variant.price) + '</span>' +
     (extra && extra.perMonth ? '<span class="plan-per-month">≈ ' + formatMoney(extra.perMonth) + '/month</span>' : '') +
@@ -1664,15 +1685,83 @@ async function openPayment(order) {
   }
 }
 
+/* Round 9: one-tap copy for the payment account number and the order
+   reference on the QR screen — fewer mis-typed payments. Falls back to
+   a temporary textarea where the async clipboard API is unavailable. */
+function copyPaymentText(value, button) {
+  const done = () => {
+    if (!button) return;
+    const original = button.textContent;
+    button.textContent = 'Copied ✓';
+    button.classList.add('copied');
+    setTimeout(() => { button.textContent = original; button.classList.remove('copied'); }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(value).then(done).catch(() => fallbackCopyPaymentText(value, done));
+  } else {
+    fallbackCopyPaymentText(value, done);
+  }
+}
+function fallbackCopyPaymentText(value, done) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    done();
+  } catch (error) { /* value stays visible on screen to copy by hand */ }
+}
+
 function renderPaymentQrView(order, settings, methods) {
   const accountId = settings.payment_account || '9705985657';
   const amount = Number(order.price || 0);
   const reference = paymentReference(order);
-  const qr = settings.payment_qr_url || 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent('Digi Prime Nepal ' + accountId + ' NPR ' + amount + ' ' + reference);
-  
-  $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 1 OF 2</span><strong>Pay via QR, then confirm</strong></div><div class="payment-qr-card"><div class="payment-method-badges">' + methods.map(method => '<span>' + escapeHtml(method) + '</span>').join('') + '</div><img class="payment-qr payment-qr-large" src="' + escapeHtml(qr) + '" alt="Payment QR code for ' + formatMoney(amount) + '"><p class="payment-amount-label">AMOUNT TO PAY</p><strong class="payment-amount">' + formatMoney(amount) + '</strong><p class="payment-account">eSewa / Khalti ID <b>' + escapeHtml(accountId) + '</b></p><p class="payment-reference">Order reference: <b>' + escapeHtml(reference) + '</b></p></div><p class="payment-instructions">' + escapeHtml(settings.payment_instructions || 'Scan the QR, include your order reference, and keep the receipt ready.') + '</p><button class="auth-primary" id="payment-next" type="button"><span>I\'ve paid — enter details</span><span aria-hidden="true">→</span></button><button class="payment-back" id="payment-cancel" type="button">← Back to Payment Options</button></div>';
-  $('payment-next').onclick = () => renderPaymentDetails(order, settings, methods);
-  $('payment-cancel').onclick = () => openPayment(order);
+  /* Round 9: the QR screen is tabbed — Wallet (eSewa · Khalti) and Bank
+     Transfer — and shows ONE large QR for the selected method only.
+     Both QR assets already live in settings (wallet_qr_url /
+     bank_qr_url); the legacy payment_qr_url stays as the fallback for
+     either tab, and the generated placeholder only appears when no QR
+     asset is configured at all. (The pre-Round-9 screen showed the
+     single legacy QR with the method names as static badges.) */
+  const generatedQr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent('Digi Prime Nepal ' + accountId + ' NPR ' + amount + ' ' + reference);
+  const qrTabs = [
+    { key: 'wallet', label: 'Wallet · eSewa / Khalti', qr: settings.wallet_qr_url || settings.payment_qr_url || generatedQr,
+      accountLabel: 'eSewa / Khalti ID', accountValue: accountId, copyValue: accountId },
+    { key: 'bank', label: 'Bank Transfer', qr: settings.bank_qr_url || settings.payment_qr_url || generatedQr,
+      accountLabel: 'Bank account', accountValue: 'Global IME Bank · PRABIN KANDEL', copyValue: '' }
+  ];
+  let activeTab = 'wallet';
+
+  function tabPanelHtml(tab) {
+    return '<img class="payment-qr payment-qr-large" src="' + escapeHtml(tab.qr) + '" alt="Payment QR code for ' + formatMoney(amount) + '">' +
+      '<p class="payment-amount-label">AMOUNT TO PAY</p><strong class="payment-amount">' + formatMoney(amount) + '</strong>' +
+      '<p class="payment-account">' + escapeHtml(tab.accountLabel) + ' <b>' + escapeHtml(tab.accountValue) + '</b>' +
+      (tab.copyValue ? ' <button type="button" class="copy-btn" data-copy="' + escapeHtml(tab.copyValue) + '">Copy</button>' : '') + '</p>' +
+      '<p class="payment-reference">Order reference: <b>' + escapeHtml(reference) + '</b> <button type="button" class="copy-btn" data-copy="' + escapeHtml(reference) + '">Copy</button></p>';
+  }
+
+  function render() {
+    const tab = qrTabs.find(t => t.key === activeTab) || qrTabs[0];
+    $('payment-content').innerHTML = '<div class="payment-flow"><div class="payment-step-label"><span>STEP 1 OF 2</span><strong>Pay via QR, then confirm</strong></div><div class="payment-qr-card">' +
+      '<div class="payment-qr-tabs" role="tablist" aria-label="Payment method">' +
+      qrTabs.map(t => '<button type="button" role="tab" class="payment-qr-tab' + (t.key === tab.key ? ' active' : '') + '" data-qr-tab="' + t.key + '" aria-selected="' + (t.key === tab.key ? 'true' : 'false') + '">' + escapeHtml(t.label) + '</button>').join('') +
+      '</div><div class="payment-qr-panel">' + tabPanelHtml(tab) + '</div></div>' +
+      '<p class="payment-instructions">' + escapeHtml(settings.payment_instructions || 'Scan the QR, include your order reference, and keep the receipt ready.') + '</p><button class="auth-primary" id="payment-next" type="button"><span>I\'ve paid — enter details</span><span aria-hidden="true">→</span></button><button class="payment-back" id="payment-cancel" type="button">← Back to Payment Options</button></div>';
+    $('payment-content').querySelectorAll('[data-qr-tab]').forEach(btn => {
+      btn.onclick = () => { activeTab = btn.dataset.qrTab; render(); };
+    });
+    $('payment-content').querySelectorAll('[data-copy]').forEach(btn => {
+      btn.onclick = () => copyPaymentText(btn.dataset.copy, btn);
+    });
+    $('payment-next').onclick = () => renderPaymentDetails(order, settings, methods);
+    $('payment-cancel').onclick = () => openPayment(order);
+  }
+  render();
 }
 
 function renderPaymentDetails(order, settings, methods) {
