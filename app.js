@@ -3081,6 +3081,19 @@ function browseBadgePill(label) {
   return '<span class="bbadge ' + cls + '"><span class="bbadge-glyph" aria-hidden="true">' + glyph + '</span>' + escapeHtml(label) + '</span>';
 }
 
+/* Short tick label for the browse card's second feature tick (§19
+   fix, 2026-12-04): the stored feature is a full sentence (e.g.
+   "Private profile on our account - sign in with email + OTP"),
+   which the reference card shows as a short label ("Full Access")
+   and the §18 card ellipsized to a single letter at 360px.
+   Display only: take the segment before the first list/clause
+   delimiter, then its first two words. Product data is unchanged. */
+function browseTickLabel(text) {
+  const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
+  const words = seg.split(' ').filter(Boolean);
+  return words.slice(0, 2).join(' ') || seg;
+}
+
 function browseCard(group) {
   const multi = group.variants.length > 1;
   const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
@@ -3127,7 +3140,7 @@ function browseCard(group) {
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   }
   const cardFeats = featuresOf(group.rep) || [];
-  const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(cardFeats[1]) + '</span>' : '') + '</div>';
+  const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(browseTickLabel(cardFeats[1])) + '</span>' : '') + '</div>';
   return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
     '<div class="card-body">' +

@@ -6470,3 +6470,54 @@ body:has(dialog[open]) .proof-bubble {
     letter-spacing: 0 !important;
   }
 }
+
+/* ==========================================================================
+   §19. BROWSE CARD INNER-FIT FIXES (2026-12-04, post-§18 verification):
+   at 360px the card's inner width is ~138px and three §18 rows
+   overflowed it — the price row squeezed the compare price to
+   "NP…" (26px for a 43px text), the ticks row ellipsized the
+   second feature to a single letter, and the action buttons'
+   content was squeezed 1–3px past their boxes. Fixes: slightly
+   smaller price / compare / pill type with tighter gaps so the
+   compare price fits WHOLE on every catalog card (the ellipsis
+   stays only as a safety net), the ticks row wraps so both ticks
+   read in full (the second tick's label is shortened at render
+   time — see browseTickLabel in app.js), and the actions row
+   gets a little more room. Prices, labels and structure are
+   unchanged; card heights stay uniform via §18's height:100% +
+   margin-top:auto pinning. The Canva Edu artwork needed no fix:
+   its tile (byte-identical to production) renders correctly —
+   the black area in the §18 harness shot was a headless-Chromium
+   stale first paint of the original lazy img node, proven by the
+   same node painting fully after a forced repaint.
+   ========================================================================== */
+#product-grid .browse-card .bc-price { gap: .22rem; }
+#product-grid .browse-card .bc-price .price { font-size: .9rem; }
+#product-grid .browse-card .bc-price .was-price { font-size: .56rem; }
+#product-grid .browse-card .bc-off { font-size: .55rem; padding: .12rem .3rem; }
+
+/* Ticks: wrap instead of squeeze — each tick keeps its full text
+   on one line; the second tick drops to a second line when the
+   pair cannot share the ~138px row. */
+#product-grid .browse-card .bc-feats { flex-wrap: wrap; row-gap: .12rem; }
+#product-grid .browse-card .bc-feats span { flex: 0 0 auto; }
+#product-grid .browse-card .bc-feats span:last-child {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (max-width: 640px) {
+  /* A touch more inner width + a touch less button chrome so
+     icon + label sit fully inside both action buttons. */
+  #product-grid .browse-card .card-body { padding: .45rem; }
+  #product-grid .browse-card .bc-actions { gap: .3rem; }
+  #product-grid .browse-card .bc-actions .card-action {
+    font-size: .7rem;
+    padding: 0 .32rem !important;
+    gap: .28rem !important;
+  }
+  #product-grid .browse-card .bc-actions .card-action svg { width: 12px; height: 12px; }
+  #product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+    font-size: .7rem !important;
+  }
+}
