@@ -2289,18 +2289,30 @@ function bindFreeFireOrder(waNumber) {
 
   const number = String(waNumber || '9779705985657').replace(/[^0-9]/g, '');
 
-  // Diamond tiers matching OLLASTORE's Free Fire top-up product (NP region pricing)
+  // Diamond tiers based on OLLASTORE's Free Fire top-up product (NP region pricing) + 5%
   const ffPackages = [
     { label: '25 Diamond 💎', price: 30 },
-    { label: '50 Diamond 💎', price: 60 },
-    { label: '115 Diamond 💎', price: 115 },
-    { label: '355 Diamond 💎', price: 330 },
-    { label: '610 Diamond 💎', price: 550 },
-    { label: '1090 Diamond 💎', price: 1000 },
-    { label: '1850 Diamond 💎', price: 1650 },
-    { label: '5060 Diamond 💎', price: 4400 },
-    { label: 'Weekly Membership 🏆', price: 220 },
-    { label: 'Monthly Membership 👑', price: 520 }
+    { label: '50 Diamond 💎', price: 65 },
+    { label: '115 Diamond 💎', price: 120 },
+    { label: '240 Diamond 💎', price: 240 },
+    { label: '355 Diamond 💎', price: 360 },
+    { label: '480 Diamond 💎', price: 485 },
+    { label: '610 Diamond 💎', price: 605 },
+    { label: '850 Diamond 💎', price: 840 },
+    { label: '1090 Diamond 💎', price: 1085 },
+    { label: '1240 Diamond 💎', price: 1210 },
+    { label: '1850 Diamond 💎', price: 1810 },
+    { label: '2530 Diamond 💎', price: 2415 },
+    { label: '5060 Diamond 💎', price: 4830 },
+    { label: 'Weekly Lite 💎', price: 95 },
+    { label: 'Weekly Membership 🏆', price: 240 },
+    { label: 'Monthly Membership 👑', price: 1210 },
+    { label: 'Level Up Pass – Level 6', price: 80 },
+    { label: 'Level Up Pass – Level 10', price: 125 },
+    { label: 'Level Up Pass – Level 15', price: 125 },
+    { label: 'Level Up Pass – Level 20', price: 125 },
+    { label: 'Level Up Pass – Level 25', price: 125 },
+    { label: 'Level Up Pass – Level 30', price: 185 }
   ];
 
   const selected = { method: 'eSewa', pkg: null };
