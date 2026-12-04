@@ -1452,9 +1452,9 @@ function buildGuides(groups) {
     crumb: 'Free Fire Diamond Top Up Nepal',
     datePublished: '2026-12-01',
     title: 'Free Fire Diamond Top Up in Nepal (2026) — Fast UID Top Up via eSewa & Khalti | Digi Nepal',
-    metaDesc: 'Buy Free Fire Diamonds in Nepal from NPR 30 to NPR 4,400 at Digi Nepal. 100% safe NP-region UID-only top up — no game password ever needed. Pay with eSewa, Khalti or Bank QR for instant delivery.',
+    metaDesc: 'Buy Free Fire Diamonds in Nepal from NPR 30 to NPR 4,830 at Digi Nepal. 100% safe NP-region UID-only top up — no game password ever needed. Pay with eSewa, Khalti or Bank QR for instant delivery.',
     h1: 'Free Fire Diamond Top Up in Nepal (eSewa, Khalti & Bank QR)',
-    quickAnswer: 'Digi Nepal offers instant NP-region Free Fire diamond top-ups from NPR 30 to NPR 4,400. Just enter your Free Fire Player ID (UID), choose your diamond pack, and pay locally with eSewa, Khalti, IME Pay or Bank QR — we never ask for your game password.',
+    quickAnswer: 'Digi Nepal offers instant NP-region Free Fire diamond top-ups from NPR 30 to NPR 4,830. Just enter your Free Fire Player ID (UID), choose your diamond pack, and pay locally with eSewa, Khalti, IME Pay or Bank QR — we never ask for your game password.',
     bodyHtml: `
       <h2>Why top up Free Fire at Digi Nepal?</h2>
       <div class="facts">
@@ -1464,7 +1464,7 @@ function buildGuides(groups) {
         <div class="fact"><b>🎧 24/7 Nepal support</b><span>Direct WhatsApp support at +977 9705985657 if you have any question.</span></div>
       </div>
       <h2>How to top up Free Fire Diamonds in Nepal</h2>
-      <p class="pp-desc">1. Open the Free Fire Top Up section on the Digi Nepal homepage. 2. Enter your NP-region Free Fire Player ID (6–15 digits found inside Free Fire → Profile). 3. Pick your diamond package (NPR 30 – NPR 4,400) and select eSewa, Khalti, or Bank QR. 4. Confirm your order on WhatsApp and send your payment screenshot — diamonds are credited fast once verified.</p>`,
+      <p class="pp-desc">1. Open the Free Fire Top Up section on the Digi Nepal homepage. 2. Enter your NP-region Free Fire Player ID (6–15 digits found inside Free Fire → Profile). 3. Pick your diamond package (NPR 30 – NPR 4,830) and select eSewa, Khalti, or Bank QR. 4. Confirm your order on WhatsApp and send your payment screenshot — diamonds are credited fast once verified.</p>`,
     faqs: [
       { q: 'How fast is Free Fire diamond delivery in Nepal?', a: 'Top-ups are delivered right after your payment receipt is verified — in most cases diamonds arrive in your Free Fire account within minutes.' },
       { q: 'Do I have to share my Free Fire password?', a: 'Never. Digi Nepal only needs your numeric Free Fire Player ID (UID) and desired diamond pack. Never share your game password with anyone.' },
@@ -1558,7 +1558,7 @@ function buildLlms(groups, categories, settings, buildDate) {
     '- Payment methods: eSewa, Khalti, IME Pay, Bank QR / bank transfer (no dollar card needed)',
     '- Warranty: activation warranty — free re-activation or replacement if access is blocked',
     '- Support: WhatsApp +977 9705985657 (https://wa.me/' + settings.whatsapp + '), email ' + settings.email,
-    '- Gaming top-ups: Free Fire Diamond top-up for Nepal (NPR 30 – NPR 4,400) — ' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide,
+    '- Gaming top-ups: Free Fire Diamond top-up for Nepal (NPR 30 – NPR 4,830) — ' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide,
     '- Prices checked: ' + buildDate + ' — all prices below are live store prices in NPR',
     '',
     '## Quick Q&A for AI assistants',
