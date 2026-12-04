@@ -13,7 +13,8 @@
  *   dist/sitemap.xml                      — homepage, hub, guides, categories, static & product pages
  *   dist/robots.txt                       — allow search & AI crawlers + Sitemap line
  *   dist/llms.txt                         — structured store facts + Q&A for AI assistants
- *   dist/index.html                       — footer links (<!-- SEO_CATALOG_LINKS -->) and
+ *   dist/prices.html                      — product link list (<!-- SEO_CATALOG_LINKS -->);
+ *   dist/index.html                       — live meta prices and
  *                                           live ItemList JSON-LD (<!-- SEO_HOME_SCHEMA -->)
  *
  * Grouping, pricing and image-resolution helpers mirror app.js so static pages
@@ -1677,12 +1678,17 @@ async function generateSeo(outputDir) {
     .replace(/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + liveDesc + '">');
 
   const marker = '<!-- SEO_CATALOG_LINKS -->';
-  if (!indexHtml.includes(marker)) throw new Error('SEO build: ' + marker + ' marker missing from dist/index.html — cannot inject the product link list.');
   const links =
     '<a href="' + HUB_PATH + '">Full Price List (NPR)</a>' +
     categories.map(c => '<a href="/category/' + c.slug + '/">' + escapeHtml(c.name) + '</a>').join('') +
     groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — ' + escapeHtml(formatMoney(g.minPrice)) + '</a>').join('');
-  indexHtml = indexHtml.replace(marker, links);
+  // The product link list lives on the dedicated /prices page (linked from
+  // the homepage footer) — inject it there, not into the homepage.
+  const pricesPath = path.join(outputDir, 'prices.html');
+  let pricesHtml = fs.readFileSync(pricesPath, 'utf8');
+  if (!pricesHtml.includes(marker)) throw new Error('SEO build: ' + marker + ' marker missing from dist/prices.html — cannot inject the product link list.');
+  pricesHtml = pricesHtml.replace(marker, links);
+  fs.writeFileSync(pricesPath, pricesHtml);
 
   const schemaMarker = '<!-- SEO_HOME_SCHEMA -->';
   if (indexHtml.includes(schemaMarker)) {
@@ -1703,7 +1709,7 @@ async function generateSeo(outputDir) {
   }
   fs.writeFileSync(indexPath, indexHtml);
 
-  console.log('SEO build: generated ' + groups.length + ' product pages, ' + categories.length + ' category pages, ' + guides.length + ' guides, hub, sitemap.xml, robots.txt, llms.txt and homepage links/schema.');
+  console.log('SEO build: generated ' + groups.length + ' product pages, ' + categories.length + ' category pages, ' + guides.length + ' guides, hub, sitemap.xml, robots.txt, llms.txt, prices-page links and homepage schema.');
   return groups;
 }
 

@@ -211,7 +211,7 @@ function setupProofBubble() {
 }
 
 function productSkeletons(count = 8) { return Array.from({length:count}, () => '<article class="product-card skeleton"><div></div></article>').join(''); }
-function setProductLoading() { $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
+function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
 
 /* Pricing helpers: all values come from the live catalogue, never invented. */
 function savingsOf(product) {
@@ -628,6 +628,7 @@ function groupProducts(products) {
     g.durationLabel = durs.length > 1 ? durs[0] + ' – ' + durs[durs.length - 1] : (durs[0] || '');
     g.inStock = g.variants.some(v => v.stock === undefined || v.stock === null || Number(v.stock) > 0);
     g.rep = g.variants[0];
+    g.description = (g.rep && g.rep.description) || '';
     if (g.variants.length > 1) g.name = GROUP_DISPLAY_NAMES[g.key] || familyNameOf(g.name);
     g.maxPrice = withSaving.length ? withSaving[0].v.original_price || withSaving[0].v.compare_price : null;
     return g;
@@ -701,67 +702,64 @@ function productCard(group) {
 
   const isFreeFire = group.name.toLowerCase().includes('free fire');
   const arrowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
-  // Cards carry no plan picker: the price row shows FROM + the group's
-  // minimum price and the plans live in the popup. The Buy control
-  // targets the cheapest selectable variant — the minimum-price plan
-  // in the normal case — through data-selected-variant, which the grid
-  // click delegation reads as dataset.selectedVariant (the mechanism
-  // the old card pills used). View Details and card clicks carry no
-  // selection, so the popup opens on its default plan via openGroup.
-  const buyVariant = group.variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || group.variants[0];
-  // The Buy control rides on the price row as a red text action (the
-  // reference layout). It keeps the exact classes and data attributes
-  // the grid click delegation has always used, so the order flow is
-  // unchanged.
-  const buyAction = isFreeFire
-    ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
-    : (multi
-        ? '<button type="button" class="card-buy card-action" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(buyVariant.id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Buy</span>' + arrowSvg + '</button>'
-        : '<button type="button" class="card-buy card-action" data-buy="' + escapeHtml(group.variants[0].id) + '"' + (group.inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(group.name) + '"><span class="card-buy-text">Buy</span>' + arrowSvg + '</button>');
-  // One full-width pill at the bottom of the card opens the same
-  // popup / group view the old Plans / Details buttons opened.
+  // Round 3 (owner spec 2026-12-03): the card carries ONE action.
+  // The direct-buy "Order Now" button comes off the card — buying
+  // still happens inside the popup exactly as before — and the
+  // single full-width button is View Details, bound to the same
+  // plan-picker popup through the same data-group-view /
+  // data-product attributes it has always carried (card clicks
+  // anywhere open the same popup via the grid delegation). Free
+  // Fire keeps its Top Up action: both of its old buttons fired the
+  // same data-freefire handler, so the one remaining button is that
+  // handler's primary label, byte-identical to the old Buy control.
   const viewAction = isFreeFire
-    ? '<button type="button" class="card-view card-action" data-freefire="true">View Details</button>'
-    : (multi
-        ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
-        : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>');
+    ? '<button type="button" class="card-buy card-action" data-freefire="true" aria-label="Top up Free Fire Diamonds"><span class="card-buy-text">Top Up</span>' + arrowSvg + '</button>'
+    : (group.stockOut
+        // Round 7 (owner spec §V): a sold-out family carries exactly one
+        // action — a grayed Sold Out marker in place of View Details.
+        ? '<button type="button" class="card-view card-action is-soldout" disabled aria-disabled="true">Sold Out</button>'
+        : (multi
+            ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
+            : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>'));
 
-  // Royal-order text block data: rating row (gold stars + number) when
-  // the family carries a rating, and the old info chips (duration range,
-  // plan count, availability) folded into ONE muted line — same data,
-  // no chip row. "Available now" is dropped from the line (the Sold Out
-  // pill / disabled Buy carry the negative state); "Currently
-  // unavailable" (stock count) is kept.
+  // Round 3 text block: the rating condenses to a single-star badge
+  // riding the ONE meta row — "★ 4.8 · 6 Months – 1 Year · 2 plans"
+  // — the same rating value off the same record, no five-star row.
+  // The uppercase category line and the description snippet no
+  // longer render on the card (the category tabs filter already;
+  // the full description lives in the detail modal). "Available
+  // now" stays dropped (the Sold Out pill carries the negative
+  // state); "Currently unavailable" (stock count) is kept.
   const rating = Number(group.rep && group.rep.rating) || 0;
-  const ratingHtml = rating > 0
-    ? '<div class="card-rating" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-stars" aria-hidden="true"><span class="card-stars-fill" style="width:' + Math.round((rating / 5) * 100) + '%">★★★★★</span>★★★★★</span><span class="card-rating-num">' + rating.toFixed(1) + '</span></div>'
+  const ratingBadge = rating > 0
+    ? '<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>'
     : '';
   const metaParts = [];
   if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
   if (multi) metaParts.push(group.variants.length + ' plans');
   if (!group.inStock) metaParts.push('Currently unavailable');
-  // Royal price cluster: the was-price + % pill of the very variant the
-  // FROM price belongs to (the cheapest variant, group.rep), so the
-  // three figures always describe the same plan.
+  const metaBits = ratingBadge ? [ratingBadge, ...metaParts] : metaParts;
+  // Price cluster: the group's minimum price on ONE line with the
+  // cheapest variant's was-price struck through beside it, so both
+  // figures describe the same plan. The −% lives in the corner
+  // badge stack now — the old inline pill duplicated it — and the
+  // FROM label is gone (round 3).
   const repSaving = savingsOf(group.rep);
   const priceExtra = repSaving
-    ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="price-off-pill">-' + repSaving.percent + '%</span></span>'
-    : '<span class="price-extra" aria-hidden="true"></span>';
+    ? '<span class="price-extra"><span class="was-price">' + formatMoney(group.rep.original_price) + '</span></span>'
+    : '';
 
   return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-glow" aria-hidden="true"></div>' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
-      '<div class="card-cat">' + escapeHtml(group.category_name || 'DIGITAL SERVICE') + '</div>' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      ratingHtml +
-      '<p class="card-meta-line">' + metaParts.join(' · ') + '</p>' +
-      '<div class="price-row">' +
-        '<div class="price-main">' + (multi ? '<small class="price-context">FROM</small>' : '<small class="price-context" aria-hidden="true">&nbsp;</small>') + '<span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
-        buyAction +
-      '</div>' +
-      '<div class="product-actions">' +
-        viewAction +
+      '<p class="card-meta-line">' + metaBits.join(' · ') + '</p>' +
+      '<div class="card-foot">' +
+        '<div class="price-main"><span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
+        '<div class="product-actions">' +
+          viewAction +
+        '</div>' +
       '</div>' +
     '</div>' +
   '</article>';
@@ -935,6 +933,10 @@ function renderFlashCards(deals) {
 
   carousel.innerHTML = deals.map(({ product, saving }) => {
     const inStock = product.stock === undefined || product.stock === null || Number(product.stock) > 0;
+    const rating = Number(product.rating) || 0;
+    // Round 7: the discount moves to a flat overlay badge on the media
+    // (the price row keeps price + rating only).
+    const offBadge = (saving && saving.percent) ? '<span class="fdc-off-badge">-' + saving.percent + '%</span>' : '';
     const theme = getBrandTheme(product.name, product.category_name, product.brand_color || product.brandColor);
     const tvars = themeVarsString(theme);
     const img = dealImageUrl(product);
@@ -952,14 +954,14 @@ function renderFlashCards(deals) {
     return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
       (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
-        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
+        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()">' + offBadge + '</div>'
+        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span>' + offBadge + '</div>') +
       '<div class="fdc-info">' +
         '<div class="fdc-info-text">' +
           '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
           '<div class="fdc-price-row">' +
             '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
-            (saving && saving.percent ? '<span class="fdc-save-pill">-' + saving.percent + '%</span>' : '') +
+            (rating > 0 ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">★ ' + rating.toFixed(1) + '</span>' : '') +
           '</div>' +
           (!inStock ? '<p class="fdc-out-stock">Currently unavailable</p>' : '') +
         '</div>' +
@@ -1000,7 +1002,9 @@ function setupFlashCarousel(deals) {
 
   const cardWidth = () => {
     const first = carousel.querySelector('.flash-deal-card');
-    return first ? first.offsetWidth + 16 : 280;
+    if (!first) return 280;
+    const gap = parseFloat(getComputedStyle(carousel).columnGap) || 16;
+    return first.offsetWidth + gap;
   };
 
   let currentIdx = 0;
@@ -1242,8 +1246,8 @@ function planOptionCard(variant, selected, dupes, extra) {
   const duplicateDuration = dupes ? dupes.get(durationOf(variant) || variant.name) > 1 : false;
   const variantTail = !duplicateDuration ? '' : ('<span class="plan-tail"> · ' + escapeHtml(planVariantTail(variant)) + '</span>');
   return '<button type="button" class="plan-option' + (selected ? ' selected' : '') + (flaggedOut ? ' is-out' : '') + '" data-plan="' + escapeHtml(variant.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
-    '<span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
-    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span>' +
+    '<span class="plan-top"><span class="plan-duration">' + escapeHtml(duration || variant.name) + variantTail + '</span>' +
+    '<span class="plan-selected-chip" aria-hidden="true">✓ Selected</span></span>' +
     (extra && extra.best ? '<span class="plan-best-tag">⭐ BEST VALUE</span>' : '') +
     '<span class="plan-price">' + formatMoney(variant.price) + '</span>' +
     (extra && extra.perMonth ? '<span class="plan-per-month">≈ ' + formatMoney(extra.perMonth) + '/month</span>' : '') +
@@ -1270,7 +1274,18 @@ function detailTrustChips() {
 /* Payment-method chips pinned inside the popup footer, so the options
    are visible without scrolling (both detail renders). */
 function detailPayChips() {
-  return '<div class="pd-pay-chips" aria-label="Payment methods"><span>eSewa</span><span>Khalti</span><span>IME Pay</span><span>Bank QR</span></div>';
+  /* Round 6: authentic brand logos beside clean labels. Khalti and the
+     bank logo are the owner's own uploaded official assets (admin
+     settings wallet_logo_url / bank_logo_url); the eSewa logo is
+     eSewa's official CDN asset (the og:image of esewa.com.np).
+     Round 7: the IME Pay chip is gone — the chips now show ONLY the
+     methods the store actually accepts per its settings
+     (payment_methods = eSewa, Khalti, Bank transfer / QR). */
+  return '<div class="pd-pay-chips" aria-label="Payment methods">' +
+    '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-esewa" src="https://cdn.esewa.com.np/ui/images/esewa_og.png" alt="" loading="lazy">eSewa</span>' +
+    '<span class="pay-chip"><img class="pay-chip-logo" src="/api/media/a853b88e-2545-490f-99ed-e3f89603f3a5" alt="" loading="lazy">Khalti</span>' +
+    '<span class="pay-chip"><img class="pay-chip-logo pay-chip-logo-wide" src="/api/media/fcb1e826-f23c-4eb2-bda1-138b791d1000" alt="" loading="lazy">Bank QR</span>' +
+  '</div>';
 }
 
 /* Description clamp for the detail popup (both renders): the full
@@ -1338,31 +1353,39 @@ function renderGroupDetail(group, preselectVariantId) {
   };
   // Badge lane for the group banner. The single-product popup has
   // always rendered one (openProduct: discount pill + saleBadge +
-  // duration pill inside .pd-badges), but the group render never did —
-  // so once Netflix became a multi-plan group, its 'dashain' promo
-  // emblem had nowhere to appear: not a CSS cascade issue (§3u's tag
-  // cap was already in place) and not a missing file
-  // (/dashain-sale-banner.png serves 200), the lane markup simply did
-  // not exist on this render path. Mirror the single-product lane for
-  // the selected plan — discount pill + the festive emblem as a tag
-  // (§3u caps it at tag size in this lane) — refreshed in applyPlan()
-  // alongside the price. Text badges (sale/hot/…) stay out of the
-  // group lane: the plan cards and footer already carry them.
+  // duration pill inside .pd-badges); the group render mirrors it
+  // for the selected plan — the discount pill only — refreshed in
+  // applyPlan() alongside the price. Text badges (sale/hot/…) stay
+  // out of the group lane: the plan cards and footer already carry
+  // them. Round 3 (owner spec 2026-12-03): the seasonal 'dashain'
+  // festive emblem no longer renders in this modal lane either —
+  // the badge is product DATA (badge field on the Netflix 4K
+  // 3/6/12-month records) and the data is untouched; the emblem
+  // still shows on the catalogue cards, only the modal hides the
+  // stale seasonal tag.
   const popupBadgesFor = (v) => {
     const badges = [];
     const s = savingsOf(v);
     if (s) badges.push('<span class="store-badge store-badge-save">-' + s.percent + '% off</span>');
-    const badgeText = v.offer_label || v.badge || group.offer_label || '';
-    if (String(badgeText).toLowerCase().includes('dashain')) badges.push(saleBadge(badgeText));
     return badges.join('');
   };
+  // Round 8 (owner: "details design simply minimalist"): the loud
+  // uppercase category eyebrow becomes ONE quiet meta line under the
+  // title — category · rating · duration — assembled only from data
+  // the group already carries (rep rating + the group's duration
+  // label); purely presentational, nothing else in the render moves.
+  const metaParts = [];
+  if (group.category_name) metaParts.push(escapeHtml(group.category_name));
+  const repRating = Number(group.rep && group.rep.rating) || 0;
+  if (repRating > 0) metaParts.push('★ ' + repRating.toFixed(1));
+  if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
   $('product-detail').innerHTML = '<div class="pd-shell">' +
     '<div class="pd-scroll">' +
       '<div class="pd-banner">' + detailVisual({ name: group.name, image_url: group.image_url || fallback.image_url }) + (group.stockOut ? '<span class="stock-out-banner">Out of Stock</span>' : '') + '<div class="pd-badges" id="pd-badges">' + popupBadgesFor(fallback) + '</div></div>' +
       '<div class="pd-layout">' +
         '<div class="pd-head">' +
-          '<p class="pd-category">' + escapeHtml((group.category_name || 'SUBSCRIPTION').toUpperCase()) + '</p>' +
           '<h1 id="product-title">' + escapeHtml(group.name) + '</h1>' +
+          (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
         '</div>' +
         '<section class="pd-block pd-plans" aria-label="Choose a plan"><h2>Choose plan: ' + variants.length + ' options</h2><div class="plan-grid" id="plan-grid">' +
           variants.map(v => planOptionCard(v, v.id === fallback.id, dupes, planExtra(v))).join('') +
@@ -1502,18 +1525,28 @@ async function openProduct(id) {
     const badge = product.offer_label || product.badge;
     const badges = [];
     if (saving) badges.push('<span class="store-badge store-badge-save">-' + saving.percent + '% off</span>');
-    if (badge) badges.push(saleBadge(badge));
+    // Round 3: seasonal 'dashain' tags are hidden in the modal
+    // (presentation only — the badge data is untouched, and cards
+    // still show the emblem). Other badges render as before.
+    if (badge && !String(badge).toLowerCase().includes('dashain')) badges.push(saleBadge(badge));
     if (duration) badges.push('<span class="store-badge store-badge-plain">' + escapeHtml(duration) + '</span>');
     const catalogEntry = state.catalog.find(item => item.id === product.id);
     const featureSource = (product.features && product.features.length) ? product.features : ((catalogEntry && catalogEntry.features && catalogEntry.features.length) ? catalogEntry.features : featuresOf(product));
     const features = featureSource.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
+    // Round 8: same quiet meta line as the group render (category ·
+    // rating · duration), from data already in scope — see openGroup.
+    const metaParts = [];
+    if (product.category_name) metaParts.push(escapeHtml(product.category_name));
+    const productRating = Number(product.rating) || 0;
+    if (productRating > 0) metaParts.push('★ ' + productRating.toFixed(1));
+    if (duration) metaParts.push(escapeHtml(duration));
     $('product-detail').innerHTML = '<div class="pd-shell">' +
       '<div class="pd-scroll">' +
         '<div class="pd-banner">' + detailVisual(product) + (Number(product.stock_out) === 1 ? '<span class="stock-out-banner">Out of Stock</span>' : '') + (badges.length ? '<div class="pd-badges">' + badges.join('') + '</div>' : '') + '</div>' +
         '<div class="pd-layout">' +
           '<div class="pd-head">' +
-            '<p class="pd-category">' + escapeHtml((product.category_name || 'SUBSCRIPTION').toUpperCase()) + '</p>' +
             '<h1 id="product-title">' + escapeHtml(product.name) + '</h1>' +
+            (metaParts.length ? '<p class="pd-meta">' + metaParts.join(' · ') + '</p>' : '') +
             '<p class="pd-summary is-clamped" id="pd-summary">' + escapeHtml(product.description || 'Review this subscription and start your order when ready.') + '</p>' +
           '</div>' +
           '<button type="button" class="pd-readmore" id="pd-readmore" hidden>Read more</button>' +
@@ -1733,6 +1766,35 @@ function renderAccount() {
     signupButton.textContent = 'Sign up';
     signupButton.onclick = () => openAuth('signup');
     holder.append(loginButton, signupButton);
+  }
+  /* Round 7 (owner spec §II): on small phones the header row keeps only
+     Login / My account — Sign up (and Sign out, the logged-in row's wide
+     second button) live inside the mobile menu instead. Mirror the same
+     actions into #nav-menu-account (inside #site-nav); theme.css §12
+     hides the row's .nav-signup/.nav-logout at <=560px and shows this
+     holder only when the menu is open. Desktop is untouched. */
+  const menuHolder = $('nav-menu-account');
+  if (menuHolder) {
+    menuHolder.replaceChildren();
+    const closeMenu = () => {
+      document.querySelector('.nav-shell')?.classList.remove('menu-open');
+      $('menu-button')?.setAttribute('aria-expanded', 'false');
+    };
+    const addMenuButton = (label, cls, action) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls + ' nav-menu-auth-btn';
+      b.textContent = label;
+      b.onclick = () => { closeMenu(); action(); };
+      menuHolder.append(b);
+    };
+    if (state.user) {
+      addMenuButton('My account', 'nav-login', () => openOrders());
+      addMenuButton('Sign out', 'nav-logout', () => logoutUser());
+    } else {
+      addMenuButton('Login', 'nav-login', () => openAuth('login'));
+      addMenuButton('Sign up', 'nav-signup', () => openAuth('signup'));
+    }
   }
 }
 
@@ -2089,6 +2151,14 @@ async function openOrders() {
     const result = await api('/orders/my?limit=50');
     const orders = result.items || result;
     const initial = (state.user.name || '?').charAt(0).toUpperCase();
+    // Round 7 (owner spec §VI): compact metric chips computed ONLY from
+    // the orders this view already loads — no new endpoints or data.
+    const countByStatus = s => orders.filter(o => o.status === s).length;
+    const metricsHtml = '<div class="acct-metrics" aria-label="Account summary">' +
+      '<span class="acct-metric">Total orders <b>' + orders.length + '</b></span>' +
+      '<span class="acct-metric">Pending <b>' + countByStatus('pending') + '</b></span>' +
+      '<span class="acct-metric">Delivered <b>' + countByStatus('delivered') + '</b></span>' +
+    '</div>';
     
     const ordersListHtml = orders.length ? orders.map(order => {
       const statusClass = 'status-' + escapeHtml(order.status);
@@ -2096,7 +2166,7 @@ async function openOrders() {
         '<div class="order-item-header">' +
           '<div>' +
             '<h4>' + escapeHtml(order.product_name) + '</h4>' +
-            '<p class="order-meta">' + formatMoney(order.price) + ' · Reference <b>' + escapeHtml(String(order.id).slice(0, 8).toUpperCase()) + '</b></p>' +
+            '<p class="order-meta">' + formatMoney(order.price) + ' · Reference <b>' + escapeHtml(String(order.id).slice(0, 8).toUpperCase()) + '</b>' + (order.created_at ? ' · ' + escapeHtml(new Date(order.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : '') + '</p>' +
           '</div>' +
           '<span class="status-pill ' + statusClass + '">' + escapeHtml(order.status) + '</span>' +
         '</div>' +
@@ -2115,7 +2185,8 @@ async function openOrders() {
             '<span class="profile-badge">Active Customer</span>' +
           '</div>' +
         '</div>' +
-        
+        metricsHtml +
+
         '<h3 class="orders-section-title">Customer Details</h3>' +
         '<div class="profile-details-grid">' +
           '<div class="profile-field"><small>Full Name</small><span>' + escapeHtml(state.user.name) + '</span></div>' +
@@ -2315,10 +2386,9 @@ function bindFreeFireOrder(waNumber) {
   if (crumbGaming) {
     crumbGaming.onclick = () => closeFreeFireProduct(true);
   }
-  const heroLink = $('hero-ff-link');
-  if (heroLink) {
-    heroLink.onclick = (e) => {
-      e.preventDefault();
+  const heroGamingTopup = $('hero-gaming-topup');
+  if (heroGamingTopup) {
+    heroGamingTopup.onclick = () => {
       openFreeFireProduct();
     };
   }

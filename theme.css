@@ -3941,3 +3941,1857 @@ body:has(dialog[open]) .proof-bubble {
     max-width: 150px !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   §5. UI REFACTOR — PHASE 1 PREVIEW (branch ui-refactor-preview; owner
+   Master Prompt 2026-12-03, cards first): premium minimal product
+   cards in black / white / red. PRESENTATION ONLY — app.js
+   productCard keeps every data binding, data attribute, aria label
+   and click target; this block restyles that one component and
+   supersedes the §3j–§3w catalogue-card paint. Flash-deal and
+   discovery cards are untouched in this phase. All colours are theme
+   tokens, so light and dark share one geometry and one spacing.
+   -------------------------------------------------------------------------- */
+
+/* Grid: rows stretch so every card in a row shares one height;
+   phones get the two-column layout the brief requires. */
+.product-grid {
+  align-items: stretch;
+}
+@media (max-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: .65rem;
+  }
+}
+
+/* Card shell: one flat surface, hairline border, one soft shadow,
+   no gradients. */
+.product-grid .product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: var(--elevation-1);
+  overflow: hidden;
+}
+.product-grid .product-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--elevation-2);
+}
+.product-grid .product-card:focus-visible {
+  outline: 2px solid var(--red-bright);
+  outline-offset: 2px;
+}
+/* The decorative glow layer retires in the minimal system. */
+.product-grid .product-card .card-glow {
+  display: none;
+}
+
+/* Image stage: §3w's square contained stage stands (wide wordmarks
+   are never cropped); only the frame paint is flattened. */
+.product-grid .product-card .card-visual {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Badges: the same stack, flattened — solid red discount pill, solid
+   grey Sold Out pill, no gradients, no shadows. */
+.product-grid .product-card .card-badges .store-badge-save {
+  background: var(--red);
+  box-shadow: none;
+}
+.product-grid .product-card .card-badges .store-badge-soldout {
+  box-shadow: none;
+}
+
+/* Body: one padding and one rhythm for every card. */
+.product-grid .product-card .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: .95rem 1rem 1rem;
+}
+.product-grid .product-card h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+  min-height: 2.6em;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Short description: a fixed two-line slot, rendered or empty, so a
+   long or missing description never moves the price baseline. */
+.product-grid .product-card .card-desc {
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  height: 2.32rem;
+  margin: .45rem 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* The meta line may wrap; the footer below absorbs the difference,
+   so §3w's per-breakpoint height reservations retire. */
+.product-grid .product-card .card-meta-line {
+  min-height: 1.15em;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-meta-line {
+    min-height: 1.15em;
+  }
+}
+
+/* Footer: pinned to the card bottom by the auto margin — the price
+   baseline and the buttons align across every row no matter how the
+   text above wraps. The price cluster keeps §3w's three reserved
+   slots (label / price / was + pill) under the new wrapper. */
+.product-grid .product-card .card-foot {
+  margin-top: auto;
+  padding-top: .85rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 4.05rem;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 3.55rem;
+  }
+}
+.product-grid .product-card .price-context {
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--text-faint);
+  line-height: 1.2;
+  min-height: 1.2em;
+}
+.product-grid .product-card .price-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 1.25rem;
+  margin-top: .28rem;
+}
+
+/* Actions: one primary + one secondary button, one height, always
+   at the bottom. Order Now is the existing Buy binding; View Details
+   is the existing plan-picker binding. */
+.product-grid .product-card .product-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+.product-grid .product-card .product-actions .card-buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .6rem 1rem;
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: .75rem;
+  color: #ffffff;
+  font-size: .92rem;
+  font-weight: 800;
+  box-shadow: none;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-buy:hover {
+  background: var(--red-bright);
+  border-color: var(--red-bright);
+}
+.product-grid .product-card .product-actions .card-buy:disabled {
+  background: var(--surface-raised);
+  border-color: var(--line);
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+.product-grid .product-card .product-actions .card-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: .6rem 1rem;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: .75rem;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--surface-raised);
+}
+
+/* --------------------------------------------------------------------------
+   §6. UI REFACTOR — PHASE 1 FIX ROUND (branch ui-refactor-preview;
+   owner phone review 2026-12-03 23:35: "buy now dekhko xain", logo
+   size off, cards too big). Three fixes, catalogue cards first:
+
+   1) BUTTON CLIPPING — ROOT CAUSE: card-premium.css §8 sets
+      .product-card .product-actions { display:grid !important;
+      grid-template-columns:1fr auto !important } (0,2,0)+!important.
+      §5's display:flex / flex-direction:column carried NO !important,
+      so the actions stayed a 2-column grid: the View Details pill
+      took its nowrap auto width (~118px) and Order Now was squeezed
+      into the ~27px 1fr column, its centred nowrap label clipped by
+      the card's overflow:hidden — only the tail "er N" showed.
+      card-premium §15 / theme §3m-add M6 also paint both buttons
+      with !important (wide side paddings, 999px pill, red gradient
+      on View Details). Every rule below therefore uses the (0,4,0)+
+      .product-grid .product-card .product-actions .card-* selectors
+      WITH !important on the contested properties, so the stacked
+      full-width layout actually wins.
+   2) LOGO OVERFLOW: the product tiles are square brand artwork with
+      the logo baked edge-to-edge; §3w's img{width:100%;height:100%}
+      painted the tile across the whole stage, so wordmarks touched
+      the stage sides. The img box is now 80% x 80% of the stage,
+      centred by the stage's flex layout — no logo can touch an edge.
+   3) COMPACT CARD: stage 1/1 -> 8/5, tighter body padding/gaps,
+      smaller title/price, 40px buttons, no reserved slack in the
+      price cluster. Same geometry in both themes (token colours
+      only); equal heights per row kept via the grid stretch + the
+      fixed title/description slots.
+   -------------------------------------------------------------------------- */
+
+/* --- 1+3. Stage: shorter (8/5 = 62.5% height) and contained --- */
+.product-grid .product-card .card-visual .product-image {
+  aspect-ratio: 8 / 5;
+  height: auto;
+}
+.product-grid .product-card .card-visual .product-image img {
+  width: 80% !important;
+  height: 80% !important;
+  max-width: 80%;
+  max-height: 80%;
+  object-fit: contain !important;
+  object-position: center;
+  padding: 0 !important;
+  margin: auto;
+  transform: none !important;
+}
+/* Emblem fallback (no image): same containment, never edge-to-edge. */
+.product-grid .product-card .product-image .banner-logo-wrap,
+.product-grid .product-card .product-image .brand-fallback-wrap {
+  max-width: 80%;
+  max-height: 80%;
+  margin: auto;
+}
+/* Flash-deal tops: extra inset so deal artwork also clears its edges. */
+.flash-deal-card.fdc-rich .fdc-top .deal-thumb {
+  padding: .85rem 1.5rem;
+}
+/* Discovery rail thumbs: a touch more inset, same idea. */
+.discovery-card .compact-product-image img {
+  padding: .6rem;
+}
+
+/* --- 3. Badges: smaller stack in the corner, clear of the centred
+   logo (the logo box now starts 10% in from every stage edge). --- */
+.product-grid .product-card .card-badges {
+  top: .5rem;
+  left: .5rem;
+  right: .5rem;
+}
+.product-grid .product-card .badge-slot-left {
+  gap: .25rem;
+}
+.product-grid .product-card .card-badges .store-badge {
+  font-size: .6rem;
+  padding: .16rem .42rem;
+  line-height: 1.25;
+}
+
+/* --- 3. Body: tighter padding and rhythm --- */
+.product-grid .product-card .card-body {
+  padding: .6rem .75rem .7rem;
+}
+.product-grid .product-card h3 {
+  font-size: .92rem;
+  line-height: 1.3;
+  min-height: 2.4em;
+}
+.product-grid .product-card .card-cat {
+  margin-bottom: .2rem;
+}
+.product-grid .product-card .card-rating {
+  margin-top: .25rem;
+}
+.product-grid .product-card .card-desc {
+  font-size: .76rem;
+  line-height: 1.42;
+  height: 2.16rem;
+  margin-top: .3rem;
+}
+.product-grid .product-card .card-meta-line {
+  font-size: .72rem;
+  margin-top: .3rem;
+  min-height: 1.15em;
+}
+
+/* --- 3. Price cluster: same three slots, no slack --- */
+.product-grid .product-card .card-foot {
+  padding-top: .4rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  min-height: 3.3rem;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 3.3rem;
+  }
+}
+.product-grid .product-card .price {
+  font-size: 1.12rem;
+}
+.product-grid .product-card .price-extra {
+  min-height: 1.1rem;
+  margin-top: .18rem;
+}
+
+@media (max-width: 640px) {
+  .product-grid .product-card .card-desc {
+    height: 1.08rem;
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* --- 1. Actions: stacked vertically, full width, inside the card.
+   !important is required here (see the root-cause note above):
+   card-premium §8's grid and §15's button paint are !important. --- */
+.product-grid .product-card .product-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  gap: .4rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: .55rem;
+}
+.product-grid .product-card .product-actions .card-buy,
+.product-grid .product-card .product-actions .card-view {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px !important;
+  padding: .5rem .6rem !important;
+  border-radius: .65rem !important;
+  font-size: .84rem !important;
+  line-height: 1.25;
+  white-space: normal;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+.product-grid .product-card .product-actions .card-buy {
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  color: #ffffff !important;
+}
+.product-grid .product-card .product-actions .card-buy:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+}
+.product-grid .product-card .product-actions .card-buy:disabled {
+  background: var(--surface-raised) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  color: var(--text-faint) !important;
+  cursor: not-allowed;
+}
+.product-grid .product-card .product-actions .card-buy .card-buy-text {
+  font-size: .84rem !important;
+  white-space: normal !important;
+  text-shadow: none !important;
+}
+.product-grid .product-card .product-actions .card-view {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--text) !important;
+  font-weight: 700;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--surface-raised) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+}
+
+/* --------------------------------------------------------------------------
+   §7. UI REFACTOR — ROUND 3 (branch ui-refactor-preview; owner EXACT
+   spec 2026-12-03 23:41, superseding round 1/2 card choices where
+   they conflict). Presentation only — prices, discount maths,
+   content, SEO and every data binding are untouched; app.js changes
+   in this round only remove card furniture (category line,
+   description slot, five-star row, FROM label, the direct-buy
+   button) and hide the seasonal dashain tag inside the modal.
+
+   1) COMPACT CARDS: the stage goes widescreen 16:9 (was 8:5 in §6);
+      the meta row is one non-wrapping line carrying the condensed
+      ★ rating badge; the price is one baseline row (no FROM, no
+      reserved slots); ONE full-width primary button (View Details,
+      36px, solid red — the colour this button carried before the
+      refactor) replaces the stacked pair. Free Fire's remaining
+      Top Up button gets the same 36px height.
+   2) SOCIAL-PROOF BUBBLE moves from the bottom edge (where it sat
+      against the sticky bottom nav and the WhatsApp float) to
+      top-center, just under the sticky header. Its show/hide
+      classes and timers are unchanged — only the anchor and the
+      translate axis move.
+   3) SUPER SALE CAROUSEL: mandatory snap re-asserted with one
+      gutter (1rem) for padding AND scroll-padding, and every deal
+      card snap-aligns to start, so the resting peek is a clean,
+      consistent sliver at every width (store-ui/mobile-ux set
+      three different paddings and a center snap on mobile).
+   4) HERO TRUST: the two stacked pill groups are consolidated in
+      index.html into the one .hero-trust-strip (same texts, same
+      order); here it becomes a single non-wrapping, horizontally
+      scrollable pill row in both themes.
+   5) PRODUCT MODAL: the banner's stark white box (#ffffff base)
+      becomes a dark gradient that sits inside the #0A0A0A theme
+      (light theme gets the matching pale gradient — same geometry);
+      the close button becomes a true 44×44 high-contrast target.
+   6) MODAL CHECKOUT HIERARCHY: Buy now stays the solid primary
+      red (flattened from card-premium's !important gradient);
+      Order via WhatsApp becomes a secondary dark outline with a
+      green border (storefront-polish paints it a filled green
+      gradient at (0,1,0) — the (0,2,0) rules below win).
+   -------------------------------------------------------------------------- */
+
+/* --- 1a. Stage: widescreen banner --- */
+.product-grid .product-card .card-visual .product-image {
+  aspect-ratio: 16 / 9;
+}
+
+/* --- 1b. Meta: one row, condensed rating badge --- */
+.product-grid .product-card .card-meta-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-grid .product-card .card-rating-badge {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.product-grid .product-card .card-rating-star {
+  color: #f5b301;
+}
+
+/* --- 1c. Price: one baseline row, no reserved slots --- */
+.product-grid .product-card .card-foot {
+  padding-top: .5rem;
+}
+.product-grid .product-card .card-foot .price-main {
+  flex-direction: row;
+  align-items: baseline;
+  gap: .45rem;
+  min-height: 0;
+}
+@media (max-width: 640px) {
+  .product-grid .product-card .card-foot .price-main {
+    min-height: 0;
+  }
+}
+.product-grid .product-card .price-extra {
+  min-height: 0;
+  margin-top: 0;
+}
+
+/* --- 1d. One primary button, 36px --- */
+.product-grid .product-card .product-actions {
+  margin-top: .55rem;
+}
+.product-grid .product-card .product-actions .card-view {
+  min-height: 36px !important;
+  height: 36px;
+  padding: .35rem .6rem !important;
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  color: #ffffff !important;
+}
+.product-grid .product-card .product-actions .card-view:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+  color: #ffffff !important;
+}
+/* Free Fire's single Top Up button matches the 36px primary height. */
+.product-grid .product-card .product-actions .card-buy {
+  min-height: 36px !important;
+  height: 36px;
+  padding: .35rem .6rem !important;
+}
+
+/* --- 2. Social-proof bubble: top-center under the header --- */
+.proof-bubble {
+  top: 5.9rem;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  transform: translateX(-50%) translateY(-8px);
+}
+.proof-bubble:not([hidden]) {
+  transform: translateX(-50%) translateY(0);
+}
+.proof-bubble.is-out {
+  transform: translateX(-50%) translateY(-8px);
+}
+@media (max-width: 640px) {
+  .proof-bubble {
+    top: 5.4rem;
+  }
+}
+
+/* --- 3. Super Sale carousel: snap + one gutter --- */
+.flash-carousel {
+  scroll-snap-type: x mandatory;
+  padding: .5rem 1rem 1rem;
+  scroll-padding-left: 1rem;
+  scroll-padding-right: 1rem;
+}
+.flash-deal-card {
+  scroll-snap-align: start;
+}
+
+/* --- 4. Hero trust strip: one scrollable pill row --- */
+.hero-trust-strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: var(--space-4);
+}
+.hero-trust-strip::-webkit-scrollbar {
+  display: none;
+}
+.hero-trust-strip li {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .38rem .7rem;
+  background: rgba(255, 255, 255, .035);
+  font-size: .8rem;
+  font-weight: 650;
+}
+@media (max-width: 640px) {
+  .hero-trust-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-template-columns: none;
+    font-size: .8rem;
+  }
+  .hero-trust-strip li {
+    white-space: nowrap;
+  }
+}
+
+/* --- 5. Product modal: dark banner + 44px close --- */
+.pd-banner {
+  background: linear-gradient(160deg, #1d1d22 0%, #101013 78%);
+}
+[data-theme="light"] .pd-banner {
+  background: linear-gradient(160deg, #f4f4f7 0%, #e9e9ee 78%);
+}
+.product-dialog .dialog-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  background: rgba(0, 0, 0, .72);
+  border: 1px solid rgba(255, 255, 255, .38);
+  color: #ffffff;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+
+/* --- 6. Modal checkout hierarchy --- */
+.pd-actions #start-order {
+  background: var(--red) !important;
+  background-image: none !important;
+  border: 1px solid var(--red) !important;
+  box-shadow: 0 6px 18px rgba(229, 9, 20, .28) !important;
+}
+.pd-actions #start-order:hover {
+  background: var(--red-bright) !important;
+  background-image: none !important;
+  border-color: var(--red-bright) !important;
+}
+.pd-actions .button-whatsapp {
+  background: rgba(37, 211, 102, .07);
+  background-image: none;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: #25d366 !important;
+  color: #eafff3;
+  box-shadow: none;
+}
+.pd-actions .button-whatsapp:hover {
+  background: rgba(37, 211, 102, .16);
+  background-image: none;
+  transform: none;
+  box-shadow: none;
+}
+.pd-actions .button-whatsapp .whatsapp-icon {
+  fill: #25d366;
+}
+[data-theme="light"] .pd-actions .button-whatsapp {
+  background: rgba(37, 211, 102, .08);
+  /* storefront-polish forces color:#fff !important on this button —
+     on the light theme's pale fill that is unreadable, so the dark
+     green text needs !important too. */
+  color: #0e3d21 !important;
+}
+
+/* ==========================================================================
+   UI REFACTOR ROUND 3 — ADDENDUM (branch ui-refactor-preview ONLY)
+   §8. HEADER SPACING + COPY-REVIEW-LINK (owner v3 spec addendum,
+   2026-12-03 23:53)
+   --------------------------------------------------------------------------
+   1) HEADER SPACING: the header control cluster (search icon, theme
+      toggle, account/Login group, menu) gets a uniform ~12px gap and
+      one centred row; every control is a >=44px tap target. PR #95's
+      block above set gap .5rem and the 44px boxes for icon/toggle/
+      menu — these rules widen the gap to .75rem and lift the Login /
+      Sign up buttons (38px tall today) to the same 44px row.
+      NOTE for merge time: this branch predates PR #97 (logo sizing,
+      main theme.css ?v=144) — the rebase brings that block in; these
+      spacing rules are additive and do not touch the logo.
+   2) COPY REVIEW LINK: #review-copy-btn in the public reviews section
+      is hidden from the customer view (presentation only — the button,
+      its click handler and the whole review flow stay in place).
+   ========================================================================== */
+
+/* --- 1. Header spacing --- */
+.header .nav-actions {
+  gap: .75rem;
+  align-items: center;
+}
+.header .account-menu {
+  gap: .75rem;
+  align-items: center;
+}
+.header .account-menu .nav-login,
+.header .account-menu .nav-signup,
+.header .account-menu .nav-user,
+.header .account-menu .nav-signout {
+  min-height: 44px;
+}
+
+/* --- 2. Copy review link: hidden from the public view --- */
+#review-copy-btn {
+  display: none;
+}
+
+/* ==========================================================================
+   UI REFACTOR — ROUND 4 (branch ui-refactor-preview ONLY)
+   §9. STRUCTURAL — GAMING TOP-UP SECTION + STATIC CORE-PRODUCTS BLOCK
+   (owner v3 spec §1/§5 + owner's reviews decision 2026-12-03 23:55)
+   --------------------------------------------------------------------------
+   1) GAMING TOP-UP: the standalone "Free Fire top up" hero link is gone;
+      gaming now lives in a dedicated #gaming-topup section (Free Fire
+      card opens the existing top-up flow; the browse card selects the
+      existing Gaming catalog category). Two cards, one grid, token
+      colours only — identical geometry in both themes.
+   2) CORE PRODUCTS: the static "WHAT GAMERS SAY" testimonial cards are
+      replaced by factual product cards (name, one factual line, live
+      starting price, link to the product page). No quotes, no avatars,
+      no star ratings. The real #reviews system is untouched.
+   ========================================================================== */
+
+/* --- 1. Gaming Top-Up section --- */
+.gaming-topup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.gt-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+.gt-card h3 { margin: 0; }
+.gt-card p { margin: 0; color: var(--muted); }
+.gt-card .button { margin-top: auto; align-self: flex-start; }
+@media (max-width: 640px) {
+  .gaming-topup-grid { grid-template-columns: 1fr; }
+  .gt-card .button { align-self: stretch; }
+}
+
+/* --- 2. Static core-products block (replaces the gamer testimonials) --- */
+.core-products { margin-top: 2.5rem; }
+.core-products .eyebrow { text-align: center; }
+.core-product-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.cp-card {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.1rem 1.15rem;
+  text-align: left;
+}
+.cp-card h3 { margin: 0; }
+.cp-card p { margin: 0; color: var(--muted); }
+.cp-card .cp-price {
+  color: var(--text);
+  font-weight: 700;
+  margin-top: auto;
+}
+.cp-card .text-link { margin-top: .15rem; }
+@media (max-width: 900px) {
+  .core-product-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .core-product-row { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   §10. HEADER FIT — SMALL PHONES (branch ui-refactor-preview ONLY;
+   owner decision 2026-12-04 00:21: "Logo ajhai sano gara, sabai rakha"
+   — logo smaller, EVERY header control stays: search, theme toggle,
+   Login, Sign up, hamburger).
+   --------------------------------------------------------------------------
+   PROBLEM (Round 4/5 measured): the header row needs ~528px. The wide
+   brand artwork (dark logo 1024x136 ~ 7.5:1, light 1024x180 ~ 5.7:1)
+   was forced to a 220px-wide box by responsive-fix.css
+   (.brand img { height:38px !important; max-width:220px !important }),
+   so at 360px the hamburger sat +180px off-screen, Sign up +127px,
+   Login effectively invisible — unreachable controls inside a
+   335px pill.
+   FIX (<=560px only; desktop untouched): shrink the logo box, give
+   the shell its full width back (responsive-fix.css caps it at
+   calc(100% - .75rem) !important — beaten here by source order at
+   equal specificity, theme.css loading last), tighten the
+   shell/header padding and the control gaps, drop the menu button's
+   stray margin-left (store-ui.css .25rem), narrow the account
+   buttons — every control stays in the row, in both themes, with
+   one geometry. The logo steps down 18px -> 17px (<=400px) -> 16px
+   (<=365px): 360px is the binding constraint, and 16px is as small
+   as the wordmark can go while staying legible (bold white/red
+   lettering, ~11px cap height) — that is the honest price of
+   keeping every control in one row at 360px, per the owner's
+   "sabai rakha". The logo rules carry !important + higher
+   specificity than responsive-fix.css / store-ui.css, the same
+   pattern PR #97 used on main; at merge time THIS block is the
+   final word and supersedes PR #97's <=560px logo sizing
+   (26px/168px), which measurement showed still left the hamburger
+   ~+128px over at 360px.
+   Tap targets: icon buttons 40px (36px at <=400px), Login / Sign up
+   keep their 44px height from §8 — only their width is trimmed.
+   ========================================================================== */
+@media (max-width: 560px) {
+  .header {
+    padding: 0 .4rem;
+  }
+  .nav-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 8px 0 10px;
+    gap: .3rem;
+  }
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 18px !important;
+    max-height: 18px !important;
+    max-width: 138px !important;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+  .header .menu-button {
+    margin-left: 0;
+  }
+  .header .nav-actions {
+    gap: .5rem;
+  }
+  .header .account-menu {
+    gap: .375rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    padding: .45rem .45rem;
+    font-size: .74rem;
+  }
+}
+@media (max-width: 400px) {
+  .header {
+    padding: 0 .25rem;
+  }
+  .nav-shell {
+    padding: 0 5px 0 8px;
+  }
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 17px !important;
+    max-height: 17px !important;
+    max-width: 130px !important;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+  }
+  .header .nav-actions {
+    gap: .375rem;
+  }
+  .header #account-actions.account-menu {
+    gap: .25rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    padding: .45rem .3rem;
+    font-size: .7rem;
+  }
+}
+@media (max-width: 365px) {
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark {
+    height: 16px !important;
+    max-height: 16px !important;
+    max-width: 122px !important;
+  }
+  .header .nav-actions {
+    gap: .3125rem;
+  }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-signup,
+  .header .account-menu .nav-logout {
+    font-size: .66rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   §11. UI REFACTOR — ROUND 6, MINIMALIST PASS (branch ui-refactor-preview;
+   owner spec 2026-12-04 00:52 — his LATEST word; where it conflicts with
+   earlier rounds, this block wins). Presentation only: no prices, data,
+   badge conditions, SEO, auth or checkout mechanics change.
+
+   1) HERO + GAMING — Round 4's mid-page #gaming-topup section is DELETED
+      from index.html (its app.js bindings removed with it) and the hero
+      trust strip gains a "Gaming Top-Up" pill that calls the same
+      openFreeFireProduct() the old hero link used. The pill is a real
+      <button> inside its <li>; the li gives up its own padding so the
+      button IS the pill (full-area tap target).
+   2) SUPER SALE — flash cards smaller (248px / 70vw), the near-black
+      .fdc-media frame goes transparent, and the blurred copy behind the
+      photo softens (22px/.55 → 10px/.85) so the heavy side-blur bands
+      read as a faint ambient tint; the photo itself stays contained
+      and uncropped, with a touch more inset.
+   3) GRID ARTWORK — the stage already fills the card top edge-to-edge
+      with the product's ambient backdrop (§3w); §11 reserves a badge
+      lane at the top of the stage (padding-top on .product-image, the
+      ambient is a sibling and still bleeds edge-to-edge) so the
+      contained, centred logo can never run under the badge stack, and
+      the badges shrink to minimal tags — FEATURED smallest. Badge
+      meanings/conditions are app.js data rules, untouched.
+   4) PLAN CARDS — app.js now wraps duration + the "✓ Selected" chip in
+      a .plan-top flex row (justify-between); the chip leaves absolute
+      positioning for good, so spec text ("1M TOKENS, NO WARRANTY",
+      "30B TOKENS") is never covered on any plan card.
+   5) MODAL — banner artwork cap rises slightly (118px / 88%) so it
+      reads as a header card, not a floating box (the §3s aspect-true
+      caps stay — no height:100%, no cover); the sticky footer slims
+      down; the text payment pills become logo chips (owner's uploaded
+      Khalti + Global IME assets from admin settings, eSewa's official
+      CDN logo; IME Pay keeps its text pill — imepay.com.np was
+      unreachable, HTTP 522, and IME Pay now runs merged as
+      "Khalti by IME", whose logo the Khalti chip already carries).
+   6) LOWER SECTIONS — How It Works, reasons, reviews, gaming-trust
+      and Popular Subscriptions get tighter section padding, smaller
+      icon boxes and less card padding. Content and text unchanged.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Hero Gaming Top-Up pill --- */
+.hero-trust-strip li.hero-gaming-pill {
+  padding: 0;
+}
+.hero-gaming-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 38px;
+  padding: .45rem .75rem;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hero-gaming-btn:hover {
+  color: var(--red-bright);
+}
+.hero-gaming-btn:focus-visible {
+  outline: 2px solid var(--red-bright);
+  outline-offset: 2px;
+}
+
+/* --- 2. Super Sale carousel: smaller, cleaner, no dark frame --- */
+.flash-deal-card.fdc-rich.fdc-v3 {
+  width: min(248px, 70vw);
+  max-width: 248px;
+  border-radius: .9rem;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: transparent;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-bg {
+  filter: blur(10px) brightness(.85) saturate(1.1);
+  transform: scale(1.12);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-photo {
+  padding: 4%;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-info {
+  padding: .5rem .7rem .55rem;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-name {
+  font-size: .9rem;
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-price {
+  font-size: .98rem;
+}
+
+/* --- 3. Grid stage: badge lane reserved; minimal badge tags --- */
+.product-grid .product-card .card-visual .product-image {
+  padding-top: 1.7rem;
+}
+.product-grid .product-card .badge-slot-left {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+.product-card .card-ambient {
+  filter: blur(22px) saturate(1.3) brightness(.85);
+}
+.product-card.is-out .card-ambient {
+  filter: blur(22px) saturate(.25) brightness(.68) grayscale(.5);
+}
+.product-grid .product-card .card-badges {
+  top: .45rem;
+  left: .45rem;
+  right: .45rem;
+}
+.product-grid .product-card .badge-slot-left {
+  gap: .2rem;
+}
+.product-grid .product-card .card-badges .store-badge {
+  font-size: .56rem;
+  padding: .13rem .38rem;
+  line-height: 1.2;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .28);
+}
+.product-grid .product-card .card-badges .store-badge-featured {
+  font-size: .52rem;
+  padding: .11rem .34rem;
+  letter-spacing: .05em;
+  opacity: .95;
+}
+
+/* --- 4. Plan cards: "✓ Selected" lives in the .plan-top flex row --- */
+.product-dialog .plan-option .plan-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  order: 1;
+}
+.product-dialog .plan-option .plan-top .plan-duration {
+  order: 1;
+  min-width: 0;
+}
+.product-dialog .plan-option .plan-top .plan-selected-chip {
+  position: static;
+  order: 2;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* --- 5. Modal: banner presence, compact footer, logo pay chips --- */
+.pd-banner img {
+  max-width: min(460px, 88%);
+  max-height: 118px;
+}
+@media (max-height: 720px) and (min-width: 640px) {
+  .pd-banner img {
+    max-height: 52px;
+  }
+}
+.pd-footer {
+  margin-top: .5rem;
+}
+.product-dialog .pd-footer {
+  padding: .6rem .85rem;
+  gap: .4rem;
+}
+.pd-pay-chips {
+  gap: .35rem;
+}
+.pd-pay-chips .pay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .2rem .5rem .2rem .28rem;
+}
+.pd-pay-chips .pay-chip-logo {
+  height: 18px;
+  width: auto;
+  max-width: 56px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: .3rem;
+  padding: 2px 4px;
+}
+.pd-pay-chips .pay-chip-logo-esewa {
+  height: 22px;
+}
+.pd-pay-chips .pay-chip-logo-wide {
+  height: 14px;
+  max-width: 64px;
+}
+
+/* --- 6. Lower sections: compact pass (content unchanged) --- */
+#how-it-works.section,
+.section.reasons,
+.section.reviews-section {
+  padding-top: 2.6rem;
+  padding-bottom: 2.6rem;
+}
+.gaming-trust-section {
+  padding: 2.4rem 0 2.2rem;
+}
+#how-it-works .section-heading,
+.reasons .section-heading,
+#reviews .section-heading,
+.gaming-trust-section .section-heading {
+  margin-bottom: 1.3rem;
+}
+.steps {
+  gap: .7rem;
+}
+.steps li {
+  padding: .85rem .8rem 0;
+}
+.reason-list article {
+  grid-template-columns: 38px 1fr;
+  padding: .8rem 0;
+}
+.reviews-section .review-card {
+  padding: 1.05rem;
+}
+.gt-item {
+  padding: 1rem 1.05rem .95rem;
+}
+.gt-icon {
+  width: 40px;
+  height: 40px;
+  font-size: 1.15rem;
+  border-radius: 11px;
+  margin-bottom: .7rem;
+}
+.core-products {
+  margin-top: 1.4rem;
+  padding: .9rem;
+}
+.cp-grid {
+  gap: .5rem;
+}
+.cp-card {
+  padding: .75rem .85rem;
+}
+.cp-ico {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
+
+/* ==========================================================================
+   §12. UI REFACTOR — ROUND 7, MULTI-PAGE DE-CLUTTER (branch
+   ui-refactor-preview; owner spec 2026-12-04 01:28 — LATEST word wins,
+   implemented through the real system; deviations are in the round
+   report). Presentation + structure only: no prices, discounts, data,
+   badge conditions, schema, auth or checkout mechanics change.
+
+   1) HEADER — the spec REVERSES the owner's 00:21 "keep everything"
+      call: at <=560px the row is logo + Search + theme toggle + Login
+      (12px action gaps). Sign up / Sign out move into the mobile menu:
+      app.js renderAccount() mirrors them into #nav-menu-account inside
+      #site-nav, and this block hides the row copies. The hamburger
+      stays — it is the menu's trigger. Desktop untouched.
+   2) SUPER SALE v2 — flat #121212 cards, 1px #222 borders, NO blurred
+      backdrop copy, NO highlight glow; at <=620px the cards go dense
+      (156px) so two full cards + a peek of the third fit a phone, and
+      the carousel breaks out of the container gutter to use the full
+      viewport width. The discount becomes a flat overlay badge
+      (.fdc-off-badge, rendered by app.js); the price row gains the
+      product's ★ rating (.fdc-rating).
+   3) CATALOG — a sold-out family's single action is now a grayed
+      Sold Out marker (app.js productCard), painted here.
+   4) ACCOUNT / ORDERS — the existing orders dialog gets the spec's
+      dashboard read: metric chips (app.js, computed from the orders
+      already loaded) and dense 1px order cards. Status pills already
+      carry the spec's colours (pending amber, delivered green).
+   5) STATIC PAGES — /gaming, /faqs, /how-it-works, /reviews follow the
+      /prices pattern (tokens + pages + theme CSS). style.css and
+      store-ui.css are NOT loaded there, so the FAQ accordion, steps,
+      hub cards and the reviews grid/cards/buttons get their base
+      styles here, scoped to .page-body / .reviews-page so the
+      homepage is unaffected.
+   6) HOMEPAGE — the How-It-Works summary row and the reviews stub.
+   ========================================================================== */
+
+/* --- 1. Header: menu account holder + slim mobile row --- */
+.nav-menu-account {
+  display: none;
+}
+@media (max-width: 900px) {
+  .nav-shell.menu-open .nav-menu-account {
+    display: flex;
+    gap: .6rem;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .nav-menu-account .nav-menu-auth-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: .65rem;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    font-size: .85rem;
+    cursor: pointer;
+  }
+  .nav-menu-account .nav-signup {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+}
+@media (max-width: 560px) {
+  .header #account-actions .nav-signup,
+  .header #account-actions .nav-logout {
+    display: none !important;
+  }
+  .header .nav-actions {
+    gap: .75rem;
+  }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* --- 2. Super Sale v2: flat, dense, zero blur --- */
+.flash-deal-card.fdc-rich.fdc-v3 {
+  background: #121212;
+  border: 1px solid #222;
+  box-shadow: none;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 {
+  background: var(--card);
+  border-color: var(--line);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: #121212;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+  background: var(--surface);
+}
+.flash-deal-card.fdc-rich.fdc-v3 .fdc-bg {
+  display: none !important;
+}
+.flash-deal-card.fdc-v3.fdc-highlight {
+  animation: none;
+  box-shadow: none;
+}
+.flash-deal-card .fdc-hl-tag {
+  animation: none;
+  box-shadow: none;
+}
+.fdc-off-badge {
+  position: absolute;
+  top: .45rem;
+  left: .45rem;
+  z-index: 2;
+  background: var(--red);
+  color: #fff;
+  font-size: .64rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: .22rem .45rem;
+  border-radius: 999px;
+}
+.fdc-rating {
+  color: #fbbf24;
+  font-size: .8rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .flash-carousel-wrap {
+    margin-inline: -1rem;
+  }
+  .flash-carousel {
+    gap: .625rem;
+    padding: .5rem 1rem 1rem;
+    scroll-padding-left: 1rem;
+    scroll-padding-right: 1rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 {
+    width: 156px;
+    max-width: 156px;
+    border-radius: .8rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-media {
+    aspect-ratio: 16 / 9;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-photo {
+    padding: 3%;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-info {
+    padding: .5rem .6rem .55rem;
+    gap: .45rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-name {
+    font-size: .82rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-price {
+    font-size: .92rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v3 .fdc-btn-buy {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    box-shadow: none;
+    flex: 0 0 auto;
+  }
+  [data-theme="light"] .flash-deal-card.fdc-rich.fdc-v3 .fdc-btn-buy {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+}
+
+/* --- 3. Catalog: grayed Sold Out action --- */
+.product-grid .product-card .card-action.is-soldout {
+  background: rgba(127, 127, 140, .12);
+  border: 1px solid var(--line);
+  color: var(--text-faint);
+  cursor: not-allowed;
+  opacity: .75;
+}
+
+/* --- 4. Account / orders: metric chips + dense order cards --- */
+.acct-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.acct-metric {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .35rem .75rem;
+  font-size: .75rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, .03);
+}
+.acct-metric b {
+  color: var(--text);
+  margin-left: .3rem;
+}
+[data-theme="light"] .acct-metric {
+  background: rgba(0, 0, 0, .03);
+}
+.order-item {
+  border: 1px solid #222;
+  background: #121212;
+}
+[data-theme="light"] .order-item {
+  border-color: var(--line);
+  background: #ffffff;
+}
+
+/* --- 5. Static pages: FAQ, steps, hub cards, reviews page --- */
+.page-body .section-heading {
+  max-width: 640px;
+  margin: 2.2rem 0 1rem;
+}
+.page-body .section-heading .eyebrow {
+  margin: 0 0 .6rem;
+  color: var(--red-bright);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.page-body .section-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.55rem;
+  letter-spacing: -.03em;
+}
+.page-body .faq-list {
+  border-top: 1px solid var(--line);
+  margin-bottom: 1.5rem;
+}
+.page-body details {
+  border-bottom: 1px solid var(--line);
+}
+.page-body summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.05rem 0;
+  color: var(--text);
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  list-style: none;
+}
+.page-body summary::-webkit-details-marker {
+  display: none;
+}
+.page-body summary span {
+  font-size: 1.35rem;
+  color: var(--red-bright);
+  transition: transform var(--ease);
+}
+.page-body details[open] summary span {
+  transform: rotate(45deg);
+}
+.page-body details p {
+  margin: 0 0 1.2rem;
+  color: var(--text-muted);
+  font-size: .86rem;
+  line-height: 1.6;
+}
+.page-body .steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+.page-body .steps li {
+  padding: 1.2rem 0 0;
+  border-top: 1px solid var(--line-strong);
+}
+.page-body .steps li > span {
+  color: var(--red-bright);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.page-body .steps h3 {
+  font-size: 1rem;
+  margin: .8rem 0 .45rem;
+  color: var(--text);
+}
+.page-body .steps p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .85rem;
+  line-height: 1.6;
+}
+@media (max-width: 900px) {
+  .page-body .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .page-body .steps {
+    grid-template-columns: 1fr;
+  }
+}
+.hub-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+@media (max-width: 620px) {
+  .hub-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.hub-card {
+  display: grid;
+  gap: .35rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+.hub-card strong {
+  font-size: 1.02rem;
+}
+.hub-card span {
+  color: var(--text-muted);
+  font-size: .85rem;
+  line-height: 1.55;
+}
+.hub-card .hub-card-cta {
+  color: var(--red-bright);
+  font-weight: 700;
+  font-size: .88rem;
+}
+.reviews-page .reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+.reviews-page .review-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.05rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.reviews-page .review-stars {
+  color: #fbbf24;
+  font-size: 1.05rem;
+  letter-spacing: .15em;
+  margin-bottom: .85rem;
+}
+.reviews-page .review-text {
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.6;
+  margin: 0 0 1.25rem;
+  flex: 1;
+}
+.reviews-page .review-author {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+}
+.reviews-page .author-avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e50914, #70060d);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 850;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.reviews-page .review-author strong {
+  display: block;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 750;
+}
+.reviews-page .review-author span {
+  display: block;
+  color: var(--text-faint);
+  font-size: .72rem;
+  margin-top: .1rem;
+}
+.reviews-page .button {
+  display: inline-flex;
+  gap: .6rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--red);
+  padding: .83rem 1.15rem;
+  border-radius: .72rem;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.reviews-page .button-quiet {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+/* --- 6. Homepage: HIW summary row + FAQ more link --- */
+.hiw-summary {
+  display: grid;
+  gap: 1.15rem;
+  justify-items: center;
+}
+.hiw-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hiw-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 700;
+  font-size: .92rem;
+  color: var(--text);
+}
+.hiw-row li span {
+  color: var(--red-bright);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.faq-more {
+  margin-top: 1.15rem;
+}
+
+/* --- §12.1 Round 7 measurement fixes (headless, both themes) ---
+   a) Logged-in DARK header at 360px still overflowed by ~13px: the
+      dark logo's 7.5:1 artwork renders ~29px wider than the light
+      logo at the same capped height, and "My account" is wider than
+      "Login". Capping the dark logo's box at <=400px (the contained
+      artwork is unchanged) plus a slimmer Login/My-account padding
+      at <=400px brings every width to zero overflow with the 12px
+      action gaps and 44px targets intact.
+   b) The flash carousel's third card started exactly AT the 360px
+      edge (0px peek): trimming the carousel's inline padding to
+      .25rem (snap padding matches) yields a ~12px peek at 360px
+      while cards 1–2 stay fully visible.
+   c) Catalog stage (item 9's h-24 clamp): the 16:9 stage passes
+      96px only at 430px (101.5px, card width driven) — capped at
+      96px for phone widths; the contained logo is unaffected. */
+@media (max-width: 400px) {
+  .header .brand img.brand-logo-dark {
+    max-width: 106px !important;
+  }
+  .header .account-menu .nav-login {
+    padding-left: .2rem;
+    padding-right: .2rem;
+  }
+}
+@media (max-width: 620px) {
+  .flash-carousel {
+    padding-left: .25rem;
+    padding-right: .25rem;
+    scroll-padding-left: .25rem;
+    scroll-padding-right: .25rem;
+  }
+}
+@media (max-width: 480px) {
+  .product-grid .product-card .card-visual {
+    max-height: 96px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   §13. UI REFACTOR — ROUND 8 (branch ui-refactor-preview; owner order
+   2026-12-04 01:51, from his phone screenshot of the preview:
+   "Products image of product card should be full").
+
+   WHAT WAS WRONG: three rounds of well-meant containment stacked up —
+   §11 reserved a 1.7rem badge lane as padding-top on the stage, §6
+   shrank the img box to 80% x 80% of what was left, and contain then
+   fitted the square tile inside that wide, short box by height. The
+   artwork ended up rendering ~43px square in a ~145x81px stage
+   (measured, 360px): a small brand tile floating in an ambient field —
+   exactly the owner's screenshot.
+
+   THE FIX (catalog grid only; flash carousel and discovery rail use
+   their own components and are untouched): the stage keeps its exact
+   geometry (16:9, §12.1's 96px visual cap) but the badge lane comes
+   off the stage — the badges (.card-badges, absolutely positioned
+   siblings) now overlay the artwork's top-left corner, which under
+   cover is the tile's background zone: every catalog tile is square
+   artwork with a centred logo, so the middle band cover displays
+   keeps the logo whole and the corners stay background. The img box
+   goes back to the full stage and the tile paints it edge-to-edge
+   with object-fit: cover — no inset, no letterbox, no ambient gap.
+   The emblem fallback (.banner-logo-wrap / .brand-fallback-wrap,
+   products with no bitmap) keeps §6's centred 80% containment: there
+   is no artwork to bleed. Sold-out desaturation (§3w) still applies
+   on top of the cover img.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Badge lane off the stage; the artwork takes the full stage --- */
+.product-grid .product-card .card-visual .product-image {
+  padding-top: 0;
+}
+
+/* --- 2. Full-bleed artwork: img box = stage box, tile covers it --- */
+.product-grid .product-card .card-visual .product-image img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover !important;
+  object-position: center;
+  padding: 0 !important;
+  margin: 0;
+  transform: none !important;
+}
+
+/* --- 3. Per-product crop exception (measured, Round 8): the Canva
+   tile's wordmark lockup sits high in its square canvas, so the
+   centred cover band sliced the top off the "Canva" letters.
+   Shifting this one card's band up shows the whole lockup; every
+   other named tile (Netflix, Microsoft, Gemini, Claude, Muse,
+   CapCut, Prime Video, Spotify) verified centred and whole. --- */
+.product-grid .product-card[data-group-key="canva edu"] .card-visual .product-image img {
+  object-position: center 30%;
+}
+
+/* --------------------------------------------------------------------------
+   §14. UI REFACTOR — ROUND 8b, MODAL MINIMALIST PASS (branch
+   ui-refactor-preview; owner addendum 2026-12-04 01:58: "Products ko
+   details design change simply minimalist").
+
+   The detail modal gets the same treatment as the cards: airy, flat,
+   quiet. Measured BEFORE state (360px, Claude modal): the banner was
+   a 118px contained tile floating in a §7 gradient box; the selected
+   plan card wore §3s's red gradient wash + a 1px ring + a red glow
+   shadow; every plan card carried mobile-ux's coloured top bar; the
+   BEST VALUE tag was a loud amber pill; the Buy button glowed
+   (rgba(229,9,20,.28) 0 6px 18px). All of that goes. What stays:
+   every binding, the plan-selection logic, prices, the Round 3/6
+   footer hierarchy (red Buy / outlined WhatsApp / logo pay chips)
+   and the Round 6 plan-top row, so the "✓ Selected" chip still sits
+   in-flow and can never cover spec text (re-verified by bounding
+   box on every Claude plan after this pass). The only app.js change
+   is presentational: the head's loud category eyebrow is replaced
+   by one quiet meta line (category · rating · duration) built from
+   data each render already has.
+   -------------------------------------------------------------------------- */
+
+/* --- 1. Banner: full-width cover artwork on a flat surround --- */
+.pd-banner {
+  height: 168px;
+  background: #121212;
+}
+[data-theme="light"] .pd-banner {
+  background: #ededf0;
+}
+.pd-banner img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .pd-banner {
+    height: 140px;
+  }
+}
+@media (max-height: 720px) and (min-width: 640px) {
+  .pd-banner {
+    height: 72px;
+  }
+}
+
+/* --- 2. Head: calm title, one quiet meta line --- */
+.product-dialog .pd-layout h1 {
+  font-size: 1.5rem;
+  letter-spacing: -.02em;
+}
+.product-dialog .pd-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+/* --- 3. Sections: quieter headings, compact feature list --- */
+.product-dialog .pd-block h2 {
+  font-size: .95rem;
+  letter-spacing: 0;
+}
+.product-dialog .feature-list {
+  margin: .35rem 0;
+}
+.product-dialog .feature-list li {
+  margin: .28rem 0;
+}
+
+/* --- 4. Plan cards: flat hairline cards; selected = red border only --- */
+.product-dialog .plan-option {
+  background: #121212;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .plan-option {
+  background: #ffffff;
+}
+.product-dialog .plan-option::before,
+.product-dialog .plan-option::after {
+  display: none;
+}
+.product-dialog .plan-option.selected {
+  border-color: var(--red);
+  background: #121212;
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .plan-option.selected {
+  background: #ffffff;
+}
+.product-dialog .plan-option.selected .plan-duration {
+  color: var(--text);
+}
+
+/* --- 5. BEST VALUE: a small quiet tag (same data, same conditions) --- */
+.product-dialog .plan-best-tag {
+  background: rgba(255, 255, 255, .07);
+  color: var(--text-muted);
+  font-weight: 700;
+  padding: .14rem .45rem;
+}
+[data-theme="light"] .product-dialog .plan-best-tag {
+  background: rgba(15, 15, 20, .07);
+  color: var(--text-muted);
+}
+
+/* --- 6. Trust chips: quiet outline chips --- */
+.product-dialog .pd-trust-chips span {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+/* --- 7. Buy area: flat footer, no glow, compact buttons --- */
+.product-dialog .pd-footer {
+  background: #121212;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+[data-theme="light"] .product-dialog .pd-footer {
+  background: #ffffff;
+}
+.product-dialog .pd-price-card::before {
+  display: none;
+}
+.product-dialog .pd-actions .button {
+  box-shadow: none;
+  padding-top: .68rem;
+  padding-bottom: .68rem;
+}
+.product-dialog .pd-actions .button.button-whatsapp {
+  background: transparent;
+}
+/* The Buy glow specifically: §7 painted it with an ID-selector
+   !important shadow and card-premium floors the button at
+   min-height 3.25rem !important — matching strength is required. */
+.product-dialog .pd-actions #start-order,
+.product-dialog .pd-actions #start-order:hover {
+  box-shadow: none !important;
+  transform: none !important;
+  min-height: 2.9rem !important;
+  padding-top: .62rem !important;
+  padding-bottom: .62rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   §15. UI REFACTOR — ROUND 8c, ORDER TOAST BACK TO THE BOTTOM (branch
+   ui-refactor-preview; owner decision 2026-12-04 02:04, reversing
+   §7's top-center anchoring — his Round 3 spec had allowed either
+   anchor; he now chooses bottom). POSITION ONLY: the bubble's
+   show/hide logic, content, timing and data are untouched (app.js
+   not involved); the slide transform returns to the base sheet's
+   translateY pattern §7 replaced.
+
+   Geometry, measured at 360x800 before writing this block: the
+   sticky bottom nav (.mob-bottom-nav) occupies y 738-800 (62px,
+   the --mob-bottom-nav token); the WhatsApp float is a 56px circle
+   at x 289.6-345.6, y 668.4-724.4 — its band (bottom: nav + .85rem)
+   is the same band the toast needs, so on phones the toast anchors
+   left with its width capped to end 8px before the float's left
+   edge (the float is fixed-size and right-anchored, so
+   calc(100vw - 91px) holds the clearance at every phone width),
+   sitting 12px above the nav. On desktop there is no bottom nav:
+   the toast returns to the base sheet's bottom-left corner, where
+   the right-side float can never reach it.
+   -------------------------------------------------------------------------- */
+.proof-bubble {
+  top: auto;
+  bottom: 1.5rem;
+  left: 1rem;
+  right: auto;
+  width: max-content;
+  max-width: 24rem;
+  transform: translateY(10px);
+}
+.proof-bubble:not([hidden]) {
+  transform: translateY(0);
+}
+.proof-bubble.is-out {
+  transform: translateY(10px);
+}
+@media (max-width: 720px) {
+  .proof-bubble {
+    top: auto;
+    left: .75rem;
+    bottom: calc(var(--mob-bottom-nav) + var(--mob-safe-bottom, 0px) + .75rem);
+    max-width: calc(100vw - 91px);
+    width: auto;
+  }
+}
