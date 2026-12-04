@@ -6176,3 +6176,297 @@ body:has(dialog[open]) .proof-bubble {
 .pv-meta-item { display: inline-flex; align-items: center; gap: .35rem; }
 .pv-meta-shield { flex: 0 0 auto; }
 .pv-meta-bolt { color: #f5b301; }
+
+/* ==========================================================================
+   §18. BROWSE CARD REBUILT TO THE OWNER'S REFERENCE CARD (2026-12-04 —
+   "Cards are not same make same" + "Buy now button red"). The browse
+   card becomes the reference's composition: a full-bleed wide
+   artwork banner flush to the card's top edges (measured off the
+   reference at ≈1.85:1, object-fit: cover, no inset stage, no
+   ambient blur, no badge-lane padding), badge pill and
+   wishlist heart OVER the artwork, then a compact 12px-padded body —
+   single-line name, one muted meta line, one-line price row (big NPR
+   price + strikethrough + red −% pill), one-line ticks row, and a
+   40px actions row pinned to the card bottom: SOLID RED Buy Now
+   (#E50914, white text + cart icon) + outline View. Scoped to
+   #product-grid .browse-card so the flash carousel, discovery rail,
+   Recently Viewed and the product view keep their own cards. The
+   card-premium brand-gradient Buy paint is !important at (0,2,0);
+   the red below is !important at ID specificity and wins in both
+   Grid and List views (List rows keep their icons — §17.4's
+   text-only rule is overridden at the end of this section).
+   ========================================================================== */
+#product-grid .browse-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--surface, #121216);
+  border: 1px solid var(--line-strong);
+}
+
+/* --- Artwork: full card width, ≈1.85:1 banner, cover, flush top --- */
+#product-grid .browse-card .card-visual {
+  position: relative;
+  flex: 0 0 auto;
+  aspect-ratio: 1.85;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+#product-grid .browse-card .card-ambient { display: none; }
+#product-grid .browse-card .card-visual .product-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#product-grid .browse-card .card-visual .product-image img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  filter: none;
+  transform: none;
+  display: block;
+}
+#product-grid .browse-card.is-out .card-visual .product-image img {
+  filter: grayscale(1);
+  opacity: .55;
+}
+/* Emblem fallback (no bitmap): centred in the banner, no lane shift. */
+#product-grid .browse-card .product-image .banner-logo-wrap,
+#product-grid .browse-card .product-image .brand-fallback-wrap {
+  margin: 0;
+  height: 62%;
+  max-width: 72%;
+  align-items: center;
+  justify-content: center;
+}
+#product-grid .browse-card .product-image .banner-logo-wrap svg,
+#product-grid .browse-card .product-image .brand-fallback-wrap svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+/* --- Badge pill + heart sit OVER the artwork --- */
+#product-grid .browse-card .card-badges {
+  top: .55rem;
+  left: .55rem;
+  right: .55rem;
+}
+#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; }
+
+/* --- Body: compact, reference rhythm --- */
+#product-grid .browse-card .card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: .7rem;
+}
+#product-grid .browse-card h3 {
+  margin: 0;
+  min-height: 0;
+  font-size: .94rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#product-grid .browse-card .card-meta-line {
+  margin: .22rem 0 0;
+  font-size: .72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#product-grid .browse-card .bc-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: .32rem;
+  min-width: 0;
+  margin: .5rem 0 0;
+}
+#product-grid .browse-card .bc-price .price {
+  flex: 0 0 auto;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  color: var(--text);
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-price .was-price {
+  /* The only shrinkable element in the row: on the narrowest
+     phones the widest compare prices (NPR 2,500 / 3,599) give up a
+     few px here instead of pushing the −% pill off the card. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .66rem;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-off {
+  flex: 0 0 auto;
+  font-size: .62rem;
+  padding: .14rem .45rem;
+}
+#product-grid .browse-card .bc-feats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: .55rem;
+  min-width: 0;
+  margin: .55rem 0 0;
+  font-size: .7rem;
+}
+#product-grid .browse-card .bc-feats span:first-child { flex: 0 0 auto; }
+#product-grid .browse-card .bc-feats span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Actions: 40px row pinned to the bottom; Buy is SOLID RED --- */
+#product-grid .browse-card .bc-actions {
+  display: flex;
+  gap: .45rem;
+  margin-top: auto;
+  padding-top: .6rem;
+}
+#product-grid .browse-card .bc-actions .card-action {
+  /* min-height !important: card-premium's ≤620px block pins .card-buy
+     to 2.65rem !important and .card-view to 2.45rem !important at
+     (0,2,0) — the reference's uniform 40px row wins at (1,3,0).
+     min-width: 0 lets flex actually distribute the row (the buttons'
+     automatic min-content floors otherwise squeeze Buy below its
+     label); overflow hidden keeps any residual squeeze clean. */
+  height: 2.5rem;
+  min-height: 2.5rem !important;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: .65rem;
+  padding: 0 .45rem !important;
+  font-size: .8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* gap !important: card-premium's .card-buy block pins gap .45rem
+     !important at (0,2,0). */
+  gap: .35rem !important;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-actions .card-action svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+/* card-premium pins the buy label to .84rem !important at ≤620px —
+   match the row's .8rem so icon + label fit the reference split. */
+#product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+  font-size: .8rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+#product-grid .browse-card .bc-actions .bc-buy {
+  flex: 1.45 1 0;
+  background: #e50914 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 0;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, .32) !important;
+}
+#product-grid .browse-card .bc-actions .bc-buy::before { display: none !important; }
+#product-grid .browse-card .bc-actions .bc-buy:hover {
+  background: #f6121d !important;
+  background-image: none !important;
+}
+#product-grid .browse-card .bc-actions .bc-buy.is-soldout {
+  background: #3f3f46 !important;
+  background-image: none !important;
+  color: #d4d4d8 !important;
+  box-shadow: none !important;
+}
+#product-grid .browse-card .bc-actions .bc-view {
+  flex: 1 1 0;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+[data-theme="light"] #product-grid .browse-card .bc-actions .bc-view {
+  background: rgba(10, 10, 20, .03);
+}
+
+/* --- List view: same card, laid out as a row; Buy stays red --- */
+#product-grid.view-list .browse-card {
+  flex-direction: row;
+  align-items: stretch;
+  height: auto;
+}
+#product-grid.view-list .browse-card .card-visual {
+  flex: 0 0 36%;
+  max-width: 300px;
+  aspect-ratio: auto;
+  height: auto;
+  border-radius: 0;
+}
+@media (max-width: 640px) {
+  #product-grid.view-list .browse-card .card-visual { flex-basis: 38%; }
+}
+#product-grid.view-list .browse-card .card-body { justify-content: center; }
+/* §17.4 made list-row buttons text-only; the reference keeps the
+   cart/eye icons in both views, and Buy stays the solid red button. */
+#product-grid.view-list .browse-card .bc-actions .card-action svg { display: inline-block; }
+
+/* --- Phone widths: the reference's cards run on tighter gutters
+   than this section's inner padding leaves (cards measured only
+   ~147px at 360px, too narrow for the reference's one-line price
+   and button rows). Pull the GRID (only the grid — toolbar, sheet
+   and section behaviour untouched) .75rem wider on each side so
+   the card composition fits the way the reference shows it. --- */
+@media (max-width: 640px) {
+  #product-grid { margin-inline: -.75rem; }
+  #product-grid.view-list { margin-inline: 0; }
+  /* The reference's absolute type sizes are drawn for a ~179px
+     card; at 360px the card is ~159px and the buttons' real text
+     (icon + label) is ~20px wider than the row. A small trim of
+     the actions type/padding at phone widths absorbs it — the
+     buttons stay 40px tall, red, icon + label — and the price row
+     (already fitting) is untouched. */
+  #product-grid .browse-card .card-body { padding: .58rem; }
+  #product-grid .browse-card .bc-actions { gap: .35rem; }
+  #product-grid .browse-card .bc-actions .card-action {
+    font-size: .72rem;
+    padding: 0 .38rem !important;
+    gap: .3rem !important;
+  }
+  #product-grid .browse-card .bc-actions .card-action svg { width: 13px; height: 13px; }
+  #product-grid .browse-card .bc-actions .bc-buy .card-buy-text {
+    font-size: .72rem !important;
+    letter-spacing: 0 !important;
+  }
+}
