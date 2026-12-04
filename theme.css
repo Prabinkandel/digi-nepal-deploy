@@ -6521,3 +6521,52 @@ body:has(dialog[open]) .proof-bubble {
     font-size: .7rem !important;
   }
 }
+
+/* ==========================================================================
+   §20. PRODUCT VIEW — COMPACT ITEM HIGHLIGHTS (owner, 2026-12-04,
+   live-phone feedback on the deployed product view: "Short this
+   details — make products item highlights"). §16 rendered each stored
+   feature sentence as a full-width stacked chip row, pushing the
+   plans far down the sheet. Now the features section is ONE bordered
+   strip: a compact grid of small icon + SHORT-label tiles (labels are
+   shortened display-only by app.js shortFeatureLabel; the stored
+   sentences are unchanged and ride in each tile's title attribute) —
+   2 columns on phones, up to 4 across on desktop — like the
+   reference's feature row ("4K UHD Quality / Your Own Account /
+   Private Profile / Instant Activation"). The §16 .pv-chips flex
+   rule is superseded by this section; the meta row's second feature
+   (§17) also renders the short label now. Price row, plans, order
+   block and everything else in the product view are untouched.
+   ========================================================================== */
+.pv-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: .9rem;
+  overflow: hidden;
+}
+.pv-chips:has(> .pv-hl:only-child) { grid-template-columns: 1fr; }
+.pv-hl {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  padding: .58rem .7rem;
+}
+.pv-hl:nth-child(odd) { border-right: 1px solid var(--line); }
+.pv-hl:nth-child(n+3) { border-top: 1px solid var(--line); }
+.pv-hl:nth-child(odd):last-child, .pv-hl:only-child { border-right: none; }
+.pv-hl-icon { color: var(--red); flex: 0 0 auto; }
+.pv-hl-label {
+  font-size: .76rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+}
+@media (min-width: 760px) {
+  .pv-chips { grid-template-columns: repeat(var(--pv-hl-n, 4), minmax(0, 1fr)); }
+  .pv-hl:nth-child(odd) { border-right: none; }
+  .pv-hl:nth-child(n+3) { border-top: none; }
+  .pv-hl + .pv-hl { border-left: 1px solid var(--line); }
+}
