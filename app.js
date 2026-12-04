@@ -211,7 +211,7 @@ function setupProofBubble() {
 }
 
 function productSkeletons(count = 8) { return Array.from({length:count}, () => '<article class="product-card skeleton"><div></div></article>').join(''); }
-function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; $('pagination').replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
+function setProductLoading() { if (!$('product-grid')) return; $('product-grid').innerHTML = productSkeletons(); $('catalog-empty').hidden = true; const pg = $('pagination'); if (pg) pg.replaceChildren(); if ($('catalog-status')) $('catalog-status').innerHTML = '<span>Loading subscriptions…</span>'; }
 
 /* Pricing helpers: all values come from the live catalogue, never invented. */
 function savingsOf(product) {
@@ -768,6 +768,12 @@ function productCard(group) {
 
 
 async function loadProducts() {
+  /* The browse grid (item 9) is the ONE catalog presentation: this
+     loader now only feeds the shared data side-effects (the deals
+     rail reads state.allCatalog) and never paints the grid itself —
+     renderBrowse() owns #product-grid, and there is no paginated
+     fallback mode to fall back to. */
+  if (browseReady) { renderBrowse(); return; }
   setProductLoading();
   const query = new URLSearchParams({ page:String(state.page), limit:'24', sort:state.sort });
   if (state.category) query.set('category',state.category);
@@ -784,17 +790,14 @@ async function loadProducts() {
     state.total = Number(result.total ?? products.length);
     state.groups = groupProducts(products);
     state.groupByKey = new Map(state.groups.map(g => [g.key, g]));
-    $('product-grid').innerHTML = state.groups.map(productCard).join('') || '';
-    $('catalog-empty').hidden = state.groups.length > 0;
-    renderCatalogStatus(products.length);
     renderDeals(state.allCatalog || products);
-    renderPages(result.pages || 1);
     if (browseReady) renderBrowse();
   } catch (error) {
     if (error.name === 'AbortError') return;
+    if (browseReady) { renderBrowse(); return; }
     if ($('catalog-status')) $('catalog-status').replaceChildren();
     $('product-grid').innerHTML = '<div class="catalog-empty"><h3>Couldn’t load subscriptions.</h3><p>' + escapeHtml(error.message) + '</p><button class="button button-quiet" id="retry-products">Try again</button></div>';
-    $('retry-products').onclick = loadProducts;
+    $('retry-products').onclick = () => { loadProducts(); initBrowse(); };
   }
 }
 
@@ -1075,7 +1078,7 @@ function _dealThumb(product) {
 
 function _renderDiscovery(products) { const rail=$('discovery-rail'); if(!rail) return; rail.innerHTML=products.map(product => '<button class="discovery-card" data-discovery-product="' + escapeHtml(product.id) + '">' + productVisual(product,true) + '<span><small>' + escapeHtml(product.category_name || 'DIGITAL SERVICE') + '</small><strong>' + escapeHtml(product.name) + '</strong><b>' + formatMoney(product.price) + '</b></span></button>').join(''); rail.querySelectorAll('[data-discovery-product]').forEach(button=>button.onclick=()=>openProduct(button.dataset.discoveryProduct)); }
 
-function renderPages(pages) { const holder = $('pagination'); holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
+function renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
 
 function _getCategoryMeta(name) {
   const n = (name || '').toLowerCase();
@@ -1178,8 +1181,8 @@ function selectCategory(category) {
   document.querySelectorAll('.cat-explorer-card').forEach(card => {
     card.classList.toggle('active', (card.dataset.categoryId || '') === state.category);
   });
-  if (browseReady) { syncFilterSheet(); renderBrowse(); return; }
-  loadProducts();
+  syncFilterSheet();
+  renderBrowse();
 }
 
 function detailVisual(product) {
@@ -1369,16 +1372,17 @@ function showOrderConfirmed(info) {
   const first = String(info.customerName || '').trim().split(/\s+/)[0];
   $('confirmed-detail').innerHTML =
     '<div class="oc-wrap">' +
+      '<div class="oc-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
       '<div class="oc-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
-      '<h2 id="confirmed-title">Order Confirmed!</h2>' +
+      '<h2 id="confirmed-title">Order <span class="oc-accent">Confirmed!</span></h2>' +
       '<p class="oc-thanks">' + (first ? 'Thank you, ' + escapeHtml(first) + '! ' : 'Thank you! ') + 'Your order has been placed successfully.</p>' +
       '<div class="oc-card">' +
-        '<div class="oc-card-top"><span class="oc-id">Order ID: <b>#' + escapeHtml(ref) + '</b></span><span class="oc-pill">Pending Payment</span></div>' +
+        '<div class="oc-card-top"><span class="oc-cart" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg></span><span class="oc-id"><small>Order ID</small><b>#' + escapeHtml(ref) + '</b></span><span class="oc-pill">🕐 Pending Payment</span></div>' +
         '<div class="oc-product">' + (info.image ? '<img src="' + escapeHtml(info.image) + '" alt="" loading="lazy">' : '') + '<span class="oc-product-text"><b>' + escapeHtml(info.name) + '</b><small>' + escapeHtml(info.planText || '') + '</small></span></div>' +
         '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
       '</div>' +
-      '<div class="oc-pay"><h3>Payment Methods</h3>' + detailPayChips() + '</div>' +
-      '<p class="oc-note">Please complete your payment and share your Transaction ID here for verification.</p>' +
+      '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
+      '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><a class="button button-whatsapp" id="oc-wa" href="' + info.waUrl + '" target="_blank" rel="noopener">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></a>' +
       '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
       '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
@@ -2505,13 +2509,13 @@ function bindUI() {
   if (allSubBtn) allSubBtn.onclick = () => selectCategory('');
   if ($('footer-login')) $('footer-login').onclick = () => openAuth('login');
   if ($('footer-orders')) $('footer-orders').onclick = openOrders;
-  if ($('reset-filter')) $('reset-filter').onclick = () => { state.search = ''; const field = $('catalog-search'); if (field) field.value = ''; if (browseReady) { clearBrowseFilters(); } else { selectCategory(''); } };
-  if ($('product-sort')) $('product-sort').onchange = event => { if (browseReady) { browseState.sort = event.target.value; renderBrowse(); } else { state.sort = event.target.value; state.page = 1; loadProducts(); } };
+  if ($('reset-filter')) $('reset-filter').onclick = () => { state.search = ''; const field = $('catalog-search'); if (field) field.value = ''; clearBrowseFilters(); };
+  if ($('product-sort')) $('product-sort').onchange = event => { browseState.sort = event.target.value; state.sort = event.target.value; renderBrowse(); };
   if ($('catalog-search')) {
     const field = $('catalog-search');
     const wrap = $('catalog-search-wrap');
     const syncClear = () => { if (wrap) wrap.classList.toggle('has-value', field.value.length > 0); };
-    const applySearch = () => { state.search = field.value.trim(); state.page = 1; if (browseReady) { renderBrowse(); } else { loadProducts(); } };
+    const applySearch = () => { state.search = field.value.trim(); state.page = 1; renderBrowse(); };
     field.addEventListener('input', () => { syncClear(); clearTimeout(state.catalogSearchTimer); state.catalogSearchTimer = setTimeout(applySearch, 350); });
     field.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(state.catalogSearchTimer); applySearch(); } });
     if ($('catalog-search-clear')) $('catalog-search-clear').onclick = () => { field.value = ''; syncClear(); clearTimeout(state.catalogSearchTimer); applySearch(); field.focus(); };
@@ -2893,9 +2897,20 @@ async function initBrowse() {
     const section = $('catalog');
     if (section) section.classList.add('browse-on');
     const sortSel = $('product-sort');
-    if (sortSel) sortSel.value = 'default';
+    if (sortSel && sortSel.value) browseState.sort = sortSel.value;
     renderBrowse();
-  } catch { /* the server-rendered grid stays as the fallback */ }
+  } catch (error) {
+    /* Browse is the only catalog presentation — a failed fetch gets
+       an explicit error + retry in the grid, never the old paginated
+       cards. */
+    if (browseReady) return;
+    const grid = $('product-grid');
+    if (grid) {
+      grid.innerHTML = '<div class="catalog-empty"><h3>Couldn’t load subscriptions.</h3><p>' + escapeHtml(error.message || 'Please check your connection and try again.') + '</p><button class="button button-quiet" id="retry-browse">Try again</button></div>';
+      const retry = $('retry-browse');
+      if (retry) retry.onclick = () => { setProductLoading(); initBrowse(); loadProducts(); };
+    }
+  }
 }
 
 function durationMonths(d) {
@@ -2958,26 +2973,28 @@ function browseCard(group) {
   let buyBtn, viewBtn;
   if (isFreeFire) {
     buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-freefire="true"><span class="card-buy-text">Top Up</span></button>';
-    viewBtn = '<button type="button" class="card-view card-action bc-view" data-freefire="true">View</button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-freefire="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else if (group.stockOut) {
     buyBtn = '<button type="button" class="card-buy card-action bc-buy is-soldout" disabled aria-disabled="true">Sold Out</button>';
     viewBtn = multi
-      ? '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '">View</button>'
-      : '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '">View</button>';
+      ? '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>'
+      : '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else if (multi) {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><span class="card-buy-text">Buy Now</span></button>';
-    viewBtn = '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '">View</button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><span class="card-buy-text">Buy Now</span></button>';
-    viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '">View</button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   }
+  const cardFeats = featuresOf(group.rep) || [];
+  const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(cardFeats[1]) + '</span>' : '') + '</div>';
   return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
       (metaParts.length ? '<p class="card-meta-line">' + metaParts.join(' • ') + '</p>' : '') +
       priceRow +
-      '<p class="bc-delivery">⚡ Instant delivery</p>' +
+      featsRow +
       '<div class="bc-actions">' + buyBtn + viewBtn + '</div>' +
     '</div>' +
   '</article>';
@@ -3058,6 +3075,7 @@ function buildFilterSheet() {
      they inherit the section's stacking context and the mobile bottom
      nav (a body-level bar) paints — and hit-tests — above them. */
   const sheetEl = $('filter-sheet');
+  if (sheetEl) sheetEl.removeAttribute('hidden');
   if (sheetEl && sheetEl.parentElement !== document.body) document.body.append(sheetEl);
   const bdEl = $('filter-backdrop');
   if (bdEl && bdEl.parentElement !== document.body) document.body.append(bdEl);
