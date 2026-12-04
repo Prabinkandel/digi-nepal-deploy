@@ -1512,7 +1512,11 @@ function renderGroupDetail(group, preselectVariantId) {
     if (!box) return;
     let chips = featuresOf(v).slice(0, 4);
     if (!chips.length) chips = [group.category_name, group.durationLabel].filter(Boolean);
-    box.innerHTML = chips.map(c => '<span class="pv-chip">' + escapeHtml(c) + '</span>').join('');
+    /* §20: compact item highlights (icon + SHORT label) in one
+       bordered strip — the full stored sentence rides in the title
+       attribute only; it no longer stacks as full-width rows. */
+    box.innerHTML = chips.map(c => '<span class="pv-hl" title="' + escapeHtml(c) + '">' + pvFeatureIcon(c) + '<span class="pv-hl-label">' + escapeHtml(shortFeatureLabel(c)) + '</span></span>').join('');
+    box.style.setProperty('--pv-hl-n', chips.length || 4);
     box.style.display = chips.length ? '' : 'none';
   };
   /* Meta row (owner product-view reference, 2026-12-04): the
@@ -1530,7 +1534,9 @@ function renderGroupDetail(group, preselectVariantId) {
     parts.push('<span class="pv-meta-item"><svg class="pv-meta-shield" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#22c55e"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" stroke="#0a1409" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Instant Delivery</span>');
     const feats = featuresOf(v) || [];
     const second = feats[1] || feats[0];
-    if (second) parts.push('<span class="pv-meta-item"><span class="pv-meta-bolt" aria-hidden="true">⚡</span>' + escapeHtml(second) + '</span>');
+    /* §20: the meta row shows the SHORT label, not the full stored
+       sentence (which wrapped across the whole row at phone width). */
+    if (second) parts.push('<span class="pv-meta-item"><span class="pv-meta-bolt" aria-hidden="true">⚡</span>' + escapeHtml(shortFeatureLabel(second)) + '</span>');
     box.innerHTML = parts.join('');
   };
   const applyPlan = (v) => {
@@ -3092,6 +3098,40 @@ function browseTickLabel(text) {
   const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
   const words = seg.split(' ').filter(Boolean);
   return words.slice(0, 2).join(' ') || seg;
+}
+
+/* Short highlight label for the product view (§20, owner 2026-12-04 —
+   "Short this details, make products item highlights"): the stored
+   feature is a full sentence; the reference's feature row shows a
+   short label ("Private Profile", "Instant Activation"). Same
+   display-only shortening family as browseTickLabel: first clause,
+   then grow from two words while the label would end on a function
+   word / bare number or is still very short, so "Up to 4 screens at
+   once" reads "Up to 4 screens" (never "Up to") and "Private profile
+   on our account – …" reads "Private profile". Data is unchanged. */
+function shortFeatureLabel(text) {
+  const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
+  const words = seg.split(' ').filter(w => w && !/^[+&/]+$/.test(w));
+  if (!words.length) return seg;
+  const tailWord = /^(to|up|on|for|with|in|of|at|a|an|the|your|our|per)$/i;
+  let n = Math.min(2, words.length);
+  while (n < words.length && n < 4 &&
+         (tailWord.test(words[n - 1]) || /^\d+$/.test(words[n - 1]) || words.slice(0, n).join(' ').length < 9)) n++;
+  return words.slice(0, n).join(' ');
+}
+
+/* Small red line icon for a product-view highlight tile (§20), picked
+   by keyword from the feature's own text — presentation only. */
+function pvFeatureIcon(text) {
+  const t = String(text || '').toLowerCase();
+  const svg = (body) => '<svg class="pv-hl-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  if (/profile/.test(t)) return svg('<path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/>');
+  if (/offline|download/.test(t)) return svg('<path d="M12 3v11"/><path d="M6.5 9.5L12 15l5.5-5.5"/><path d="M4 20h16"/>');
+  if (/4k|uhd|ultra hd|quality|1080|720|screen|watch|stream|video|movie|tv\b/.test(t)) return svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>');
+  if (/activ|instant|deliver|fast|minute/.test(t)) return svg('<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>');
+  if (/renew|same account|continuous|never changes|extend/.test(t)) return svg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>');
+  if (/account|email|gmail|login|sign in|password/.test(t)) return svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+  return svg('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>');
 }
 
 function browseCard(group) {
