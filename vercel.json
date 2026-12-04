@@ -112,11 +112,6 @@
       "destination": "/sitemap.xml"
     },
     {
-      "source": "/(.*)",
-      "destination": "/404.html",
-      "statusCode": 404
-    },
-    {
       "source": "/prices",
       "destination": "/prices.html"
     },
@@ -135,6 +130,11 @@
     {
       "source": "/reviews",
       "destination": "/reviews.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/404.html",
+      "statusCode": 404
     }
   ],
   "headers": [
