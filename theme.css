@@ -3882,6 +3882,67 @@ body:has(dialog[open]) .proof-bubble {
 }
 
 /* --------------------------------------------------------------------------
+   Header logo size (2026-12-03, owner request): the wide per-theme logos
+   rendered too large in the pill header (responsive-fix.css forces 38px).
+   Shrink to a comfortable height, identical in both themes, with a
+   max-width cap so the wide dark logo (~7.5:1) leaves room for the
+   search / theme-toggle / Login controls on phones. Header only.
+   -------------------------------------------------------------------------- */
+.header .brand .brand-logo-light,
+.header .brand .brand-logo-dark {
+  width: auto !important;
+  height: 30px !important;
+  max-height: 30px !important;
+  max-width: 200px !important;
+  object-fit: contain;
+}
+@media (min-width: 768px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 34px !important;
+    max-height: 34px !important;
+    max-width: 230px !important;
+  }
+}
+@media (max-width: 560px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 26px !important;
+    max-height: 26px !important;
+    max-width: 168px !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Header logo size - smaller (2026-12-04, owner request): shrink the
+   per-theme header logos further so the wide dark logo leaves more room
+   in the pill header on phones. Header only; footer untouched.
+   -------------------------------------------------------------------------- */
+.header .brand .brand-logo-light,
+.header .brand .brand-logo-dark {
+  width: auto !important;
+  height: 24px !important;
+  max-height: 24px !important;
+  max-width: 180px !important;
+  object-fit: contain;
+}
+@media (min-width: 768px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 28px !important;
+    max-height: 28px !important;
+    max-width: 210px !important;
+  }
+}
+@media (max-width: 560px) {
+  .header .brand .brand-logo-light,
+  .header .brand .brand-logo-dark {
+    height: 20px !important;
+    max-height: 20px !important;
+    max-width: 150px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
    §5. UI REFACTOR — PHASE 1 PREVIEW (branch ui-refactor-preview; owner
    Master Prompt 2026-12-03, cards first): premium minimal product
    cards in black / white / red. PRESENTATION ONLY — app.js
