@@ -6672,6 +6672,22 @@ body:has(dialog[open]) .proof-bubble {
 .ht-prime { right: 24%; top: 0; width: 90px; height: 90px; transform: rotate(5deg); }
 .ht-spotify { right: 0; top: 36%; width: 98px; height: 98px; transform: rotate(3deg); }
 .ht-capcut { right: 29%; bottom: 0; width: 86px; height: 86px; transform: rotate(-5deg); }
+/* Owner 2026-12-05: the hero's animated tile design must show on
+   mobile too — the §21 tiles previously had no float animation at
+   any width. The standalone `translate` property is animated (not
+   `transform`), so each tile keeps its static rotation/anchoring
+   (incl. Netflix's translateY(-50%)) while it floats. */
+.hero-tile { animation: hero-tile-float 7s ease-in-out infinite; }
+.ht-prime { animation-duration: 8.4s; animation-delay: -2.6s; }
+.ht-spotify { animation-duration: 7.6s; animation-delay: -4.4s; }
+.ht-capcut { animation-duration: 9.2s; animation-delay: -1.5s; }
+@keyframes hero-tile-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-tile { animation: none; }
+}
 @media (max-width: 700px) {
   .hero { padding: 1.4rem 0 2rem; }
   .hero-banner { padding: 1.35rem 1.15rem; gap: .8rem; border-radius: 1.15rem; }
