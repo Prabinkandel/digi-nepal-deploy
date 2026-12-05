@@ -6763,3 +6763,51 @@ body:has(dialog[open]) .proof-bubble {
   border-radius: 999px; background: var(--red); color: #fff;
   font-size: .72rem; font-weight: 800; display: grid; place-items: center;
 }
+
+/* ==========================================================================
+   §22. TARGETED BUG-FIX ROUND (owner bug-fix prompt, 2026-12-05 —
+   responsiveness, missing buttons, duplicate modules; fixes only,
+   no redesign).
+
+   1) PRODUCT VIEW BUY NOW — app.js now renders #pv-buynow directly
+      under the Available Plans (it scroll-anchors to the order block;
+      the single Confirm button still completes the order). Painted
+      like .pv-confirm: full width, solid red.
+   2) HEADER FIT AT <=380px — measured at 320px before this block:
+      the hamburger's right edge sat at x=323 in a 320px viewport
+      (7px outside the nav shell). Root cause: the §14-era <=560px
+      block's 44px buttons + .75rem action gaps load AFTER the
+      §12-era <=400/<=365px trims at equal specificity, so the tight
+      small-phone geometry never applied. This block restores the
+      step-down for <=380px (38px targets, .4rem gaps, slimmer shell
+      padding and logo cap) so every header control sits inside the
+      shell at 320px; 390–430px geometry is unchanged.
+   3) DUPLICATE MODULES — the duplicate ids the audit found
+      (canva-grad / gemini-grad) are fixed at the render source in
+      app.js (unique gradient id per emblem); no CSS change needed.
+      The two round "sliders" buttons in the owner's phone screenshot
+      are NOT site markup: a full DOM census at 320–1280px shows the
+      only fixed right-edge action the page renders is the single
+      WhatsApp float (see the fix-round report).
+   ========================================================================== */
+.pv-buynow {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 1rem;
+  font-size: 1rem;
+  border-radius: .9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+}
+.pv-buynow:disabled { opacity: .55; box-shadow: none; }
+@media (max-width: 380px) {
+  .nav-shell { padding: 0 6px 0 8px; }
+  .header .nav-actions { gap: .4rem; }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button { width: 38px; height: 38px; min-width: 38px; }
+  .header .brand img.brand-logo-light,
+  .header .brand img.brand-logo-dark { max-width: 118px !important; }
+}

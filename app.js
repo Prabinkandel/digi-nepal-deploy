@@ -234,8 +234,17 @@ function durationOf(product) {
   return count + ' ' + name + (count > 1 ? 's' : '');
 }
 
+/* §22: every emitted emblem SVG carries its gradient under a UNIQUE
+   id. The Canva/Gemini branches used to hard-code id="canva-grad" /
+   id="gemini-grad", so when the same family rendered in several
+   rails at once (Super Sale + Popular + browse) the document held
+   duplicate ids — invalid HTML, and url(#…) resolution then depends
+   on document order. A per-call sequence suffix keeps each emblem
+   self-contained. */
+let brandEmblemSeq = 0;
 function getBrandEmblem(name) {
   const n = (name || '').toLowerCase();
+  const gradUid = ++brandEmblemSeq;
   if (n.includes('free fire') || n.includes('diamond')) {
     return '<span class="brand-badge brand-freefire" style="background:linear-gradient(135deg,#1f0a0c,#3b0d11)" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#140608"/><path d="M20 7L28 14L20 33L12 14L20 7Z" fill="#ff4b2b" stroke="#ffa200" stroke-width="1.5"/><path d="M20 7L24 14L20 22L16 14L20 7Z" fill="#ffe600"/><polygon points="20,11 25,14 20,24 15,14" fill="#fff" opacity=".35"/></svg></span>';
   }
@@ -261,7 +270,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge" style="background:#000" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#000"/><path d="M20 8C20 8 11 18 11 24C11 28.4 15.1 32 20 32C24.9 32 29 28.4 29 24C29 18 20 8 20 8Z" fill="white"/><ellipse cx="20" cy="24" rx="5" ry="4" fill="#000"/></svg></span>';
   }
   if (n.includes('canva')) {
-    return '<span class="brand-badge brand-canva" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><defs><linearGradient id="canva-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#00C4CC"/><stop offset="1" stop-color="#7D2AE8"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="url(#canva-grad)"/><path d="M27 15C25.5 13 23 12 20 12C14.5 12 11 16 11 21C11 26 14.5 29 20 29C23.5 29 26 27.5 27.5 25.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg></span>';
+    return '<span class="brand-badge brand-canva" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><defs><linearGradient id="canva-grad-' + gradUid + '" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#00C4CC"/><stop offset="1" stop-color="#7D2AE8"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="url(#canva-grad-' + gradUid + ')"/><path d="M27 15C25.5 13 23 12 20 12C14.5 12 11 16 11 21C11 26 14.5 29 20 29C23.5 29 26 27.5 27.5 25.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg></span>';
   }
   if (n.includes('adobe')) {
     return '<span class="brand-badge brand-adobe" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#FA0F00"/><polygon points="12,11 17,29 12,29" fill="#FFF"/><polygon points="28,11 23,29 28,29" fill="#FFF"/><polygon points="20,20 22.8,29 17.2,29" fill="#FFF"/></svg></span>';
@@ -273,7 +282,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge brand-microsoft" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#18181b"/><rect x="11" y="11" width="8" height="8" rx="1.2" fill="#F25022"/><rect x="21" y="11" width="8" height="8" rx="1.2" fill="#7FBA00"/><rect x="11" y="21" width="8" height="8" rx="1.2" fill="#00A4EF"/><rect x="21" y="21" width="8" height="8" rx="1.2" fill="#FFB900"/></svg></span>';
   }
   if (n.includes('gemini')) {
-    return '<span class="brand-badge brand-gemini" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><defs><linearGradient id="gemini-grad" x1="20" y1="5" x2="20" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#4B9BE8"/><stop offset="0.35" stop-color="#8E5CE6"/><stop offset="0.7" stop-color="#E44FA0"/><stop offset="1" stop-color="#FFB000"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#0d0b1e"/><path d="M20 5C21.5 13.5 24.5 17.5 32 20C24.5 22.5 21.5 26.5 20 35C18.5 26.5 15.5 22.5 8 20C15.5 17.5 18.5 13.5 20 5Z" fill="url(#gemini-grad)"/></svg></span>';
+    return '<span class="brand-badge brand-gemini" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><defs><linearGradient id="gemini-grad-' + gradUid + '" x1="20" y1="5" x2="20" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#4B9BE8"/><stop offset="0.35" stop-color="#8E5CE6"/><stop offset="0.7" stop-color="#E44FA0"/><stop offset="1" stop-color="#FFB000"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#0d0b1e"/><path d="M20 5C21.5 13.5 24.5 17.5 32 20C24.5 22.5 21.5 26.5 20 35C18.5 26.5 15.5 22.5 8 20C15.5 17.5 18.5 13.5 20 5Z" fill="url(#gemini-grad-' + gradUid + ')"/></svg></span>';
   }
   if (n.includes('capcut')) {
     return '<span class="brand-badge brand-capcut" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#000"/><rect x="10" y="10" width="20" height="20" rx="2.5" fill="none" stroke="#fff" stroke-width="3.4"/><rect x="10" y="10" width="10" height="10" fill="#000" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M25 14L27.5 16.5M14 25L11.5 27.5" stroke="#E44FA0" stroke-width="2" stroke-linecap="round"/></svg></span>';
@@ -1487,6 +1496,14 @@ function renderGroupDetail(group, preselectVariantId) {
         '<section class="pd-block pd-plans" aria-label="Available plans"><h2>Available Plans</h2><div class="plan-grid" id="plan-grid">' +
           variants.map(v => planOptionCard(v, v.id === fallback.id, dupes, planExtra(v))).join('') +
         '</div></section>' +
+        /* §22: prominent Buy Now directly under the plans (owner
+           bug-fix prompt: "Restore the missing Buy Now button on
+           product detail pages"). It is a SCROLL ANCHOR, not a second
+           order path: it moves the customer to the order block below
+           and focuses its first field; the order still completes only
+           through the single ✓ Confirm Order on WhatsApp button.
+           applyPlan mirrors the confirm button's stock state on it. */
+        '<button type="button" class="button pv-buynow" id="pv-buynow"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="pv-buynow-text">Buy Now</span></button>' +
         /* §21: two-panel checkout composition (owner reference) —
            LEFT: Order Summary card (thumbnail + name/plan + total)
            over a Payment Methods card (genuine logo chips, Bank
@@ -1583,6 +1600,8 @@ function renderGroupDetail(group, preselectVariantId) {
     const out = Number(v.stock_out) === 1 || (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0);
     btn.disabled = out;
     btn.textContent = out ? 'Out of Stock' : '✓ Confirm Order on WhatsApp';
+    const buyBtn = $('pv-buynow');
+    if (buyBtn) { buyBtn.disabled = out; const bt = buyBtn.querySelector('.pv-buynow-text'); if (bt) bt.textContent = out ? 'Out of Stock' : 'Buy Now'; }
     pvError('');
   };
   $('plan-grid').querySelectorAll('[data-plan]').forEach(btn => {
@@ -1590,6 +1609,13 @@ function renderGroupDetail(group, preselectVariantId) {
   });
   const backBtn = $('pv-back');
   if (backBtn) backBtn.onclick = () => closeDialog('product-dialog');
+  const pvBuyBtn = $('pv-buynow');
+  if (pvBuyBtn) pvBuyBtn.onclick = () => {
+    const orderSec = document.querySelector('.pv-order');
+    if (orderSec) orderSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const firstField = $('pv-guest-name') || $('pv-confirm');
+    if (firstField) setTimeout(() => { try { firstField.focus({ preventScroll: true }); } catch (e) { firstField.focus(); } }, 550);
+  };
   $('pv-confirm').onclick = async () => {
     /* Item 12 double-click protection: the busy flag + disabled
        button stop a second submit, and ONE request_key is minted per
