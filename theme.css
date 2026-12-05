@@ -6887,3 +6887,84 @@ body:has(dialog[open]) .proof-bubble {
 
 /* 3) Confirmed card header row wraps instead of overlapping */
 .oc-card-top { flex-wrap: wrap; }
+
+/* ==========================================================================
+   §24. HEADER LOGO RESPONSIVE ROUND (owner, 2026-12-05 — "Not good — no
+   responsive, logo and other also", from his LIGHT-theme phone screenshot
+   showing the logo tiny with the flag barely visible).
+
+   AUDIT (built preview, headless, both themes x logged-in/out):
+   the effective phone sizes came from §10 (16px @<=365, 17px @<=400,
+   18px @<=560) — the light artwork rendered 91x16 at 360px and the
+   dark artwork (production file 1682x180, aspect 9.34) was squeezed
+   by the §12.1/§22 max-width caps to ~118x12.6px. Both far too small
+   to read. The row nevertheless had unused middle space logged-out
+   (73px at 360px) because Sign up/Sign out live in the mobile menu
+   (§12) — the shrink-to-fit sizing predates that move. One real
+   overflow: logged-in DARK at 320px pushed the hamburger 22px past
+   the shell (wide dark cap + "My account").
+
+   FIX — one consolidated sizing system (final word; supersedes the
+   two 2026-12-03/04 size blocks, §10's logo steps, §12.1's dark cap
+   and §22's <=380 cap, which remain above for history):
+   - Logos are sized by WIDTH steps (height auto, natural aspect —
+     distortion impossible). The light logo (1024x180, 5.69:1) and
+     the wide dark logo (1682x180, 9.34:1) get per-theme widths so
+     both artworks land at a readable height at every viewport.
+   - .brand may flex-shrink (min-width: 0) and the imgs carry
+     max-width: 100%, so when the logged-in row ("My account") is
+     tight the logo — never the controls — yields a few px and the
+     hamburger always stays inside the shell. (A min(px,100%) cap
+     was tried first: the percentage makes the cap invisible to
+     intrinsic sizing, the brand ballooned to the dark logo's
+     uncapped 206px base and pushed the row out — hence plain 100%
+     on top of definite width steps.)
+   - At <=340px the controls give back a few px (36px icon buttons —
+     the §23 44px tap halo on the toggle is untouched — tighter
+     action gaps and account-button padding).
+   ========================================================================== */
+.header .nav-shell .brand { flex: 0 1 auto; min-width: 0; }
+.header .brand img.brand-logo-light,
+.header .brand img.brand-logo-dark {
+  height: auto !important;
+  max-height: none !important;
+  max-width: 100% !important;
+  object-fit: contain;
+}
+.header .brand img.brand-logo-light { width: 176px !important; }
+.header .brand img.brand-logo-dark { width: 235px !important; }
+@media (max-width: 767px) {
+  .header .brand img.brand-logo-light { width: 154px !important; }
+  .header .brand img.brand-logo-dark { width: 195px !important; }
+}
+@media (max-width: 560px) {
+  .header .brand img.brand-logo-light { width: 144px !important; }
+  .header .brand img.brand-logo-dark { width: 178px !important; }
+}
+@media (max-width: 560px) {
+  .header .nav-actions { gap: .55rem; }
+  .header .account-menu { gap: .25rem; }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-logout { padding-left: .3rem; padding-right: .3rem; }
+}
+@media (max-width: 430px) {
+  .header .brand img.brand-logo-light { width: 138px !important; }
+  .header .brand img.brand-logo-dark { width: 168px !important; }
+}
+@media (max-width: 380px) {
+  .header .nav-actions { gap: .35rem; }
+  .header .brand img.brand-logo-light { width: 134px !important; }
+  .header .brand img.brand-logo-dark { width: 158px !important; }
+}
+@media (max-width: 340px) {
+  .header .brand img.brand-logo-light { width: 120px !important; }
+  .header .brand img.brand-logo-dark { width: 114px !important; }
+  .header { padding: 0 .2rem; }
+  .nav-shell { padding: 0 5px 0 7px; gap: .25rem; }
+  .header .icon-button,
+  .header .theme-toggle,
+  .header .menu-button { width: 36px; height: 36px; min-width: 36px; }
+  .header .nav-actions { gap: .3rem; }
+  .header .account-menu .nav-login,
+  .header .account-menu .nav-logout { padding-left: .12rem; padding-right: .12rem; }
+}
