@@ -3239,14 +3239,23 @@ function renderBrowse() {
    a saving, name, price + strikethrough compare, the product's own
    ★ rating exactly as the catalog cards render it, and a
    full-width red Buy Now) with dot indicators under the row. Data
-   is the real grouped catalog (browseGroupsAll): the families the
-   owner named lead the rail, the remaining slots fill from the
-   other in-stock groups. Buy Now opens the product view on the
-   displayed plan (the group's cheapest in-stock variant) through
-   the same openGroupWithPlan path the browse cards use; tapping
-   the card opens the group view. Free Fire keeps its own flow and
-   stays out of this rail. */
-const POPULAR_KEYS = ['netflix', 'prime video', 'spotify', 'capcut', 'chatgpt', 'gemini'];
+   is the real grouped catalog (browseGroupsAll). Owner fix
+   2026-12-05: the rail sits right under the Super Sale carousel,
+   so it must never repeat a family the live campaign is already
+   showing — a group is excluded when ANY of its variants is a
+   campaign target (isCampaignTarget, driven by the campaign as
+   loaded from /api/campaigns/active, so the exclusion follows the
+   campaign if it changes). The non-sale lead families named by the
+   owner head the rail; the remaining slots fill from the other
+   eligible in-stock groups — never padded with sale items. Buy
+   Now opens the product view on the displayed plan (the group's
+   cheapest in-stock variant) through the same openGroupWithPlan
+   path the browse cards use; tapping the card opens the group
+   view. Free Fire keeps its own flow and stays out of this rail. */
+const POPULAR_KEYS = ['chatgpt', 'canva', 'microsoft', 'elevenlabs', 'duolingo', 'disney'];
+function isCampaignFamily(group) {
+  return (group.variants || []).some(v => isCampaignTarget(v));
+}
 function popularRepVariant(group) {
   return group.variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || group.rep;
 }
@@ -3254,7 +3263,7 @@ function renderPopular() {
   const section = $('popular');
   const rail = $('pop-rail');
   if (!section || !rail || !Array.isArray(browseGroupsAll)) return;
-  const usable = browseGroupsAll.filter(g => g && !g.stockOut && !g.name.toLowerCase().includes('free fire'));
+  const usable = browseGroupsAll.filter(g => g && !g.stockOut && !g.name.toLowerCase().includes('free fire') && !isCampaignFamily(g));
   const picked = [];
   for (const needle of POPULAR_KEYS) {
     const hit = usable.find(g => g.name.toLowerCase().includes(needle) && !picked.includes(g));
