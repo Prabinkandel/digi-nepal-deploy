@@ -6827,3 +6827,63 @@ body:has(dialog[open]) .proof-bubble {
   .header .brand img.brand-logo-light,
   .header .brand img.brand-logo-dark { max-width: 118px !important; }
 }
+
+/* ==========================================================================
+   §23. BOTH-MODES ROUND (owner, 2026-12-05 — "Easy mode switch button
+   and make both mode friendly", from his LIGHT-theme phone screenshot):
+   1) HERO CONTRAST — the §21 hero banner is a dark-red surface in BOTH
+      themes, but the generic light-theme heading rule
+      ([data-theme="light"] .hero h1 → var(--text), section 3) reached
+      inside it and painted "Premium Digital Subscriptions" dark on
+      dark red (measured 1.1:1 — invisible). The banner's title and
+      intro are now pinned to their §21 light-on-dark values under the
+      light theme too (higher specificity, so the section-3 rule no
+      longer applies inside the banner). The Shop Now button was
+      already white-on-red in both themes.
+   2) EASY MODE SWITCH — the header theme toggle measured 38×38px on
+      phones (§22 small-phone step-down) in muted grey on a transparent
+      surface with a hairline border: hard to spot, small to tap. It
+      now uses the full text colour, a filled surface and a stronger
+      border in both themes, a larger/bolder icon (22px, stroke 2.25),
+      and a transparent ::after halo that extends the tap target to
+      44×44px without changing the header's visual geometry (the
+      §22 320px fit is preserved). Sun/moon state stays pure CSS off
+      [data-theme]; persistence stays theme.js + the pre-paint snippet.
+   3) CONFIRMED SCREEN — the Order ID value and the Pending Payment
+      pill collided at 360px in BOTH themes (the nowrap row overflowed
+      the card and the pill painted over the ID's tail). The row may
+      now wrap instead of overlapping; when it fits it stays on one
+      row exactly as the reference composition.
+   ========================================================================== */
+
+/* 1) Hero banner text stays light-on-dark under the light theme */
+[data-theme="light"] .hero .hero-banner h1 { color: #fff; }
+[data-theme="light"] .hero .hero-banner .hero-intro { color: rgba(255, 255, 255, .82); }
+
+/* 2) Header theme toggle: obvious, filled, full-strength icon, 44px tap */
+.header .theme-toggle {
+  position: relative;
+  color: var(--text);
+  /* --surface2 is only tokenised for the light theme (and admin.css);
+     the fallback is the dark surface tint. */
+  background: var(--surface2, rgba(255, 255, 255, .07));
+  border-color: var(--line-strong);
+}
+.header .theme-toggle svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.25;
+}
+.header .theme-toggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+/* 3) Confirmed card header row wraps instead of overlapping */
+.oc-card-top { flex-wrap: wrap; }
