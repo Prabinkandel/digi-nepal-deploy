@@ -2671,21 +2671,12 @@ function setupDiscoveryAutoScroll() {
   }, 90);
 }
 
-/* WhatsApp order message — the owner's exact template (2026-12-04),
-   used by BOTH the guest and the signed-in flows. The one allowed
-   addition: a Transaction ID line directly after the Amount line,
-   only when the customer entered one in the checkout dialog. The
-   product link is the product's canonical /product/<slug>/ page
-   (same slug rule as server/scripts/seo.js); products without a
-   name fall back to the homepage product anchor. */
-function productPageUrl(product, order) {
-  const name = (order && order.product_name) || (product ? product.name : '');
-  const slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  if (slug) return SITE_ORIGIN + '/product/' + slug + '/';
-  const pid = (order && order.product_id) || (product ? product.id : '');
-  return pid ? SITE_ORIGIN + '/#product=' + encodeURIComponent(pid) : SITE_ORIGIN;
-}
-
+/* WhatsApp order message — the owner's exact template (2026-12-06),
+   used by BOTH the guest and the signed-in flows. No Transaction ID
+   line and no product link: the customer replies with their
+   Transaction ID in the WhatsApp chat itself. The payment number is
+   the owner's own, written into the template verbatim. (txnId is
+   still accepted from callers but intentionally not rendered.) */
 function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) {
   const name = (order && order.product_name) || (product ? product.name : 'Subscription');
   const price = order ? order.price : (product ? product.price : 0);
@@ -2702,31 +2693,24 @@ function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) 
   const customerName = (user && user.name) || (guest && guest.name) || 'Customer';
   const orderId = order ? paymentReference(order) : ((guest && guest.orderId) || '—');
   const lines = [
-    '👋 Hello ' + customerName + '! Thank you for choosing Digi Nepal ❤️',
+    'Hello ' + customerName + ' 👋',
+    'Thank you for choosing *Digi Prime Nepal*!',
     '',
-    '🛒 NEW ORDER RECEIVED',
+    '✅ *Order received*',
     '',
-    '━━━━━━━━━━━━━━━━━━',
-    '🆔 Order ID: #' + orderId,
-    '📦 Product: ' + name,
-    '📅 Plan: ' + (planLabel || '—'),
-    '💰 Amount: ' + formatMoney(price),
+    '━━━━━━━━━━━━━━',
+    '🧾 *Order ID:* #' + orderId,
+    '🎬 *Product:* ' + name,
+    '📅 *Plan:* ' + (planLabel || '—'),
+    '💰 *Amount:* NPR ' + String(Number(price || 0)),
+    '🕗 *Date:* ' + dateStr,
+    '━━━━━━━━━━━━━━',
+    '',
+    '💳 *Pay with:* eSewa | Khalti | Bank QR',
+    '9840661406',
+    '',
+    "After paying, reply here with your *Transaction ID*. We'll verify it and send your login details."
   ];
-  if (txnId) lines.push('🧾 Transaction ID: ' + txnId);
-  lines.push(
-    '🗓️ Date: ' + dateStr,
-    '━━━━━━━━━━━━━━━━━━',
-    '',
-    '💳 Payment Methods: eSewa | Khalti | Bank QR',
-    '',
-    'Please complete your payment and share your Transaction ID here for verification.',
-    '',
-    '🔗 Product: ' + productPageUrl(product, order),
-    '',
-    '🙏 Thank you for shopping with Digi Nepal!',
-    '',
-    '🌐 diginepalnp.com'
-  );
   return lines.join('\n');
 }
 
