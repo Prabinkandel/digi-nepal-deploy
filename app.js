@@ -979,7 +979,7 @@ function renderFlashCards(deals) {
   carousel.querySelectorAll('[data-flash-id]').forEach(card => {
     const id = card.dataset.flashId;
     const buyBtn = card.querySelector('.fdc-btn-buy');
-    if (buyBtn) buyBtn.onclick = e => { e.stopPropagation(); startOrder(id); };
+    if (buyBtn) buyBtn.onclick = e => { e.stopPropagation(); openEasyCheckout(id); };
     card.onclick = () => openProduct(id);
   });
 
@@ -1379,6 +1379,13 @@ let confirmedToken = 0;
 function showOrderConfirmed(info) {
   const ref = paymentReference(info.order);
   const first = String(info.customerName || '').trim().split(/\s+/)[0];
+  /* Preview builds pass previewMessage: the confirmed screen then
+     shows the exact WhatsApp message in a preview box and NEVER
+     auto-opens wa.me (no real order exists behind it). Live calls
+     omit it and behave exactly as before. */
+  const previewBox = info.previewMessage
+    ? '<div class="oc-wa-preview" id="oc-wa-preview"><h3>WhatsApp message</h3><pre>' + escapeHtml(info.previewMessage) + '</pre><p class="oc-wa-preview-note">This is the exact message that opens in WhatsApp in the live store — nothing was sent from this preview.</p></div>'
+    : '';
   $('confirmed-detail').innerHTML =
     '<div class="oc-wrap">' +
       '<div class="oc-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
@@ -1394,18 +1401,27 @@ function showOrderConfirmed(info) {
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><a class="button button-whatsapp" id="oc-wa" href="' + info.waUrl + '" target="_blank" rel="noopener">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></a>' +
       '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
+      previewBox +
       '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
     '</div>';
   showDialog('confirmed-dialog');
   const token = ++confirmedToken;
   clearTimeout(confirmedTimer);
-  confirmedTimer = setTimeout(() => {
-    if (token !== confirmedToken) return;
-    const dlg = $('confirmed-dialog');
-    if (dlg && dlg.open) window.open(info.waUrl, '_blank');
-  }, 1200);
+  if (!info.previewMessage) {
+    confirmedTimer = setTimeout(() => {
+      if (token !== confirmedToken) return;
+      const dlg = $('confirmed-dialog');
+      if (dlg && dlg.open) window.open(info.waUrl, '_blank');
+    }, 1200);
+  }
   const wa = $('oc-wa');
   if (wa) wa.addEventListener('click', () => { if (token === confirmedToken) { clearTimeout(confirmedTimer); confirmedToken++; } });
+  if (wa && info.previewMessage) wa.addEventListener('click', event => {
+    /* Preview: never navigate to wa.me — just point at the message. */
+    event.preventDefault();
+    const box = $('oc-wa-preview');
+    if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); box.classList.add('is-flash'); setTimeout(() => box.classList.remove('is-flash'), 1300); }
+  });
   const home = $('oc-home');
   if (home) home.onclick = () => { confirmedToken++; clearTimeout(confirmedTimer); closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 }
@@ -1563,52 +1579,233 @@ function renderGroupDetail(group, preselectVariantId) {
   });
   const backBtn = $('pv-back');
   if (backBtn) backBtn.onclick = () => closeDialog('product-dialog');
-  $('pv-confirm').onclick = async () => {
-    /* Item 12 double-click protection: the busy flag + disabled
-       button stop a second submit, and ONE request_key is minted per
-       view, so even a re-enabled retry returns the SAME order from
-       the server's idempotency check instead of creating a duplicate. */
-    if (confirmBusy) return;
-    const v = current;
-    if (!v) return;
-    const txnId = ($('pv-txn') && $('pv-txn').value.trim()) || '';
-    let guest = null;
-    if (!state.user) {
-      const name = $('pv-guest-name').value.trim();
-      const email = $('pv-guest-email').value.trim();
-      const phone = $('pv-guest-phone').value.trim();
-      if (name.length < 2) { pvError('Please enter your name.'); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pvError('Please enter a valid email address.'); return; }
-      if (!phone) { pvError('Please enter your contact number.'); return; }
-      guest = { name, email, phone };
-    }
-    confirmBusy = true;
-    const btn = $('pv-confirm');
-    btn.disabled = true;
-    btn.textContent = 'Creating your order…';
-    pvError('');
-    if (!confirmRequestKey) confirmRequestKey = generateUUID();
-    try {
-      let order;
-      if (state.user) {
-        order = await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: confirmRequestKey }) });
-      } else {
-        order = await api('/orders/guest', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: confirmRequestKey, guest_name: guest.name, guest_email: guest.email, guest_phone: guest.phone }) });
-      }
-      const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId });
-      const waUrl = 'https://wa.me/' + (String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657') + '?text=' + encodeURIComponent(message);
-      closeDialog('product-dialog');
-      showOrderConfirmed({ order, name: group.name, image: group.image_url || v.image_url || '', planText: planLabelFor(v, dupes), waUrl, customerName: state.user ? (state.user.name || '') : guest.name });
-    } catch (error) {
-      /* Creation failed: NO confirmation screen, NO WhatsApp — the
-         error shows in the view and the button re-enables (item 12). */
-      pvError(error.message || 'Could not create your order. Please try again.');
-      confirmBusy = false;
-      btn.disabled = false;
-      btn.textContent = '✓ Confirm Order on WhatsApp';
-    }
+  $('pv-confirm').onclick = () => {
+    /* Easy Checkout (preview): the product view's Confirm hands off
+       to the single Order Preview sheet, preselected on the plan
+       currently chosen here — one ordering surface for the whole
+       store. The sheet carries its own busy flag + request_key
+       idempotency guard (see ezcSubmit). */
+    if (!current) return;
+    openEasyCheckout(group, current.id);
   };
   applyPlan(fallback);
+}
+
+/* ── Easy Checkout — Order Preview sheet (PREVIEW build) ──────────
+   ONE ordering surface for the whole store: every Buy Now / Order
+   tap (browse cards, the Super Sale carousel, the product view's
+   own Confirm) opens this single sheet instead of the live flow's
+   longer product-view order block + separate guest form. The sheet
+   is a true order PREVIEW: product artwork + name, plan chips that
+   re-price the summary live, a Price / Discount / Total summary
+   from REAL catalogue data only, just TWO required guest fields
+   (Name + WhatsApp number — Email and Transaction ID ride in one
+   collapsed "Optional details" row), the genuine payment-logo row,
+   and ONE red Confirm button. Confirming creates the order FIRST
+   through the same endpoints the live flow uses (/orders/guest or
+   /orders, one request_key per sheet — the same double-click /
+   idempotency guard as the live product view), then shows the
+   existing Order Confirmed screen; in this preview build that
+   screen carries the would-be WhatsApp message in a preview box
+   and never opens wa.me. The Free Fire flow is untouched. */
+let ezcCtx = null;
+
+/* Same full-group upgrade renderGroupDetail performs: the page-1
+   catalogue can hold only some of a product's plans, while the
+   browse fetch (limit=100) holds the complete group. */
+function ezcFullGroup(group) {
+  const fullGroup = (typeof browseGroupsAll !== 'undefined' && Array.isArray(browseGroupsAll))
+    ? browseGroupsAll.find(g => g.key === group.key) : null;
+  if (fullGroup && (fullGroup.variants || []).length > (group.variants || []).length) {
+    const overlay = new Map((group.variants || []).map(v => [v.id, v]));
+    return { ...fullGroup, variants: fullGroup.variants.map(v => {
+      const o = overlay.get(v.id);
+      return o ? { ...v, description: o.description || v.description, features: (o.features && o.features.length) ? o.features : v.features } : v;
+    }) };
+  }
+  return group;
+}
+
+/* Accepts a group object (the product view hands its own group
+   over), a group key (browse Buy Now), or a product id (single-plan
+   cards, the Super Sale carousel). Returns { group, variantId } or
+   null when nothing local matches. */
+function ezcResolveGroup(source, preselectVariantId) {
+  let group = null;
+  let variantId = preselectVariantId || null;
+  if (source && typeof source === 'object') {
+    group = source;
+  } else if (typeof source === 'string' && source) {
+    group = (state.groupByKey && state.groupByKey.get(source)) || null;
+    if (!group) {
+      const all = (typeof browseGroupsAll !== 'undefined' && Array.isArray(browseGroupsAll)) ? browseGroupsAll : [];
+      group = all.find(g => (g.variants || []).some(v => v.id === source)) || null;
+      if (group) variantId = variantId || source;
+    }
+    if (!group) {
+      const p = (state.catalog || []).find(x => x.id === source);
+      if (p) {
+        variantId = variantId || p.id;
+        group = (state.groupByKey && state.groupByKey.get(baseKey(p.name))) ||
+          { key: baseKey(p.name), name: p.name, category_name: p.category_name, image_url: p.image_url || '', durationLabel: durationOf(p) || '', rep: p, variants: [p], stockOut: Number(p.stock_out) === 1 };
+      }
+    }
+  }
+  if (!group) return null;
+  return { group: ezcFullGroup(group), variantId };
+}
+
+function openEasyCheckout(source, preselectVariantId) {
+  const resolved = ezcResolveGroup(source, preselectVariantId);
+  if (!resolved) { if (typeof source === 'string' && source) openProduct(source); return; }
+  const { group } = resolved;
+  if ((group.name || '').toLowerCase().includes('free fire')) { openFreeFireProduct(); return; }
+  const variants = selectedGroupVariants(group);
+  if (!variants.length) return;
+  const dupes = duplicateDurations(variants);
+  const pre = variants.find(v => v.id === resolved.variantId);
+  const fallback = pre || variants.find(v => Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0)) || variants[0];
+  ezcCtx = { group, variants, dupes, current: fallback, busy: false, requestKey: null, image: group.image_url || fallback.image_url || '' };
+  renderEzcSheet();
+  showDialog('ezc-dialog');
+}
+
+function ezcError(msg) {
+  const e = $('ezc-error');
+  if (e) { e.textContent = msg || ''; if (msg) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function ezcVal(id) { const el = $(id); return el ? el.value : ''; }
+function ezcVariantOut(v) {
+  return Number(v.stock_out) === 1 || (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0);
+}
+
+function renderEzcSheet() {
+  const { group, variants, dupes } = ezcCtx;
+  const user = state.user;
+  const customerBlock = user
+    ? '<div class="ezc-customer"><div class="pv-customer-head"><h3>Your Details</h3><span class="pv-account-chip">Signed in</span></div>' +
+      '<p class="pv-user-line">Ordering as <b>' + escapeHtml(user.name || 'Customer') + '</b>' + (user.email ? ' · ' + escapeHtml(user.email) : '') + '</p></div>'
+    : '<div class="ezc-customer"><h3>Your Details</h3>' +
+      '<div class="ezc-fields">' +
+        '<label class="pv-field"><span>Your Name *</span><input id="ezc-name" type="text" autocomplete="name" placeholder="Your full name"></label>' +
+        '<label class="pv-field"><span>WhatsApp Number *</span><input id="ezc-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="98XXXXXXXX"></label>' +
+      '</div>' +
+      '<button type="button" class="ezc-opt-toggle" id="ezc-opt-toggle" aria-expanded="false" aria-controls="ezc-opt"><span class="ezc-opt-plus" aria-hidden="true">+</span> Optional details <span class="ezc-opt-hint">Email · Transaction ID</span><span class="ezc-opt-chev" aria-hidden="true">▾</span></button>' +
+      '<div class="ezc-opt" id="ezc-opt" hidden>' +
+        '<label class="pv-field"><span>Email <em>(optional)</em></span><input id="ezc-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
+        '<label class="pv-field"><span>Transaction ID <em>(optional — if you already paid)</em></span><input id="ezc-txn" type="text" autocomplete="off" maxlength="100" placeholder="e.g. eSewa / Khalti transaction ID"></label>' +
+      '</div></div>';
+  $('ezc-detail').innerHTML =
+    '<div class="ezc-wrap">' +
+      '<div class="ezc-head"><h2 id="ezc-title">Order Preview</h2><p class="ezc-sub">Check your order, then confirm — pay after, on WhatsApp.</p></div>' +
+      '<div class="ezc-product">' + (ezcCtx.image ? '<img class="ezc-thumb" src="' + escapeHtml(ezcCtx.image) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+        '<span class="ezc-product-text"><b>' + escapeHtml(group.name) + '</b><small id="ezc-plan-label"></small></span>' +
+        '<b class="ezc-product-price" id="ezc-product-price"></b></div>' +
+      '<div class="ezc-plans" role="group" aria-label="Choose a plan">' +
+        variants.map(v => '<button type="button" class="ezc-chip' + (ezcVariantOut(v) ? ' is-out' : '') + '" data-ezc-plan="' + escapeHtml(v.id) + '" aria-pressed="false"' + (ezcVariantOut(v) ? ' disabled' : '') + '><span class="ezc-chip-plan">' + escapeHtml(planLabelFor(v, dupes)) + '</span><span class="ezc-chip-price">' + formatMoney(v.price) + '</span></button>').join('') +
+      '</div>' +
+      '<div class="ezc-summary"><h3>Price Summary</h3>' +
+        '<p class="ezc-sum-line"><span>Price</span><b id="ezc-sum-price"></b></p>' +
+        '<p class="ezc-sum-line ezc-sum-disc" id="ezc-sum-disc-row" hidden><span>Discount</span><b id="ezc-sum-disc"></b></p>' +
+        '<p class="ezc-sum-total"><span>Total</span><b id="ezc-sum-total"></b></p></div>' +
+      customerBlock +
+      '<div class="ezc-pay"><h3>Payment Methods</h3>' + pvPayLogos() +
+        '<p class="ezc-pay-note">Pay after ordering — share your Transaction ID on WhatsApp.</p></div>' +
+      '<p class="pv-error" id="ezc-error" role="alert"></p>' +
+      '<button type="button" class="button ezc-confirm" id="ezc-confirm">✓ Confirm Order on WhatsApp</button>' +
+      '<div class="pv-trust ezc-trust"><span>🛡️ 100% Secure &amp; Trusted</span><span>🎧 24/7 Support</span><span>⚡ Fast Process</span></div>' +
+    '</div>';
+  $('ezc-detail').querySelectorAll('[data-ezc-plan]').forEach(btn => {
+    btn.onclick = () => { const v = ezcCtx.variants.find(x => x.id === btn.dataset.ezcPlan); if (v) ezcApplyPlan(v); };
+  });
+  const toggle = $('ezc-opt-toggle');
+  if (toggle) toggle.onclick = () => {
+    const box = $('ezc-opt');
+    if (!box) return;
+    const opening = box.hidden;
+    box.hidden = !opening;
+    toggle.setAttribute('aria-expanded', String(opening));
+    toggle.classList.toggle('is-open', opening);
+    if (opening) { const email = $('ezc-email'); if (email) email.focus({ preventScroll: true }); }
+  };
+  $('ezc-confirm').onclick = ezcSubmit;
+  ezcApplyPlan(ezcCtx.current);
+}
+
+function ezcApplyPlan(v) {
+  if (!ezcCtx) return;
+  ezcCtx.current = v;
+  const { group, dupes } = ezcCtx;
+  $('ezc-detail').querySelectorAll('[data-ezc-plan]').forEach(b => {
+    const on = b.dataset.ezcPlan === v.id;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const meta = [group.category_name, planLabelFor(v, dupes)].filter(Boolean).join(' · ');
+  if ($('ezc-plan-label')) $('ezc-plan-label').textContent = meta;
+  if ($('ezc-product-price')) $('ezc-product-price').textContent = formatMoney(v.price);
+  const saving = savingsOf(v);
+  if (saving) {
+    $('ezc-sum-price').textContent = formatMoney(v.original_price);
+    $('ezc-sum-disc').textContent = '−' + formatMoney(saving.amount) + ' (' + saving.percent + '% off)';
+    $('ezc-sum-disc-row').hidden = false;
+  } else {
+    $('ezc-sum-price').textContent = formatMoney(v.price);
+    $('ezc-sum-disc-row').hidden = true;
+  }
+  $('ezc-sum-total').textContent = formatMoney(v.price);
+  const btn = $('ezc-confirm');
+  const out = ezcVariantOut(v);
+  btn.disabled = out;
+  btn.textContent = out ? 'Out of Stock' : '✓ Confirm Order on WhatsApp';
+  ezcError('');
+}
+
+async function ezcSubmit() {
+  if (!ezcCtx || ezcCtx.busy) return;
+  const v = ezcCtx.current;
+  if (!v) return;
+  const txnId = ezcVal('ezc-txn').trim();
+  let guest = null;
+  if (!state.user) {
+    const name = ezcVal('ezc-name').trim();
+    const phone = ezcVal('ezc-phone').trim();
+    const email = ezcVal('ezc-email').trim();
+    if (name.length < 2) { ezcError('Please enter your name.'); return; }
+    if (!phone) { ezcError('Please enter your WhatsApp number.'); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { ezcError('That email looks incomplete — fix it or leave it empty.'); return; }
+    guest = { name, phone };
+    if (email) guest.email = email;
+  }
+  ezcCtx.busy = true;
+  const btn = $('ezc-confirm');
+  btn.disabled = true;
+  btn.textContent = 'Creating your order…';
+  ezcError('');
+  if (!ezcCtx.requestKey) ezcCtx.requestKey = generateUUID();
+  try {
+    let order;
+    if (state.user) {
+      order = await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: ezcCtx.requestKey }) });
+    } else {
+      const body = { product_id: v.id, request_key: ezcCtx.requestKey, guest_name: guest.name, guest_phone: guest.phone };
+      if (guest.email) body.guest_email = guest.email;
+      order = await api('/orders/guest', { method: 'POST', body: JSON.stringify(body) });
+    }
+    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId });
+    const waUrl = 'https://wa.me/' + (String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657') + '?text=' + encodeURIComponent(message);
+    const done = { order, name: ezcCtx.group.name, image: ezcCtx.image || v.image_url || '', planText: planLabelFor(v, ezcCtx.dupes), waUrl, customerName: state.user ? (state.user.name || '') : guest.name, previewMessage: message };
+    closeDialog('product-dialog');
+    closeDialog('ezc-dialog');
+    showOrderConfirmed(done);
+  } catch (error) {
+    /* Creation failed: NO confirmation screen, NO WhatsApp — the
+       error shows in the sheet and the button re-enables. */
+    ezcError(error.message || 'Could not create your order. Please try again.');
+    ezcCtx.busy = false;
+    btn.disabled = false;
+    btn.textContent = '✓ Confirm Order on WhatsApp';
+  }
 }
 
 function openGroup(key) {
@@ -2618,11 +2815,12 @@ function bindUI() {
           return;
         }
         // Only the Buy control carries a preselected variant (the
-        // group's minimum-price plan, set in productCard markup), so
-        // Buy opens the group view on that plan; View Details carries
-        // none and opens on the popup's default plan via openGroup.
+        // group's minimum-price plan, set in productCard markup).
+        // Easy Checkout (preview): Buy opens the Order Preview sheet
+        // on that plan; View Details carries no preselected variant
+        // and still opens the product view via openGroup.
         if (groupView.dataset.selectedVariant) {
-          openGroupWithPlan(groupView.dataset.groupView, groupView.dataset.selectedVariant);
+          openEasyCheckout(groupView.dataset.groupView, groupView.dataset.selectedVariant);
           return;
         }
         openGroup(groupView.dataset.groupView);
@@ -2643,6 +2841,13 @@ function bindUI() {
       const viewBtn = event.target.closest('[data-product]');
       if (viewBtn) {
         event.preventDefault();
+        // Easy Checkout (preview): a single-plan card's Buy Now
+        // (the .bc-buy control) opens the Order Preview sheet; its
+        // View control still opens the product view.
+        if (viewBtn.classList.contains('bc-buy')) {
+          openEasyCheckout(viewBtn.dataset.product);
+          return;
+        }
         openProduct(viewBtn.dataset.product);
         return;
       }

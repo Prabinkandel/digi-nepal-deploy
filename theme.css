@@ -6642,3 +6642,64 @@ body:has(dialog[open]) .proof-bubble {
 [data-theme="light"] .ff-pkg.is-active .ff-pkg-price { color: var(--text); }
 [data-theme="light"] .ff-pkg-tile { background: rgba(2,132,199,.10); box-shadow: inset 0 0 0 1px rgba(2,132,199,.28); }
 [data-theme="light"] .ff-pkg--alt .ff-pkg-tile { background: rgba(217,119,6,.10); box-shadow: inset 0 0 0 1px rgba(217,119,6,.30); }
+
+/* ==========================================================================
+   §26. EASY CHECKOUT — ORDER PREVIEW SHEET (preview build, 2026-12-07)
+   The single ordering surface: a bottom sheet on phones, a centred
+   panel on desktop. Everything is built from the existing tokens
+   (--text / --text-muted / --line-strong / --red) so it reads
+   identically in the dark and light themes; tap targets are ≥44px;
+   the sheet never exceeds the viewport width at 320–430px.
+   The .oc-wa-preview block styles the WhatsApp message preview box
+   the preview build adds to the existing Order Confirmed screen.
+   ========================================================================== */
+.ezc-dialog { padding: 0; }
+.ezc-dialog .dialog-close { position: absolute; top: .65rem; right: .65rem; z-index: 5; background: rgba(127,127,140,.16); }
+@media (max-width: 767px) {
+  .ezc-dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 1.25rem 1.25rem 0 0; border-bottom: none; max-height: 92dvh; }
+}
+@media (min-width: 768px) {
+  .ezc-dialog { width: min(30rem, calc(100% - 2rem)); border-radius: 1.25rem; }
+}
+.ezc-wrap { padding: 1.15rem 1.1rem 1.3rem; display: grid; gap: 1rem; }
+.ezc-head h2 { margin: 0; font-size: 1.3rem; color: var(--text); letter-spacing: -.02em; padding-right: 2.4rem; }
+.ezc-sub { margin: .25rem 0 0; color: var(--text-muted); font-size: .85rem; }
+.ezc-product { display: flex; align-items: center; gap: .8rem; border: 1px solid var(--line-strong); border-radius: 1rem; padding: .7rem .8rem; }
+.ezc-thumb { width: 54px; height: 54px; border-radius: .65rem; object-fit: cover; flex: 0 0 auto; }
+.ezc-product-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; margin-right: auto; }
+.ezc-product-text b { color: var(--text); font-size: .98rem; overflow-wrap: anywhere; }
+.ezc-product-text small { color: var(--text-muted); font-size: .78rem; }
+.ezc-product-price { color: var(--red); font-size: 1.05rem; white-space: nowrap; }
+.ezc-plans { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ezc-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .05rem; min-height: 44px; padding: .5rem .8rem; border-radius: .8rem; border: 1.5px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.ezc-chip-plan { font-size: .82rem; font-weight: 700; }
+.ezc-chip-price { font-size: .78rem; color: var(--text-muted); font-weight: 650; }
+.ezc-chip.selected { border-color: var(--red); background: rgba(229,9,20,.08); }
+.ezc-chip.selected .ezc-chip-price { color: var(--red); }
+.ezc-chip:disabled { opacity: .45; cursor: not-allowed; }
+.ezc-summary { border: 1px solid var(--line-strong); border-radius: 1rem; padding: .85rem .95rem; }
+.ezc-summary h3, .ezc-customer h3, .ezc-pay h3 { margin: 0 0 .55rem; font-size: .92rem; color: var(--text); }
+.ezc-customer .pv-customer-head h3 { margin: 0; }
+.ezc-sum-line { display: flex; justify-content: space-between; gap: .8rem; margin: .4rem 0 0; font-size: .88rem; color: var(--text-muted); }
+.ezc-sum-line b { color: var(--text); white-space: nowrap; }
+.ezc-sum-disc b { color: #22c55e; }
+.ezc-sum-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line-strong); margin: .65rem 0 0; padding-top: .65rem; font-weight: 800; color: var(--text); }
+.ezc-sum-total b { color: var(--red); font-size: 1.2rem; white-space: nowrap; }
+.ezc-fields { display: grid; gap: .7rem; }
+.ezc-fields .pv-field input, .ezc-opt .pv-field input { min-height: 48px; }
+.ezc-opt-toggle { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; margin-top: .7rem; padding: .55rem .8rem; border: 1px dashed var(--line-strong); border-radius: .8rem; background: transparent; color: var(--text); font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; text-align: left; }
+.ezc-opt-plus { color: var(--red); font-weight: 900; }
+.ezc-opt-hint { color: var(--text-muted); font-weight: 600; font-size: .78rem; }
+.ezc-opt-chev { margin-left: auto; color: var(--text-muted); transition: transform .2s ease; }
+.ezc-opt-toggle.is-open .ezc-opt-chev { transform: rotate(180deg); }
+.ezc-opt { display: grid; gap: .7rem; margin-top: .7rem; }
+.ezc-opt[hidden] { display: none; }
+.ezc-pay .pv-pay-logos { margin-top: 0; }
+.ezc-pay-note { margin: .6rem 0 0; color: var(--text-muted); font-size: .82rem; }
+.ezc-confirm { width: 100%; min-height: 52px; padding: 1rem; font-size: 1rem; border-radius: .9rem; }
+.ezc-confirm:disabled { opacity: .55; box-shadow: none; transform: none; }
+.oc-wa-preview { margin-top: 1rem; text-align: left; border: 1px solid var(--line-strong); border-radius: 1rem; padding: .9rem 1rem; transition: box-shadow .3s ease, border-color .3s ease; }
+.oc-wa-preview h3 { margin: 0 0 .55rem; font-size: .9rem; color: var(--text); }
+.oc-wa-preview pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: .82rem; line-height: 1.55; color: var(--text); background: rgba(127,127,140,.08); border-radius: .7rem; padding: .75rem .85rem; }
+.oc-wa-preview-note { margin: .6rem 0 0; color: var(--text-muted); font-size: .76rem; }
+.oc-wa-preview.is-flash { border-color: #25d366; box-shadow: 0 0 0 4px rgba(37,211,102,.18); }
