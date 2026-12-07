@@ -6725,6 +6725,12 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 [data-theme="light"] .ezd-error { color: #b3261e; }
 [data-theme="light"] .ezd-plan-out { color: #b3261e; }
 
+/* Selected-plan line on Steps 2–3 (plan picked earlier, changeable) */
+.ezd-planline { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: .35rem 0 .2rem; border: 1px solid var(--line-strong); border-radius: .9rem; padding: .45rem .9rem; background: var(--surface); }
+.ezd-planline-text { min-width: 0; font-size: .92rem; color: var(--text-muted); }
+.ezd-planline-text b { color: var(--text); }
+.ezd-change { flex: 0 0 auto; border: 0; background: none; padding: .55rem 0 .55rem .4rem; color: var(--red-bright); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
 /* Step 3 — confirm card + payment row */
 .ezd-confirm-card { border: 1px solid var(--line-strong); border-radius: 1rem; padding: 1rem; background: var(--surface); }
 .ezd-confirm-card .ezd-summary { margin-top: .8rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: .6rem 0 0; background: transparent; }

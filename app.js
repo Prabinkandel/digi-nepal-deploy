@@ -1548,7 +1548,7 @@ function renderGroupDetail(group, preselectVariantId) {
   /* §26 (Version B preview): Order Now opens the step-by-step
      checkout with the plan currently selected in this view. */
   const ezdCta = $('pv-ezd-open');
-  if (ezdCta) ezdCta.onclick = () => openEzdCheckout(group, current && current.id);
+  if (ezdCta) ezdCta.onclick = () => openEzdCheckout(group, current && current.id, { fromProductView: true });
   applyPlan(fallback);
 }
 
@@ -3572,17 +3572,24 @@ function ezdInStock(v) {
   return Number(v.stock_out) !== 1 && (v.stock === undefined || v.stock === null || Number(v.stock) > 0);
 }
 
-function openEzdCheckout(group, preselectVariantId) {
+function openEzdCheckout(group, preselectVariantId, opts) {
   if (!group) return;
   const variants = selectedGroupVariants(group);
   if (!variants.length) return;
   const chosen = variants.find(v => v.id === preselectVariantId && ezdInStock(v)) || variants.find(ezdInStock) || variants[0];
+  /* Opened from the product view, the plan was already picked there —
+     showing the plan picker again would duplicate that step, so the
+     flow starts at Details with Plan marked done. The plan stays
+     changeable via the Change link on Steps 2 and 3 (returnStep). */
+  const fromProductView = !!(opts && opts.fromProductView);
   ezdState = {
     group,
     variants,
     dupes: duplicateDurations(variants),
     variant: chosen,
-    step: 1,
+    step: fromProductView ? 2 : 1,
+    fromProductView,
+    returnStep: 0,
     guest: { name: '', email: '', phone: '', txnId: '' },
     error: '',
     requestKey: generateUUID(),
@@ -3650,6 +3657,15 @@ function ezdStepPlan() {
     '<div class="ezd-foot"><button type="button" class="button ezd-primary" id="ezd-continue">Continue</button></div>';
 }
 
+/* Compact selected-plan line shown on Steps 2 and 3: the plan the
+   customer is buying, with a Change link that detours to the Step 1
+   picker and returns here (see returnStep in ezdContinue). */
+function ezdPlanLine() {
+  const s = ezdState;
+  return '<div class="ezd-planline"><span class="ezd-planline-text"><b>' + escapeHtml(s.group.name) + '</b> · ' + escapeHtml(planLabelFor(s.variant, s.dupes)) + ' — ' + formatMoney(s.variant.price) + '</span>' +
+    '<button type="button" class="ezd-change" id="ezd-change-plan">Change</button></div>';
+}
+
 function ezdStepDetails() {
   const s = ezdState;
   const user = state.user;
@@ -3667,7 +3683,7 @@ function ezdStepDetails() {
       '</details>';
   }
   return '<div class="ezd-scroll">' +
-      '<p class="ezd-product">' + escapeHtml(s.group.name) + ' · ' + escapeHtml(planLabelFor(s.variant, s.dupes)) + '</p>' +
+      ezdPlanLine() +
       '<h2 class="ezd-heading" id="ezd-title">Your details</h2>' +
       body +
       (s.error ? '<p class="ezd-error" role="alert">' + escapeHtml(s.error) + '</p>' : '') +
@@ -3687,7 +3703,8 @@ function ezdStepConfirm() {
       '<div class="ezd-confirm-card">' +
         '<div class="ezd-confirm-product">' + (s.group.image_url || v.image_url ? '<img src="' + escapeHtml(s.group.image_url || v.image_url) + '" alt="" loading="lazy">' : '') +
           '<span class="ezd-confirm-text"><b>' + escapeHtml(s.group.name) + '</b><small>' + escapeHtml(planLabelFor(v, s.dupes)) + '</small></span>' +
-          '<b class="ezd-confirm-price">' + formatMoney(v.price) + '</b></div>' +
+          '<b class="ezd-confirm-price">' + formatMoney(v.price) + '</b>' +
+          '<button type="button" class="ezd-change" id="ezd-change-plan">Change</button></div>' +
         ezdSummaryRows(v) +
       '</div>' +
       who +
@@ -3719,6 +3736,18 @@ function ezdRender() {
   if (back) back.onclick = () => { s.error = ''; s.step = Math.max(1, s.step - 1); ezdRender(); };
   const edit = $('ezd-edit-details');
   if (edit) edit.onclick = () => { s.step = 2; ezdRender(); };
+  const changePlan = $('ezd-change-plan');
+  if (changePlan) changePlan.onclick = () => {
+    /* Keep anything already typed on the Details step. */
+    if (s.step === 2 && !state.user) {
+      s.guest = { ...s.guest,
+        name: ($('ezd-name') && $('ezd-name').value) || s.guest.name,
+        phone: ($('ezd-phone') && $('ezd-phone').value) || s.guest.phone,
+        email: ($('ezd-email') && $('ezd-email').value) || s.guest.email,
+        txnId: ($('ezd-txn') && $('ezd-txn').value) || s.guest.txnId };
+    }
+    s.returnStep = s.step; s.step = 1; s.error = ''; ezdRender();
+  };
   const confirmBtn = $('ezd-confirm');
   if (confirmBtn) confirmBtn.onclick = () => ezdConfirm();
   /* Typing again clears a shown validation error right away. */
@@ -3731,7 +3760,7 @@ function ezdRender() {
 function ezdContinue() {
   const s = ezdState;
   if (!s) return;
-  if (s.step === 1) { s.step = 2; s.error = ''; ezdRender(); return; }
+  if (s.step === 1) { const dest = s.returnStep || 2; s.returnStep = 0; s.step = dest; s.error = ''; ezdRender(); return; }
   if (s.step === 2) {
     if (!state.user) {
       const name = ($('ezd-name') && $('ezd-name').value.trim()) || '';
