@@ -6782,7 +6782,8 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 
 /* ══════════════════════════════════════════════════════════════════
    §28. GAME ARENA BANNER (owner reference photo, 2026-12-07)
-   Glowing red-bordered banner between the hero and Recently Viewed:
+   Glowing red-bordered banner directly below the Explore
+   Subscriptions catalog (moved there in the §29 spacing round):
    plain-gamepad identity block | four game logo tiles | Top Up Now
    button, thin vertical dividers between the three parts. Every part
    links to the in-site gaming page (/gaming). The card keeps its dark
@@ -6796,7 +6797,7 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
    artwork is cropped from the owner's reference photo itself — the
    games' real logos on dark squares — embedded in index.html.
    ══════════════════════════════════════════════════════════════════ */
-.ga-banner-section { padding: .35rem 0 .15rem; }
+.ga-banner-section { padding: .5rem 0; }
 .ga-banner { container-type: inline-size; position: relative; display: flex; align-items: center; gap: 9px; gap: clamp(8px, 2.4vw, 26px); padding: 5px 10px; border: 1px solid rgba(255, 64, 78, .6); border-radius: 12px; background: linear-gradient(100deg, #3d040b 0%, #1c0207 42%, #2a030a 78%, #4a0510 100%); box-shadow: 0 0 24px rgba(255, 32, 48, .30), inset 0 0 28px rgba(255, 32, 48, .10); overflow: hidden; }
 @media (min-width: 621px) {
   .ga-banner { padding: 14px 18px; border-radius: 22px; }
@@ -6824,3 +6825,23 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
      drop the container's side padding for this section only. */
   .ga-banner-section .container { width: min(100% - 1rem, var(--container)); padding-inline: 0; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   §29. SPACING ROUND (owner feedback, 2026-12-07)
+   1) The Game Arena banner moved below the Explore Subscriptions
+      catalog (markup move in index.html; its section padding lives
+      in §28). It now sits in the standard section rhythm: the
+      catalog's 3rem bottom padding above it and How It Works' 3rem
+      top padding below it, with the banner's own .5rem breathing
+      room on both sides — no oversized gap, nothing stretched.
+   2) The hero trust pills sit higher: the strip's dead space above
+      the pills (margin-top + padding-top over its top border) was
+      up to 3.5rem at some widths (2rem + 1.5rem base tokens, 1.1rem
+      + .95rem at ≥900px, .7rem + .7rem on phones). It is now a
+      tight .45rem + .55rem at every width, so the pills hug the
+      hero content the way they do in the owner's reference photo.
+      theme.css loads last, so this plain rule wins over the older
+      strip rules at equal specificity; the strip's padding-bottom
+      (§24) and the hero's own bottom padding are unchanged.
+   ══════════════════════════════════════════════════════════════════ */
+.hero-trust-strip { margin-top: .45rem; padding-top: .55rem; }
