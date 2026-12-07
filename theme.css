@@ -6570,3 +6570,75 @@ body:has(dialog[open]) .proof-bubble {
   .pv-hl:nth-child(n+3) { border-top: none; }
   .pv-hl + .pv-hl { border-left: 1px solid var(--line); }
 }
+
+/* --------------------------------------------------------------------------
+   §25. Gaming Top-Up section + Arena-style Free Fire package cards
+   (owner order 2026-12-06). Presentation only: FF labels, prices and
+   the WhatsApp order flow are unchanged. The package cards mirror the
+   Digi Game Arena package-card look — vertical card, gem tile, check
+   chip on select, big diamond amount with a small unit, prominent
+   price — in this site's own black/white/red language. Appended last
+   so it outranks storefront-polish.css and the §3e/§3f FF rules at
+   equal specificity in both themes.
+   -------------------------------------------------------------------------- */
+.gaming-topup-section { padding-top: 0; }
+.gt-card {
+  display: flex; align-items: center; gap: .9rem; width: 100%;
+  padding: 1rem 1.1rem; border: 1px solid var(--line-strong); border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), #181818;
+  color: var(--text); text-align: left; font: inherit; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.gt-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); box-shadow: 0 14px 28px -14px rgba(0,0,0,.8); }
+.gt-tile, .ff-pkg-tile {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: .75rem;
+  display: grid; place-items: center;
+  background: rgba(56,189,248,.10); box-shadow: inset 0 0 0 1px rgba(125,211,252,.28);
+}
+.gt-gem, .ff-pkg-gem {
+  width: 20px; height: 20px;
+  background: linear-gradient(135deg, #7dd3fc, #0284c7);
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+}
+.gt-copy { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.gt-copy strong { font-size: 1rem; font-weight: 800; color: var(--white); }
+.gt-copy small { font-size: .8rem; color: var(--muted); }
+.gt-arrow { margin-left: auto; font-size: 1.15rem; font-weight: 800; color: var(--red); }
+[data-theme="light"] .gt-card { background: #ffffff; }
+[data-theme="light"] .gt-copy strong { color: var(--text); }
+[data-theme="light"] .gt-tile { background: rgba(2,132,199,.10); box-shadow: inset 0 0 0 1px rgba(2,132,199,.28); }
+
+.ff-packages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+@media (min-width: 1100px) { .ff-packages { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .ff-packages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ff-pkg {
+  flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: .55rem; padding: .9rem; border-radius: 1rem; position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), #181818;
+}
+.ff-pkg:hover { border-color: rgba(255,255,255,.22); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), #1b1b1b; transform: translateY(-2px); box-shadow: 0 14px 28px -14px rgba(0,0,0,.8); }
+.ff-pkg-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; }
+.ff-pkg--alt .ff-pkg-tile { background: rgba(245,158,11,.10); box-shadow: inset 0 0 0 1px rgba(252,211,77,.28); }
+.ff-pkg--alt .ff-pkg-gem { background: linear-gradient(135deg, #fcd34d, #d97706); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ff-pkg-check {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); color: transparent;
+  display: grid; place-items: center; font-size: .68rem; font-weight: 900; line-height: 1;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.ff-pkg.is-active { border-color: var(--red); background: linear-gradient(180deg, rgba(229,9,20,.10), rgba(229,9,20,.04)), #181818; box-shadow: 0 0 0 4px rgba(229,9,20,.12); }
+.ff-pkg.is-active .ff-pkg-check { background: var(--red); border-color: var(--red); color: #fff; }
+.ff-pkg-main { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.ff-pkg-amount { font-size: 1.3rem; font-weight: 800; line-height: 1.05; color: var(--white); letter-spacing: -.01em; }
+.ff-pkg-unit { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.ff-pkg-name { font-size: .9rem; font-weight: 700; line-height: 1.3; }
+.ff-pkg-price { margin-top: auto; padding-top: .35rem; font-size: 1.02rem; font-weight: 800; color: var(--text); }
+[data-theme="light"] .ff-pkg { background: #ffffff; }
+[data-theme="light"] .ff-pkg:hover { background: #fdfdfd; border-color: rgba(0,0,0,.22); box-shadow: 0 14px 28px -16px rgba(0,0,0,.35); }
+[data-theme="light"] .ff-pkg-amount { color: var(--text); }
+[data-theme="light"] .ff-pkg-price { color: var(--text); }
+[data-theme="light"] .ff-pkg.is-active { background: linear-gradient(180deg, rgba(229,9,20,.07), rgba(229,9,20,.03)), #ffffff; border-color: var(--red); box-shadow: 0 0 0 4px rgba(229,9,20,.10); }
+[data-theme="light"] .ff-pkg.is-active .ff-pkg-name { color: var(--text); }
+[data-theme="light"] .ff-pkg.is-active .ff-pkg-price { color: var(--text); }
+[data-theme="light"] .ff-pkg-tile { background: rgba(2,132,199,.10); box-shadow: inset 0 0 0 1px rgba(2,132,199,.28); }
+[data-theme="light"] .ff-pkg--alt .ff-pkg-tile { background: rgba(217,119,6,.10); box-shadow: inset 0 0 0 1px rgba(217,119,6,.30); }
