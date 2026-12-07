@@ -2391,12 +2391,20 @@ function bindFreeFireOrder(waNumber) {
   };
 
   const renderFFPackages = () => {
-    packages.innerHTML = ffPackages.map((pkg, index) =>
-      '<button type="button" class="ff-pkg" data-ff-pkg="' + index + '" aria-pressed="false">' +
-      '<span class="ff-pkg-name">' + escapeHtml(pkg.label) + '</span>' +
-      '<span class="ff-pkg-price">' + formatMoney(pkg.price) + '</span>' +
-      '</button>'
-    ).join('');
+    packages.innerHTML = ffPackages.map((pkg, index) => {
+      // Arena-style card (presentation only — same labels, prices and
+      // selection flow): diamond packs get a big amount + small unit,
+      // every card gets the gem tile and the selected check chip.
+      const dm = /^(\d+)\s+Diamond\b/.exec(pkg.label);
+      const main = dm
+        ? '<span class="ff-pkg-amount">' + dm[1] + '</span><span class="ff-pkg-unit">Diamond</span>'
+        : '<span class="ff-pkg-name">' + escapeHtml(pkg.label) + '</span>';
+      return '<button type="button" class="ff-pkg' + (dm ? '' : ' ff-pkg--alt') + '" data-ff-pkg="' + index + '" aria-pressed="false">' +
+        '<span class="ff-pkg-top"><span class="ff-pkg-tile" aria-hidden="true"><span class="ff-pkg-gem"></span></span><span class="ff-pkg-check" aria-hidden="true">✓</span></span>' +
+        '<span class="ff-pkg-main">' + main + '</span>' +
+        '<span class="ff-pkg-price">' + formatMoney(pkg.price) + '</span>' +
+        '</button>';
+    }).join('');
     packages.querySelectorAll('[data-ff-pkg]').forEach((button, index) => {
       button.onclick = () => {
         selected.pkg = ffPackages[index];
@@ -2453,6 +2461,12 @@ function bindFreeFireOrder(waNumber) {
   const heroGamingTopup = $('hero-gaming-topup');
   if (heroGamingTopup) {
     heroGamingTopup.onclick = () => {
+      openFreeFireProduct();
+    };
+  }
+  const gtFreefire = $('gt-freefire');
+  if (gtFreefire) {
+    gtFreefire.onclick = () => {
       openFreeFireProduct();
     };
   }
