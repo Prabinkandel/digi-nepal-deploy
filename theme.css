@@ -6783,43 +6783,44 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 /* ══════════════════════════════════════════════════════════════════
    §28. GAME ARENA BANNER (owner reference photo, 2026-12-07)
    Glowing red-bordered banner between the hero and Recently Viewed:
-   gamepad identity block | four game tiles | Top Up Now button,
-   thin vertical dividers between the three parts. Every part links
-   to the in-site gaming page (/gaming). The card keeps its dark red
-   look in both themes, exactly as in the owner's photo. Artwork is
-   the Game Arena project's own game tiles (embedded in index.html).
+   plain-gamepad identity block | four game logo tiles | Top Up Now
+   button, thin vertical dividers between the three parts. Every part
+   links to the in-site gaming page (/gaming). The card keeps its dark
+   red look in both themes, exactly as in the owner's photo.
+   V2 (photo-true rebuild): every size inside the banner is set in cqw
+   (1% of the banner's own content width), so the whole layout scales
+   with the exact proportions of the reference photo at any phone
+   width. Nothing can wrap, shrink or shift: tile images are fixed
+   squares (aspect-ratio 1/1) and every label reserves a fixed
+   two-line height, so the row never moves while images load. Tile
+   artwork is cropped from the owner's reference photo itself — the
+   games' real logos on dark squares — embedded in index.html.
    ══════════════════════════════════════════════════════════════════ */
 .ga-banner-section { padding: .35rem 0 .15rem; }
-.ga-banner { position: relative; display: grid; grid-template-columns: minmax(0, auto) 1px minmax(0, 1fr) 1px auto; align-items: center; gap: .8rem; padding: .8rem .95rem; border: 1px solid rgba(255, 64, 78, .6); border-radius: 1.1rem; background: linear-gradient(100deg, #3d040b 0%, #1c0207 42%, #2a030a 78%, #4a0510 100%); box-shadow: 0 0 24px rgba(255, 32, 48, .30), inset 0 0 28px rgba(255, 32, 48, .10); overflow: hidden; }
+.ga-banner { container-type: inline-size; position: relative; display: flex; align-items: center; gap: 9px; gap: clamp(8px, 2.4vw, 26px); padding: 5px 10px; border: 1px solid rgba(255, 64, 78, .6); border-radius: 12px; background: linear-gradient(100deg, #3d040b 0%, #1c0207 42%, #2a030a 78%, #4a0510 100%); box-shadow: 0 0 24px rgba(255, 32, 48, .30), inset 0 0 28px rgba(255, 32, 48, .10); overflow: hidden; }
+@media (min-width: 621px) {
+  .ga-banner { padding: 14px 18px; border-radius: 22px; }
+}
 .ga-banner::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 55%, rgba(255, 45, 60, .16) 78%, rgba(255, 45, 60, .30) 100%); pointer-events: none; }
-.ga-banner-id { position: relative; display: flex; align-items: center; gap: .65rem; min-width: 0; text-decoration: none; }
+.ga-banner-id { position: relative; display: flex; align-items: center; gap: 10px; gap: 3cqw; flex: 0 0 auto; min-width: 0; text-decoration: none; }
 .ga-banner-icon { flex: 0 0 auto; display: grid; place-items: center; }
-.ga-banner-icon svg { width: 46px; height: 46px; display: block; }
-.ga-banner-icon svg path { fill: #f22633; }
+.ga-banner-icon svg { width: 24px; width: min(6.7cqw, 54px); height: auto; display: block; }
+.ga-banner-icon svg .ga-pad { fill: #f22633; }
+.ga-banner-icon svg .ga-cut { fill: #2a0308; }
 .ga-banner-text { display: flex; flex-direction: column; min-width: 0; }
-.ga-banner-text strong { color: #fff; font-size: 1.22rem; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; white-space: nowrap; }
-.ga-banner-sub { color: #ff4653; font-size: .98rem; font-weight: 700; line-height: 1.15; }
-.ga-banner-text small { color: rgba(255, 255, 255, .62); font-size: .74rem; margin-top: .18rem; white-space: nowrap; }
-.ga-banner-div { width: 1px; align-self: stretch; background: rgba(255, 255, 255, .20); }
-.ga-banner-games { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-.ga-game { display: flex; flex-direction: column; align-items: center; gap: .32rem; min-width: 0; text-decoration: none; color: #fff; font-size: .72rem; font-weight: 600; line-height: 1.15; text-align: center; }
-.ga-game img { width: 100%; max-width: 54px; aspect-ratio: 1 / 1; height: auto; border-radius: .65rem; object-fit: cover; display: block; }
-.ga-banner-cta { position: relative; flex: 0 0 auto; background: #e8102a; color: #fff; font-size: .95rem; font-weight: 800; line-height: 1.22; text-align: center; text-decoration: none; padding: .62rem .9rem; border-radius: .75rem; box-shadow: 0 8px 20px rgba(255, 32, 48, .38); white-space: nowrap; }
+.ga-banner-text strong { color: #fff; font-size: 13px; font-size: min(3.2cqw, 22px); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; }
+.ga-banner-sub { color: #ff4653; font-size: 11px; font-size: min(2.75cqw, 19px); font-weight: 700; line-height: 1.15; margin-top: 1px; margin-top: .35cqw; white-space: nowrap; }
+.ga-banner-text small { color: rgba(255, 255, 255, .66); font-size: 9px; font-size: min(2.2cqw, 15px); line-height: 1.2; margin-top: 3px; margin-top: .85cqw; white-space: nowrap; }
+.ga-banner-div { flex: 0 0 auto; width: 1px; height: 34px; height: min(10cqw, 96px); background: rgba(255, 255, 255, .22); }
+.ga-banner-games { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; }
+.ga-game { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #fff; }
+.ga-game img { width: 28px; width: min(8.15cqw, 56px); height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 21%; display: block; flex: 0 0 auto; background: #12030a; }
+.ga-label { margin-top: 2px; margin-top: .6cqw; height: 2.4em; font-size: 8px; font-size: min(1.95cqw, 14px); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.ga-label span { display: block; white-space: nowrap; }
+.ga-banner-cta { position: relative; flex: 0 0 auto; background: #e8102a; color: #fff; font-size: 11px; font-size: min(2.75cqw, 19px); font-weight: 800; line-height: 1.25; text-align: center; text-decoration: none; padding: 6px 10px; padding: 1.5cqw 2.7cqw; border-radius: 10px; border-radius: 1.7cqw; box-shadow: 0 8px 20px rgba(255, 32, 48, .38); white-space: nowrap; }
 .ga-banner-cta:hover, .ga-banner-cta:focus-visible { background: #f22633; }
 @media (max-width: 620px) {
   /* The banner runs nearly edge-to-edge like the owner's photo:
      drop the container's side padding for this section only. */
   .ga-banner-section .container { width: min(100% - 1rem, var(--container)); padding-inline: 0; }
-}
-@media (max-width: 560px) {
-  .ga-banner { grid-template-columns: minmax(0, 40%) 1px minmax(0, 1fr) 1px auto; gap: .38rem; padding: .55rem .5rem; border-radius: .95rem; }
-  .ga-banner-id { gap: .38rem; }
-  .ga-banner-icon svg { width: 34px; height: 34px; }
-  .ga-banner-text strong { font-size: .8rem; letter-spacing: -.03em; }
-  .ga-banner-sub { font-size: .68rem; }
-  .ga-banner-text small { font-size: .52rem; white-space: normal; line-height: 1.3; margin-top: .1rem; }
-  .ga-banner-games { gap: .25rem; }
-  .ga-game { font-size: .52rem; gap: .2rem; line-height: 1.2; }
-  .ga-game img { max-width: 40px; border-radius: .45rem; }
-  .ga-banner-cta { font-size: .66rem; padding: .45rem .42rem; border-radius: .6rem; }
 }
