@@ -2404,12 +2404,6 @@ function bindFreeFireOrder(waNumber) {
       openFreeFireProduct();
     };
   }
-  const gtFreefire = $('gt-freefire');
-  if (gtFreefire) {
-    gtFreefire.onclick = () => {
-      openFreeFireProduct();
-    };
-  }
 }
 
 function openFreeFireProduct() {
