@@ -1185,16 +1185,30 @@ function selectCategory(category) {
   renderBrowse();
 }
 
+/* §27 (Version B preview, owner voice call 2026-12-07): the bundled
+   square logo tiles (/logos/sq4|sq5/*.webp) are logo lockups whose
+   artwork fills the whole square, so the banner's cover fit crops
+   them top and bottom — for these the product view must show the
+   FULL photo (theme.css §27 gives .pd-img-contain the contain fit).
+   Netflix and Spotify tiles are the owner's explicit exceptions and
+   keep the cover treatment. Product view only — cards are untouched. */
+const LOGO_TILE_KEEP_COVER = /\/(netflix-4k|spotify-premium|spotify-premium-v2)\.webp$/;
+function isLogoTileSrc(src) {
+  const p = String(src || '').split('?')[0];
+  return /^\/logos\/sq[45]\//.test(p) && !LOGO_TILE_KEEP_COVER.test(p);
+}
+
 function detailVisual(product) {
   const brandVisual = getBrandEmblem(product.name);
+  const fitCls = (src) => isLogoTileSrc(src) ? ' class="pd-img-contain"' : '';
   const overrideLogo = brandLogoOverrideFor(product.name);
-  if (overrideLogo) return '<img src="' + overrideLogo + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')">';
+  if (overrideLogo) return '<img' + fitCls(overrideLogo) + ' src="' + overrideLogo + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')">';
   if (!product.image_url) {
     const logo = brandLogoFor(product.name);
-    if (logo) return '<img src="' + logo + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')">';
+    if (logo) return '<img' + fitCls(logo) + ' src="' + logo + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')">';
     return '<div class="brand-detail-emblem">' + brandVisual + '</div>';
   }
-  return '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">' +
+  return '<img' + fitCls(product.image_url) + ' src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name) + '" loading="eager" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">' +
     '<div class="brand-detail-emblem" style="display:none">' + brandVisual + '</div>';
 }
 
@@ -1464,7 +1478,7 @@ function renderGroupDetail(group, preselectVariantId) {
   $('product-detail').innerHTML = '<div class="pd-shell pv-shell">' +
     '<div class="pd-scroll pv-scroll">' +
       '<div class="pd-banner pv-banner">' + detailVisual({ name: group.name, image_url: group.image_url || fallback.image_url }) +
-        '<button type="button" class="pv-back" id="pv-back" aria-label="Back to products">←</button>' +
+        '<button type="button" class="pv-back" id="pv-back" aria-label="Back to products"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>' +
         (group.stockOut ? '<span class="stock-out-banner">Out of Stock</span>' : '') +
         '<div class="pd-badges" id="pd-badges">' + popupBadgesFor(fallback) + '</div></div>' +
       '<div class="pd-layout pv-layout">' +

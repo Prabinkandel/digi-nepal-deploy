@@ -6753,3 +6753,29 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .ezd-msg-note { margin: 0 0 .7rem; color: var(--text-muted); font-size: .85rem; }
 .ezd-msg { margin: 0; padding: .9rem; border: 1px solid var(--line-strong); border-radius: .8rem; background: var(--surface); color: var(--text); font-family: inherit; font-size: .84rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; text-align: left; transition: box-shadow var(--motion-base, 200ms); }
 .ezd-msg-flash { box-shadow: 0 0 0 3px var(--red); }
+
+/* ══════════════════════════════════════════════════════════════════
+   §27. PRODUCT VIEW — FULL LOGO-TILE PHOTO + CENTRED BUTTON GLYPHS
+   (Version B preview, owner voice call 2026-12-07)
+   1. FULL PHOTO. The banner img rule above (§17-era: width/height
+      100%, object-fit cover) crops the bundled square logo tiles
+      (/logos/sq4|sq5/*.webp — ChatGPT Plus, ElevenLabs, Super
+      Duolingo, Claude AI and the other logo lockups) top and bottom.
+      app.js detailVisual() tags those imgs .pd-img-contain; here
+      they get the contain fit, so the whole artwork paints inside
+      the banner on its flat surround. Netflix and Spotify tiles keep
+      cover (owner's exceptions, handled in app.js). Banner box,
+      badges and every other product's treatment are unchanged.
+   2. CENTRED GLYPHS. The product view's back and close (×) buttons
+      painted their icons slightly low — a plain button's text line
+      box, and for the ← a fallback-font glyph drawn low in its em
+      box (measured +3px of ink offset even with the line box
+      centred). Both buttons become flex boxes with line-height 1,
+      and the back arrow is now an inline SVG (app.js, same stroke
+      style as the site's other icons), so both icons sit dead
+      centre on every device. Button size, position, colours and
+      borders are unchanged.
+   ══════════════════════════════════════════════════════════════════ */
+.pd-banner img.pd-img-contain { object-fit: contain; }
+.pv-back { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
+.product-dialog .dialog-close { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
