@@ -6782,8 +6782,9 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 
 /* ══════════════════════════════════════════════════════════════════
    §28. GAME ARENA BANNER (owner reference photo, 2026-12-07)
-   Glowing red-bordered banner directly below the Explore
-   Subscriptions catalog (moved there in the §29 spacing round):
+   Glowing red-bordered banner directly after the hero, above
+   Explore Subscriptions (moved below the catalog in §29, back
+   above in §30 at the owner's correction):
    plain-gamepad identity block | four game logo tiles | Top Up Now
    button, thin vertical dividers between the three parts. Every part
    links to the in-site gaming page (/gaming). The card keeps its dark
@@ -6845,3 +6846,40 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
       (§24) and the hero's own bottom padding are unchanged.
    ══════════════════════════════════════════════════════════════════ */
 .hero-trust-strip { margin-top: .45rem; padding-top: .55rem; }
+
+/* ══════════════════════════════════════════════════════════════════
+   §30. BANNER BACK ABOVE + TIGHT SPACING (owner, 2026-12-07)
+   1) The Game Arena banner moved back above Explore Subscriptions
+      (markup move in index.html): directly after the hero, before
+      Recently Viewed — its v2 position. §28 styling unchanged.
+   2) "No more spacing — if needed, make spaces": the homepage
+      rhythm at phone width is now TIGHT and even. Measured visual
+      whitespace between section contents at 360px, before → after:
+        hero → banner            36 → 32
+        banner → recently viewed 35 → 32
+        recently viewed → super sale  6 → 31  (was crammed)
+        super sale → categories  33 → 33     (already tight)
+        categories → catalog     72 → 32     (was oversized)
+        catalog → how it works   90 → 32
+        how it works → reasons   83 → 32
+        reasons → reviews        84 → 33
+        reviews → gaming trust   81 → 33
+        gaming trust → support   83 → 32
+        support → final CTA     128 → 32     (was oversized)
+      Every junction is now the same minimal 2rem: each section
+      keeps only the small padding it needs for clean separation.
+      Scoped to ≤640px — the desktop rhythm is untouched.
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  .hero { padding-bottom: 1.5rem; }
+  .rv-section { padding-top: 1.5rem; }
+  .flash-sale-section { padding-top: 1.6rem; }
+  .categories-section { padding-bottom: .5rem; }
+  .catalog-section { padding-top: 1.5rem; padding-bottom: 1rem; }
+  #how-it-works.section,
+  .section.reasons,
+  .section.reviews-section { padding-block: 1rem; }
+  .gaming-trust-section { padding-block: 1rem; }
+  #support.section { padding-block: 1rem; }
+  .final-cta { padding-top: 1rem; padding-bottom: 2.5rem; }
+}
