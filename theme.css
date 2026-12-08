@@ -6883,3 +6883,14 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   #support.section { padding-block: 1rem; }
   .final-cta { padding-top: 1rem; padding-bottom: 2.5rem; }
 }
+
+/* --- Owner gap fix (2026-12-08): hero -> Game Arena banner, 641-899px ---
+   The tight-rhythm block above is scoped to <=640px, but a viewport in
+   the 641-899px band fell back to an older hero rule
+   (padding-bottom: 2.5rem), leaving a 48px gap between the hero trust
+   strip and the Game Arena banner where every other junction is 32px.
+   Extend the same tight padding across the whole sub-desktop band.
+   Desktop (>=900px, 3.4rem) is untouched. */
+@media (max-width: 899px) {
+  .hero { padding-bottom: 1.5rem; }
+}
