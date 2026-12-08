@@ -4,16 +4,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Gaming top-ups in Nepal — Free Fire diamond top up by Player ID, plus every game top-up in the catalogue. Pay with eSewa, Khalti or Bank QR; diamonds land minutes after receipt verification.">
+  <meta name="description" content="Digi Game Arena — top up Free Fire, PUBG Mobile, Mobile Legends and more in Nepal. Pick your game and package, enter your Player ID, order on WhatsApp. Pay with eSewa, Khalti or Bank QR.">
   <meta name="robots" content="index, follow">
   <meta name="author" content="Digi Prime Nepal">
   <link rel="canonical" href="https://www.diginepalnp.com/gaming">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.diginepalnp.com/gaming">
-  <meta property="og:title" content="Gaming Top-Up in Nepal — Free Fire Diamonds & Game Top-Ups | Digi Prime Nepal">
-  <meta property="og:description" content="Gaming top-ups in Nepal — Free Fire diamond top up by Player ID, plus every game top-up in the catalogue. Pay with eSewa, Khalti or Bank QR; diamonds land minutes after receipt verification.">
+  <meta property="og:title" content="Digi Game Arena — Game Top-Up in Nepal | Digi Prime Nepal">
+  <meta property="og:description" content="Top up Free Fire diamonds, PUBG Mobile UC, Mobile Legends diamonds and more with just your Player ID. Order on WhatsApp, delivered in minutes.">
   <meta property="og:image" content="https://www.diginepalnp.com/logo%20mm.png?v=1">
-  <title>Gaming Top-Up in Nepal — Free Fire Diamonds & Game Top-Ups | Digi Prime Nepal</title>
+  <title>Digi Game Arena — Game Top-Up in Nepal | Digi Prime Nepal</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -25,7 +25,8 @@
   <script>(function(){try{var t=localStorage.getItem('dn-theme');if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();</script>
   <link rel="stylesheet" href="tokens.css?v=101">
   <link rel="stylesheet" href="pages.css?v=102">
-  <link rel="stylesheet" href="theme.css?v=151">
+  <link rel="stylesheet" href="theme.css?v=179">
+  <link rel="stylesheet" href="arena.css?v=100">
 </head>
 
 <body>
@@ -41,20 +42,55 @@
   <main>
     <section class="page-hero">
       <div class="container">
-        <p class="eyebrow">GAMING TOP-UP</p>
-        <h1>Gaming top-ups, <em>sorted in minutes.</em></h1>
-        <p class="page-intro">Top up Free Fire diamonds with just your Player ID, or browse every game top-up in the catalogue. Local payments, receipt-verified orders, and a Nepal support team online 24/7.</p>
+        <p class="eyebrow">DIGI GAME ARENA</p>
+        <h1>Top up your game, <em>sorted in minutes.</em></h1>
+        <p class="page-intro">Pick your game, choose a package and enter your Player ID — no password ever needed. Order on WhatsApp, pay with eSewa, Khalti or Bank QR, and your top-up lands within minutes.</p>
       </div>
     </section>
 
     <section class="page-body">
       <div class="container">
-        <div class="hub-cards">
-          <a class="hub-card" href="/#free-fire"><strong>Free Fire Diamonds</strong><span>Pick a diamond pack, enter your Player ID, order on WhatsApp.</span><span class="hub-card-cta">Top up now →</span></a>
-          <a class="hub-card" href="/#category=gaming"><strong>All game top-ups</strong><span>Browse the full Gaming category in the catalogue.</span><span class="hub-card-cta">Browse gaming →</span></a>
+        <div class="arena-steps">
+          <div class="arena-step" id="step-game">
+            <div class="arena-step-head"><span class="arena-step-num">1</span><h2>Choose your game</h2></div>
+            <div class="arena-games" id="arena-games"></div>
+          </div>
+
+          <div class="arena-step" id="step-package">
+            <div class="arena-step-head"><span class="arena-step-num">2</span><h2>Select package</h2><span class="arena-step-note" id="arena-pkg-note"></span></div>
+            <div class="arena-packages" id="arena-packages"></div>
+          </div>
+
+          <div class="arena-step" id="step-details">
+            <div class="arena-step-head"><span class="arena-step-num">3</span><h2>Your details</h2></div>
+            <div class="arena-fields">
+              <label class="arena-field"><span id="arena-id-label">Player UID</span><input id="arena-id" type="text" autocomplete="off" spellcheck="false"></label>
+              <label class="arena-field" id="arena-zone-wrap" hidden><span id="arena-zone-label">Zone ID</span><input id="arena-zone" type="text" autocomplete="off" spellcheck="false"></label>
+            </div>
+            <p class="arena-error" id="arena-error" hidden></p>
+            <div class="arena-pay">
+              <span class="arena-pay-label">Payment method</span>
+              <div class="arena-pay-btns" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="arena-pay-btn is-active" data-method="eSewa" role="radio" aria-checked="true">eSewa</button>
+                <button type="button" class="arena-pay-btn" data-method="Khalti" role="radio" aria-checked="false">Khalti</button>
+                <button type="button" class="arena-pay-btn" data-method="Bank QR" role="radio" aria-checked="false">Bank QR</button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div class="arena-summary" id="arena-summary">
+          <div class="arena-summary-info">
+            <span class="arena-sum-name" id="arena-sum-name">Select a package</span>
+            <b id="arena-sum-price"></b>
+            <small class="arena-sum-meta" id="arena-sum-meta"></small>
+          </div>
+          <button type="button" class="arena-order-btn" id="arena-order">Order on WhatsApp</button>
+        </div>
+        <p class="arena-note">We only ever need your game ID — never your game password. Pay after ordering on WhatsApp; your top-up is delivered as soon as the payment is confirmed.</p>
+
         <div class="section-heading"><p class="eyebrow">TOP UP HELP</p><h2>Common questions from gamers</h2></div>
-        <div class="faq-list"><details><summary>How fast will I get my top-up?<span>+</span></summary><p>Top-ups are delivered as soon as your payment receipt is verified. In most cases the diamonds are in your game account within minutes of confirming the payment.</p></details><details><summary>Is it safe to top up from Digi Prime Nepal?<span>+</span></summary><p>Absolutely. Your game account and payment information are kept secure. We only ever need your Player ID — never your game password.</p></details><details><summary>What do I need to provide for a Free Fire top-up?<span>+</span></summary><p>Just your correct Free Fire Player ID (UID) and the package you want. You can find your UID inside Free Fire on your profile screen.</p></details><details><summary>Which payment methods can I use?<span>+</span></summary><p>eSewa, Khalti, and bank transfer/QR. You'll confirm your preferred method before sending the order on WhatsApp.</p></details><details><summary>What if my top-up is delayed?<span>+</span></summary><p>Delays are rare. If anything looks off, message us on WhatsApp with your order details — our support team is online 24/7.</p></details></div>
+        <div class="faq-list"><details><summary>How fast will I get my top-up?<span>+</span></summary><p>Top-ups are delivered as soon as your payment is confirmed on WhatsApp. Most games are topped up within 1–15 minutes, depending on the game.</p></details><details><summary>Is it safe to top up from Digi Prime Nepal?<span>+</span></summary><p>Absolutely. We only ever need your Player ID — never your game password — and your payment information is kept secure.</p></details><details><summary>What do I need to provide for a Free Fire top-up?<span>+</span></summary><p>Just your correct Free Fire Player ID (UID) and the package you want. You can find your UID inside Free Fire on your profile screen.</p></details><details><summary>Which payment methods can I use?<span>+</span></summary><p>eSewa, Khalti, and bank transfer/QR. You'll confirm your preferred method before sending the order on WhatsApp.</p></details><details><summary>What if my top-up is delayed?<span>+</span></summary><p>Delays are rare. If anything looks off, message us on WhatsApp with your order details — our support team is online 24/7.</p></details></div>
       </div>
     </section>
 
@@ -83,6 +119,7 @@
   </footer>
   <script src="theme.js?v=110"></script>
   <script src="pages.js?v=101"></script>
+  <script src="arena.js?v=100"></script>
 </body>
 
 </html>

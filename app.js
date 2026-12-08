@@ -2415,7 +2415,9 @@ function bindFreeFireOrder(waNumber) {
   const heroGamingTopup = $('hero-gaming-topup');
   if (heroGamingTopup) {
     heroGamingTopup.onclick = () => {
-      openFreeFireProduct();
+      // Version B preview: the full Game Arena lives on /gaming —
+      // the hero pill goes there, same as the homepage arena banner.
+      window.location.href = '/gaming';
     };
   }
 }
