@@ -6967,3 +6967,33 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
     right: .9rem;
   }
 }
+
+/* ==========================================================================
+   §18. HERO FLOATING CARDS — brisk drift (branch ezd — Version B
+   preview; owner, 2026-12-09: "Animate this field without any
+   slow"). The motion design already existed but never played:
+   animations.css chains a float onto each service card
+   (card-a/b/c-float at 5.8–6.7s) and §3zb floats the product
+   tiles (hero-prod-float at 6.6–8.1s) — too slow, and the
+   declutter block near the top of this file replaced the
+   service cards' whole animation list with the intro alone,
+   so the cards sat still. This block restores the chains at
+   brisk 2.5–3.5s cycles: the same keyframes (base rotation
+   held, translate/rotateY only — transform-only, no layout
+   shift), the same 450ms intro first, staggered starts.
+   Tiles keep their 3D hero-prod-float keyframes, just at the
+   faster per-tile durations. Reduced motion: everything off
+   (animations.css and §3zb already stop these there; repeated
+   here so this block is self-contained).
+   ========================================================================== */
+.card-a { animation: card-a-intro 450ms var(--motion-emphasis) both, card-a-float 2.9s ease-in-out .55s infinite; }
+.card-b { animation: card-b-intro 450ms var(--motion-emphasis) both, card-b-float 3.3s ease-in-out .7s infinite; }
+.card-c { animation: card-c-intro 450ms var(--motion-emphasis) both, card-c-float 3.1s ease-in-out .85s infinite; }
+.hero-prod { animation-duration: 2.9s; }
+.hp-1 { animation-duration: 2.6s; }
+.hp-2 { animation-duration: 3.2s; }
+.hp-3 { animation-duration: 2.8s; }
+.hp-4 { animation-duration: 3.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .card-a, .card-b, .card-c, .hero-prod { animation: none; }
+}
