@@ -6894,3 +6894,63 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @media (max-width: 899px) {
   .hero { padding-bottom: 1.5rem; }
 }
+
+/* ==========================================================================
+   §17. FLOATING WHATSAPP HELP BUTTON (branch ezd — Version B preview;
+   owner order 2026-12-09: "WhatsApp redirect option for direct help").
+   A round green chat-for-help button (class .wa-help-float) created on
+   load by app.js (homepage, reviews) and pages.js (prices, faqs,
+   how-it-works, about, contact, privacy, terms, refund) from one shared
+   snippet, so every store page gets it consistently. The admin panel
+   loads neither file and the /arena/ app is separate, so the button
+   never appears in either.
+   Geometry: 56px circle, bottom-right, z-index matched to the existing
+   order float (990). On pages with no other bottom chrome it docks at
+   the plain corner offset. On the homepage the "Order via WhatsApp"
+   float (#whatsapp-float) already owns that corner, so the creator adds
+   .wa-help-float--stacked and this button sits one float-height above
+   it: at <=639px it rides the same bottom-nav + safe-area band the
+   order float uses (mobile-ux.css), at >=640px it clears the order
+   pill (~50px tall, bottom: 2rem). Product / checkout / auth flows are
+   native <dialog> elements (top layer), so the button can never cover
+   their CTAs or the checkout step bars.
+   ========================================================================== */
+.wa-help-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 990;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .25);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.wa-help-float svg { width: 30px; height: 30px; fill: #fff; flex: 0 0 auto; }
+.wa-help-float:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .4), 0 3px 8px rgba(0, 0, 0, .3);
+}
+.wa-help-float:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (min-width: 640px) {
+  .wa-help-float { right: 2rem; bottom: 2rem; }
+  /* Homepage, >=640px: stack above the "Order via WhatsApp" pill. */
+  .wa-help-float--stacked { bottom: calc(2rem + 50px + .75rem); }
+}
+@media (max-width: 639px) {
+  /* Homepage, <=639px: clear the bottom-nav band (62px + safe area +
+     the order float's own .85rem gap), then the 56px order float. */
+  .wa-help-float--stacked {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px) + .85rem + 56px + .75rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-help-float { transition: none; }
+  .wa-help-float:hover { transform: none; }
+}
