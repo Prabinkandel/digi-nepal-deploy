@@ -819,6 +819,12 @@ function fastItems(name) {
 /* Paint the browse grid from a products array (fast source or live). */
 function paintBrowse(products) {
   browseGroupsAll = groupProducts(products);
+  /* Keep the group lookup in sync with the painted catalogue: since
+     the fast paint sets browseReady, loadProducts() early-returns and
+     its fetch (the only other place groupByKey was built) never runs,
+     which would leave card Buy/View clicks with no group to open. */
+  state.groups = browseGroupsAll;
+  state.groupByKey = new Map(browseGroupsAll.map(g => [g.key, g]));
   browseReady = true;
   buildFilterSheet();
   const section = $('catalog');
