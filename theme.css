@@ -6896,61 +6896,74 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 }
 
 /* ==========================================================================
-   §17. FLOATING WHATSAPP HELP BUTTON (branch ezd — Version B preview;
-   owner order 2026-12-09: "WhatsApp redirect option for direct help").
-   A round green chat-for-help button (class .wa-help-float) created on
-   load by app.js (homepage, reviews) and pages.js (prices, faqs,
-   how-it-works, about, contact, privacy, terms, refund) from one shared
-   snippet, so every store page gets it consistently. The admin panel
-   loads neither file and the /arena/ app is separate, so the button
-   never appears in either.
-   Geometry: 56px circle, bottom-right, z-index matched to the existing
-   order float (990). On pages with no other bottom chrome it docks at
-   the plain corner offset. On the homepage the "Order via WhatsApp"
-   float (#whatsapp-float) already owns that corner, so the creator adds
-   .wa-help-float--stacked and this button sits one float-height above
-   it: at <=639px it rides the same bottom-nav + safe-area band the
-   order float uses (mobile-ux.css), at >=640px it clears the order
-   pill (~50px tall, bottom: 2rem). Product / checkout / auth flows are
-   native <dialog> elements (top layer), so the button can never cover
-   their CTAs or the checkout step bars.
+   §17. WHATSAPP ORDER FLOAT — one on every store page (branch ezd —
+   Version B preview; owner, 2026-12-09: exactly one WhatsApp float,
+   the original #whatsapp-float design — round glyph button on
+   mobile, labelled "Order via WhatsApp" pill on desktop).
+   The homepage carries the float as static markup in index.html,
+   styled there by storefront-polish.css + mobile-ux.css. app.js
+   (reviews) and pages.js (prices, faqs, how-it-works, about,
+   contact, privacy, terms, refund) create the identical float —
+   same markup, classes and wa.me link — from one guarded snippet.
+   Those pages do not load storefront-polish.css, so this block
+   carries the float's styles in theme.css, the one stylesheet
+   every store page loads. Declarations mirror the float's
+   effective homepage styles: the storefront-polish base, the
+   declutter block's animation:none (near the top of this file)
+   and the ≤768px flat-green override (§ above). The admin panel
+   never creates the element and /arena/ is a separate app, so
+   neither ever shows it.
    ========================================================================== */
-.wa-help-float {
+.whatsapp-float {
   position: fixed;
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: 2rem;
+  right: 2rem;
   z-index: 990;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #25D366;
-  color: #fff;
+  gap: .65rem;
+  padding: .75rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+  color: #fff !important;
   text-decoration: none;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .25);
-  transition: transform .2s ease, box-shadow .2s ease;
+  font-weight: 750;
+  font-size: .88rem;
+  box-shadow: 0 6px 24px rgba(37, 211, 102, .45), 0 2px 8px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+  animation: none;
 }
-.wa-help-float svg { width: 30px; height: 30px; fill: #fff; flex: 0 0 auto; }
-.wa-help-float:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .4), 0 3px 8px rgba(0, 0, 0, .3);
+.whatsapp-float .whatsapp-icon { fill: #fff; width: 24px; height: 24px; }
+.whatsapp-float:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 10px 30px rgba(37, 211, 102, .55), 0 4px 12px rgba(0, 0, 0, .4);
 }
-.wa-help-float:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-@media (min-width: 640px) {
-  .wa-help-float { right: 2rem; bottom: 2rem; }
-  /* Homepage, >=640px: stack above the "Order via WhatsApp" pill. */
-  .wa-help-float--stacked { bottom: calc(2rem + 50px + .75rem); }
+/* ≤768px: the homepage's flat-green treatment (same override as § above). */
+@media (max-width: 768px) {
+  .whatsapp-float { background: #22b358; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
 }
-@media (max-width: 639px) {
-  /* Homepage, <=639px: clear the bottom-nav band (62px + safe area +
-     the order float's own .85rem gap), then the 56px order float. */
-  .wa-help-float--stacked {
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px) + .85rem + 56px + .75rem);
+/* ≤600px: round glyph-only button, as on the homepage. */
+@media (max-width: 600px) {
+  .whatsapp-float {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    padding: .75rem;
+    border-radius: 50%;
+    width: 3.5rem;
+    height: 3.5rem;
+    justify-content: center;
   }
+  .whatsapp-float span { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .wa-help-float { transition: none; }
-  .wa-help-float:hover { transform: none; }
+/* Homepage ≤639px: the mobile bottom nav owns the bottom edge, so
+   the float rides above it — the same offset mobile-ux.css gives
+   it there (nav 62px + safe area + .85rem). Scoped with :has() so
+   sub-pages without the nav keep the plain corner dock above. */
+@media (max-width: 639px) {
+  body:has(.mob-bottom-nav) .whatsapp-float {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px) + .85rem);
+    right: .9rem;
+  }
 }
