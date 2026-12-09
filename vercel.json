@@ -68,6 +68,11 @@
       "source": "/reviews.html",
       "destination": "/reviews",
       "permanent": true
+    },
+    {
+      "source": "/super-sale.html",
+      "destination": "/super-sale",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -130,6 +135,10 @@
     {
       "source": "/reviews",
       "destination": "/reviews.html"
+    },
+    {
+      "source": "/super-sale",
+      "destination": "/super-sale.html"
     },
     {
       "source": "/(.*)",
