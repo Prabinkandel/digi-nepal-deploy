@@ -3551,7 +3551,10 @@ init();
    can create a real production order. On confirm, the EXISTING Order
    Confirmed screen design is shown, plus a preview box carrying the
    exact WhatsApp message (built by the live
-   buildWhatsAppOrderMessage, unchanged) — wa.me is never opened. */
+   buildWhatsAppOrderMessage, unchanged). Since 2026-12-09 (owner's
+   order) the confirmed screen also auto-opens that wa.me link in a
+   new tab 2 seconds after it shows, mirroring the live site — only
+   the order itself is fake; the message and hand-off are real. */
 
 /* Nepali mobile rule, mirroring the live guest-order endpoint: the
    number normalizes to 977XXXXXXXXX (an optional 977 or 0 prefix is
@@ -3850,9 +3853,14 @@ async function ezdConfirm() {
 
 /* The EXISTING Order Confirmed screen (same markup and classes as
    showOrderConfirmed) plus one extra card: the exact WhatsApp
-   message this order would open with. In this preview the WhatsApp
-   button does NOT navigate and nothing auto-opens — it simply
-   highlights the message box. */
+   message this order opens with. Owner order 2026-12-09: mirror
+   the live screen's behaviour — 2 seconds after the screen shows,
+   WhatsApp auto-opens in a new tab with that message; the
+   "Order via WhatsApp" button is the manual fallback (it cancels
+   the pending auto-open, then opens the same link). Only the
+   order is fabricated; the message and the hand-off are real. */
+let ezdConfirmedTimer = null;
+let ezdConfirmedToken = 0;
 function ezdShowConfirmed(info, message) {
   const ref = paymentReference(info.order);
   const first = String(info.customerName || '').trim().split(/\s+/)[0];
@@ -3869,7 +3877,7 @@ function ezdShowConfirmed(info, message) {
       '</div>' +
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
       '<div class="oc-card ezd-msg-card"><h3>Your WhatsApp message</h3>' +
-        '<p class="ezd-msg-note">Preview only — WhatsApp does not open here. On the live site this exact message opens in WhatsApp:</p>' +
+        '<p class="ezd-msg-note">Preview only — this test order was not really placed. WhatsApp opens in 2 seconds with this exact message:</p>' +
         '<pre class="ezd-msg" id="ezd-msg">' + escapeHtml(message) + '</pre></div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><button type="button" class="button button-whatsapp" id="oc-wa">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></button>' +
@@ -3877,10 +3885,20 @@ function ezdShowConfirmed(info, message) {
       '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
     '</div>';
   showDialog('confirmed-dialog');
+  const token = ++ezdConfirmedToken;
+  clearTimeout(ezdConfirmedTimer);
+  ezdConfirmedTimer = setTimeout(() => {
+    if (token !== ezdConfirmedToken) return;
+    const dlg = $('confirmed-dialog');
+    if (dlg && dlg.open) window.open(info.waUrl, '_blank');
+  }, 2000);
   const wa = $('oc-wa');
-  if (wa) wa.onclick = () => { const m = $('ezd-msg'); if (m) { m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); m.classList.add('ezd-msg-flash'); setTimeout(() => m.classList.remove('ezd-msg-flash'), 900); } };
+  if (wa) wa.onclick = () => {
+    if (token === ezdConfirmedToken) { clearTimeout(ezdConfirmedTimer); ezdConfirmedToken++; }
+    window.open(info.waUrl, '_blank', 'noopener');
+  };
   const home = $('oc-home');
-  if (home) home.onclick = () => { closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  if (home) home.onclick = () => { ezdConfirmedToken++; clearTimeout(ezdConfirmedTimer); closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 }
 
 /* =========================================================
