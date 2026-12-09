@@ -3092,25 +3092,41 @@ function browseCard(group) {
   const backdropHtml = backdropUrl
     ? '<span class="card-ambient" style="background-image:url(\'' + escapeHtml(backdropUrl) + '\')" aria-hidden="true"></span>'
     : '';
-  /* Badges: ONLY the product's own badge when it carries one, in the
-     corner lane, as a reference-style pill (browseBadgePill). The
-     discount % is computed from real prices and rides in the price
-     row (as in the reference). No invented labels. */
-  const ownBadge = group.offer_label ? browseBadgePill(group.offer_label) : '';
-  const badgesHtml = ownBadge ? '<div class="card-badges"><div class="badge-slot-left">' + ownBadge + '</div></div>' : '';
+  /* Badge over the artwork's top-left (owner's reference card,
+     2026-12-09): the discount pill — the representative (cheapest)
+     plan's own saving, computed from its real prices — in Digi red.
+     A sold-out family carries a grey Sold Out pill in the same slot;
+     with no saving, the product's own offer badge (browseBadgePill)
+     keeps the slot, as before. No invented labels. */
+  const repSaving = savingsOf(group.rep);
+  const discBadge = group.stockOut
+    ? '<span class="bc-disc is-out">Sold Out</span>'
+    : (repSaving
+        ? '<span class="bc-disc">-' + repSaving.percent + '%</span>'
+        : (group.offer_label ? browseBadgePill(group.offer_label) : ''));
+  const badgesHtml = discBadge ? '<div class="card-badges"><div class="badge-slot-left">' + discBadge + '</div></div>' : '';
   /* Wishlist heart (reference): top-right over the artwork, a real
      localStorage-backed favorite toggle (see favoritesSet). */
   const isFav = favoritesSet.has(group.key);
   const favBtn = '<button type="button" class="fav-btn' + (isFav ? ' is-fav' : '') + '" data-fav="' + escapeHtml(group.key) + '" aria-pressed="' + isFav + '" aria-label="Save ' + escapeHtml(group.name) + ' to favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.7 5c1.7 0 3.3.9 4.3 2.4C13 5.9 14.6 5 16.3 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
   const isFreeFire = group.name.toLowerCase().includes('free fire');
-  const repSaving = savingsOf(group.rep);
+  /* Meta line (reference card): the representative plan's own
+     duration + its first feature, shortened the product-view way
+     (shortFeatureLabel) — "1 Month • 4K Ultra HD". Falls back to
+     the family duration range / plan count when a plan carries no
+     duration or feature of its own. */
   const metaParts = [];
-  if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
+  const repDuration = durationOf(group.rep);
+  if (repDuration) metaParts.push(escapeHtml(repDuration));
+  else if (group.durationLabel) metaParts.push(escapeHtml(group.durationLabel));
   const feat = (featuresOf(group.rep) || [])[0];
-  if (feat) metaParts.push(escapeHtml(feat));
+  if (feat) metaParts.push(escapeHtml(shortFeatureLabel(feat)));
   else if (multi) metaParts.push(group.variants.length + ' plans');
+  /* Price row (reference card): the family minimum price + the
+     representative plan's struck-through was-price. The −% moved
+     to the badge over the artwork — it no longer rides here. */
   const priceRow = '<div class="bc-price"><span class="price">' + formatMoney(group.minPrice) + '</span>' +
-    (repSaving ? '<span class="was-price">' + formatMoney(group.rep.original_price) + '</span><span class="bc-off">-' + repSaving.percent + '%</span>' : '') + '</div>';
+    (repSaving ? '<span class="was-price">' + formatMoney(group.rep.original_price) + '</span>' : '') + '</div>';
   let buyBtn, viewBtn;
   if (isFreeFire) {
     buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-freefire="true"><span class="card-buy-text">Top Up</span></button>';
@@ -3127,8 +3143,16 @@ function browseCard(group) {
     buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   }
-  const cardFeats = featuresOf(group.rep) || [];
-  const featsRow = '<div class="bc-feats"><span>⚡ Instant Delivery</span>' + (cardFeats[1] ? '<span>🛡️ ' + escapeHtml(browseTickLabel(cardFeats[1])) + '</span>' : '') + '</div>';
+  /* Meta row (reference card): the plan's real rating — gold star +
+     number — a hairline separator, then the Instant Delivery tick
+     with a gold bolt. No rating on record → the tick stands alone
+     (ratings are never invented). */
+  const rating = Number(group.rep && group.rep.rating) || 0;
+  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.83 6.06 6.67.72-4.95 4.55 1.32 6.57L12 17.3l-5.87 3.2 1.32-6.57L2.5 9.38l6.67-.72L12 2.6z"/></svg>';
+  const boltSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13 2L4.6 13.4h5.9L9.4 22l8.5-11.5h-6L13 2z"/></svg>';
+  const featsRow = '<div class="bc-rate">' +
+    (rating > 0 ? '<span class="bc-rate-star">' + starSvg + '<b>' + rating.toFixed(1) + '</b></span><span class="bc-rate-sep" aria-hidden="true"></span>' : '') +
+    '<span class="bc-rate-del">' + boltSvg + 'Instant Delivery</span></div>';
   return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
     '<div class="card-body">' +

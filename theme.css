@@ -7048,3 +7048,117 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @media (prefers-reduced-motion: reduce) {
   .hero-prod { animation: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   §31. CATALOG CARD = OWNER'S REFERENCE CARD (2026-12-09, preview
+   only — branch ezd). The owner sent his reference card and ordered
+   it matched exactly, no reinterpretation: a dark card with large
+   rounded corners; the artwork stage (≈1.6:1) carrying the red
+   discount pill over its top-left and the wishlist heart over its
+   top-right; then a compact body — bold name, ONE meta line (the
+   plan's own duration • its first feature), a price row (big price
+   + struck-through was-price — the −% lives in the badge now, not
+   in this row), ONE meta row (gold star + the plan's real rating,
+   a hairline separator, gold bolt + "Instant Delivery"), and a
+   bottom row of FULL-PILL buttons: solid red Buy Now with the cart
+   icon + dark outline View with the eye icon. app.js browseCard
+   emits the matching markup (.bc-disc badge, .bc-rate row); this
+   section re-declares the whole #product-grid .browse-card design
+   after §18 at the same specificity, so §18's earlier composition
+   is fully superseded for browse cards (grid + list + search
+   results — the one renderer). Flash-deal cards, Recently Viewed,
+   the discovery rail and the product view keep their own designs.
+   ══════════════════════════════════════════════════════════════════ */
+#product-grid .browse-card {
+  border-radius: 1.35rem;
+  background: var(--surface, #121216);
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+[data-theme="light"] #product-grid .browse-card { border-color: var(--line-strong); }
+
+/* Artwork stage: wider-than-§18 banner, logo tile cover-filled. */
+#product-grid .browse-card .card-visual { aspect-ratio: 1.6; }
+
+/* Discount pill over the artwork's top-left (badge lane as §18). */
+#product-grid .browse-card .card-badges { top: .55rem; left: .55rem; right: .55rem; }
+.bc-disc {
+  display: inline-flex;
+  align-items: center;
+  background: var(--red);
+  color: #fff;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.01em;
+  padding: .24rem .5rem;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, .35);
+}
+.bc-disc.is-out { background: #3f3f46; box-shadow: none; }
+
+/* Wishlist heart: the reference's larger dark circle. */
+#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; width: 38px; height: 38px; }
+#product-grid .browse-card .fav-btn svg { width: 19px; height: 19px; }
+
+/* Body rhythm. */
+#product-grid .browse-card .card-body { padding: .58rem .65rem .5rem; }
+#product-grid .browse-card h3 {
+  font-size: .95rem;
+  line-height: 1.15;
+  /* §18 sets nowrap (1-line ellipsis); the reference wraps long
+     names to a second line. */
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#product-grid .browse-card .card-meta-line { margin-top: .28rem; font-size: .8rem; line-height: 1.25; }
+#product-grid .browse-card .bc-price { margin-top: .42rem; gap: .5rem; }
+#product-grid .browse-card .bc-price .price { font-size: 1.12rem; font-weight: 850; }
+#product-grid .browse-card .bc-price .was-price { font-size: .8rem; }
+
+/* Rating + delivery row (markup: app.js .bc-rate). */
+.bc-rate { display: flex; align-items: center; gap: .45rem; margin-top: .35rem; font-size: .78rem; min-width: 0; }
+.bc-rate-star { display: inline-flex; align-items: center; gap: .25rem; color: #ffb92e; flex: 0 0 auto; }
+.bc-rate-star svg { width: 13px; height: 13px; }
+.bc-rate-star b { color: var(--text); font-weight: 750; font-size: .78rem; }
+.bc-rate-sep { width: 1px; height: .9em; background: rgba(255, 255, 255, .28); flex: 0 0 auto; }
+[data-theme="light"] .bc-rate-sep { background: rgba(10, 10, 20, .25); }
+.bc-rate-del { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-muted); font-weight: 650; font-size: .7rem; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bc-rate-del svg { color: #ffb92e; flex: 0 0 auto; width: 13px; height: 13px; }
+
+/* Actions: full-pill buttons, Buy wider than View. */
+#product-grid .browse-card .bc-actions { gap: .55rem; padding-top: .45rem; }
+#product-grid .browse-card .bc-actions .card-action {
+  height: 2.02rem;
+  min-height: 2.02rem !important;
+  /* !important: card-premium.css pins .7rem on .card-buy/.card-view. */
+  border-radius: 999px !important;
+  font-size: .84rem !important;
+  padding: 0 .6rem !important;
+}
+#product-grid .browse-card .bc-actions .card-action svg { width: 16px; height: 16px; }
+#product-grid .browse-card .bc-actions .bc-buy .card-buy-text { font-size: .84rem !important; }
+#product-grid .browse-card .bc-actions .bc-buy { flex: 2.05 1 0; }
+#product-grid .browse-card .bc-actions .bc-view { flex: 1 1 0; }
+
+/* List view: the row layout keeps §18's mechanics; the card keeps
+   this section's radius, and its stage loses the flush-top radius
+   the row layout needs. */
+#product-grid.view-list .browse-card { border-radius: 1.35rem; }
+#product-grid.view-list .browse-card .card-visual { border-radius: 0; }
+
+/* Narrow phones: the rating row keeps every element — it just
+   breathes a little tighter (and the body gives it 3px a side). */
+@media (max-width: 640px) {
+  #product-grid .browse-card .card-body { padding-left: .55rem; padding-right: .55rem; }
+  .bc-rate { gap: .35rem; }
+  .bc-rate-star b { font-size: .72rem; }
+  .bc-rate-star svg { width: 12px; height: 12px; }
+  .bc-rate-del { font-size: .64rem; gap: .25rem; }
+  .bc-rate-del svg { width: 12px; height: 12px; }
+}
+@media (max-width: 380px) {
+  .bc-rate-sep { display: none; }
+}
