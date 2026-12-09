@@ -7,8 +7,8 @@ const publicFiles = [
   'index.html', 'prices.html', 'gaming.html', 'faqs.html', 'how-it-works.html', 'reviews.html', 'admin.html', 'about.html', 'contact.html', 'privacy.html', 'terms.html', 'refund.html', '404.html',
   'google2e8793ea43760990.html', 'site.webmanifest',
   'style.css', 'animations.css', 'auth.css', 'storefront-polish.css', 'payment-overrides.css', 'store-ui.css', 'mobile-ux.css',
-  'responsive-fix.css', 'card-premium.css', 'card-clean.css', 'gaming-trust.css', 'admin.css', 'admin-mobile.css', 'pages.css', 'tokens.css', 'theme.css', 'arena.css',
-  'app.js', 'arena.js', 'admin.js', 'admin-sw.js', 'admin.webmanifest', 'pages.js', 'theme.js', 'logo.png', 'digi-prime-nepal-logo.png', 'logo mm.png', 'dashain-sale-banner.png', 'dashain-sale-banner.jpg',
+  'responsive-fix.css', 'card-premium.css', 'card-clean.css', 'gaming-trust.css', 'admin.css', 'admin-mobile.css', 'pages.css', 'tokens.css', 'theme.css',
+  'app.js', 'admin.js', 'admin-sw.js', 'admin.webmanifest', 'pages.js', 'theme.js', 'logo.png', 'digi-prime-nepal-logo.png', 'logo mm.png', 'dashain-sale-banner.png', 'dashain-sale-banner.jpg',
   'robots.txt', 'sitemap.xml', 'favicon.ico', 'favicon-32.png', 'icon-192.png', 'icon-512.png', 'admin-icon-192.png', 'admin-icon-512.png', 'apple-touch-icon.png', 'og-image.png'
 ];
 
@@ -124,6 +124,20 @@ async function main() {
   const logosDest = path.join(output, 'logos');
   if (fs.existsSync(logosSource)) {
     fs.cpSync(logosSource, logosDest, { recursive: true });
+  }
+  // Embedded Digi Game Arena: the built Bolt arena site lives under arena/
+  // and is served at /arena/ (see vercel.json rewrites); its image folders
+  // sit at the site root because the app references them as /logos/* and
+  // /subs/*. Copied recursively, like logos.
+  const arenaSource = path.join(root, 'arena');
+  const arenaDest = path.join(output, 'arena');
+  if (fs.existsSync(arenaSource)) {
+    fs.cpSync(arenaSource, arenaDest, { recursive: true });
+  }
+  const subsSource = path.join(root, 'subs');
+  const subsDest = path.join(output, 'subs');
+  if (fs.existsSync(subsSource)) {
+    fs.cpSync(subsSource, subsDest, { recursive: true });
   }
   // SEO generation: per-family product pages, sitemap.xml, robots.txt and
   // llms.txt, generated from the live public catalogue API, plus the
