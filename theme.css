@@ -6997,3 +6997,90 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @media (prefers-reduced-motion: reduce) {
   .card-a, .card-b, .card-c, .hero-prod { animation: none; }
 }
+
+/* ==========================================================================
+   §19. HERO ART ON PHONES + PRODUCT-TILE CIRCULAR ORBIT (branch ezd —
+   Version B preview; owner, 2026-12-09: "Phone ma pani hero cards
+   dekhaideu" + "Animation should be rounded animation in circle of
+   product").
+   Two changes, nothing else:
+   (1) The hero art was display:none on small phones — mobile-ux.css
+       (@media max-width:639px) hides it with !important, store-ui.css
+       (@media max-width:620px) and responsive-fix.css (landscape
+       phones) hide it without. Below, at <=620px only, the art is
+       shown again as a block under the hero copy: this file loads
+       last, so the !important display wins over mobile-ux.css, and
+       the phone cluster is re-fitted (narrower cards, restacked
+       tops, taller art box) so all three service cards and the
+       product tiles fit a 360px hero with no overlap of the H1,
+       intro, Explore button or trust strip. >=621px is untouched.
+   (2) The product tiles (.hero-prod) no longer bob/swing with
+       §3zb's hero-prod-float; each now travels a small CIRCLE
+       (radius 12px, translate-only 8-point keyframes, so the logos
+       stay upright and readable) at a brisk 4.4–5.6s per loop,
+       phases staggered by negative delays. The service cards keep
+       their §18 float. Reduced motion still stops the tiles (the
+       repeat block at the end keeps this section self-contained:
+       these longhands come after §3zb's reduce rule).
+   ========================================================================== */
+
+/* --- (2) Product tiles: circular orbit (all widths) ---------------------- */
+.hero-prod {
+  animation-name: hero-prod-orbit;
+  animation-duration: 5s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.hp-1 { animation-duration: 4.4s; animation-delay: -.6s; }
+.hp-2 { animation-duration: 5.2s; animation-delay: -2.1s; }
+.hp-3 { animation-duration: 4.8s; animation-delay: -3.4s; }
+.hp-4 { animation-duration: 5.6s; animation-delay: -1.3s; }
+@keyframes hero-prod-orbit {
+  0%    { transform: translate(0, -12px); }
+  12.5% { transform: translate(8.5px, -8.5px); }
+  25%   { transform: translate(12px, 0); }
+  37.5% { transform: translate(8.5px, 8.5px); }
+  50%   { transform: translate(0, 12px); }
+  62.5% { transform: translate(-8.5px, 8.5px); }
+  75%   { transform: translate(-12px, 0); }
+  87.5% { transform: translate(-8.5px, -8.5px); }
+  100%  { transform: translate(0, -12px); }
+}
+
+/* --- (1) Hero art visible + fitted on small phones (<=620px) ------------- */
+@media (max-width: 620px) {
+  .hero-art {
+    display: block !important;  /* beats mobile-ux.css's !important hide */
+    height: 314px !important;   /* beats store-ui.css's 240px !important */
+    margin-top: 1.5rem;         /* clear of the Explore button above */
+  }
+  /* Narrower, tighter cards so the stack fits ~330px of content width. */
+  .hero-art .service-card {
+    width: 178px;
+    padding: .8rem .9rem;
+    gap: .15rem;
+  }
+  .hero-art .service-card .service-mark,
+  .hero-art .service-card .verified { width: 28px; height: 28px; }
+  .hero-art .service-card strong { font-size: .92rem; }
+  .hero-art .service-card small { font-size: .68rem; }
+  /* Restack: A top-left, B mid-right, C bottom-left (zigzag, as desktop). */
+  .hero-art .card-a { top: 18px; left: 2%; }     /* 18px = rotation lift + float rise + margin: corner never clipped */
+  .hero-art .card-b { top: 110px; }              /* right:10px !important (store-ui) stands */
+  .hero-art .card-c { bottom: 4px; left: 2%; }
+  /* Tile anchors pulled in so the 12px orbit is never clipped by the
+     art box's overflow:hidden (desktop anchors sit at -6/-8/-4px).
+     hp-4 leaves its desktop bottom-centre spot (under card-c at this
+     width) for the empty bottom-right gap. */
+  .hero-art .hp-1 { top: 8px; }
+  .hero-art .hp-2 { bottom: 14px; }
+  .hero-art .hp-3 { top: 46%; left: 4px; }
+  .hero-art .hp-4 { left: auto; right: 6%; bottom: 14px; }
+  /* The inner red ring (inset 76px) would collapse to a sliver at
+     this size; shrink its inset so it stays a ring around the stack. */
+  .hero-art::after { inset: 52px 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-prod { animation: none; }
+}
