@@ -6999,32 +6999,30 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 }
 
 /* ==========================================================================
-   §19. HERO ART ON PHONES + PRODUCT-TILE CIRCULAR ORBIT (branch ezd —
-   Version B preview; owner, 2026-12-09: "Phone ma pani hero cards
-   dekhaideu" + "Animation should be rounded animation in circle of
-   product").
-   Two changes, nothing else:
-   (1) The hero art was display:none on small phones — mobile-ux.css
-       (@media max-width:639px) hides it with !important, store-ui.css
-       (@media max-width:620px) and responsive-fix.css (landscape
-       phones) hide it without. Below, at <=620px only, the art is
-       shown again as a block under the hero copy: this file loads
-       last, so the !important display wins over mobile-ux.css, and
-       the phone cluster is re-fitted (narrower cards, restacked
-       tops, taller art box) so all three service cards and the
-       product tiles fit a 360px hero with no overlap of the H1,
-       intro, Explore button or trust strip. >=621px is untouched.
-   (2) The product tiles (.hero-prod) no longer bob/swing with
-       §3zb's hero-prod-float; each now travels a small CIRCLE
-       (radius 12px, translate-only 8-point keyframes, so the logos
-       stay upright and readable) at a brisk 4.4–5.6s per loop,
-       phases staggered by negative delays. The service cards keep
-       their §18 float. Reduced motion still stops the tiles (the
-       repeat block at the end keeps this section self-contained:
-       these longhands come after §3zb's reduce rule).
+   §19. PRODUCT-TILE CIRCULAR ORBIT (branch ezd — Version B preview;
+   owner, 2026-12-09: "Animation should be rounded animation in
+   circle of product").
+   The product tiles (.hero-prod) no longer bob/swing with §3zb's
+   hero-prod-float; each now travels a small CIRCLE (radius 12px,
+   translate-only 8-point keyframes, so the logos stay upright and
+   readable) at a brisk 4.4–5.6s per loop, phases staggered by
+   negative delays. The service cards keep their §18 float. Reduced
+   motion still stops the tiles (the repeat block at the end keeps
+   this section self-contained: these longhands come after §3zb's
+   reduce rule).
+   PHONE SCOPE: an earlier revision of this section also un-hid the
+   hero art on small phones (<=620px) with a fitted phone layout,
+   and §20 then froze its motion there. The owner reversed that the
+   same day ("Not need this section on phone — products tiles naii
+   nadekhauney"): the phone un-hide and §20 were removed, so at
+   <=620px the WHOLE .hero-art field stays display:none via the
+   original rules in mobile-ux.css / store-ui.css /
+   responsive-fix.css — exactly the original design. The orbit
+   below is global but only ever renders at >=621px, where the art
+   is visible.
    ========================================================================== */
 
-/* --- (2) Product tiles: circular orbit (all widths) ---------------------- */
+/* --- Product tiles: circular orbit (renders at >=621px) ------------------ */
 .hero-prod {
   animation-name: hero-prod-orbit;
   animation-duration: 5s;
@@ -7047,61 +7045,6 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   100%  { transform: translate(0, -12px); }
 }
 
-/* --- (1) Hero art visible + fitted on small phones (<=620px) ------------- */
-@media (max-width: 620px) {
-  .hero-art {
-    display: block !important;  /* beats mobile-ux.css's !important hide */
-    height: 314px !important;   /* beats store-ui.css's 240px !important */
-    margin-top: 1.5rem;         /* clear of the Explore button above */
-  }
-  /* Narrower, tighter cards so the stack fits ~330px of content width. */
-  .hero-art .service-card {
-    width: 178px;
-    padding: .8rem .9rem;
-    gap: .15rem;
-  }
-  .hero-art .service-card .service-mark,
-  .hero-art .service-card .verified { width: 28px; height: 28px; }
-  .hero-art .service-card strong { font-size: .92rem; }
-  .hero-art .service-card small { font-size: .68rem; }
-  /* Restack: A top-left, B mid-right, C bottom-left (zigzag, as desktop). */
-  .hero-art .card-a { top: 18px; left: 2%; }     /* 18px = rotation lift + float rise + margin: corner never clipped */
-  .hero-art .card-b { top: 110px; }              /* right:10px !important (store-ui) stands */
-  .hero-art .card-c { bottom: 4px; left: 2%; }
-  /* Tile anchors pulled in so the 12px orbit is never clipped by the
-     art box's overflow:hidden (desktop anchors sit at -6/-8/-4px).
-     hp-4 leaves its desktop bottom-centre spot (under card-c at this
-     width) for the empty bottom-right gap. */
-  .hero-art .hp-1 { top: 8px; }
-  .hero-art .hp-2 { bottom: 14px; }
-  .hero-art .hp-3 { top: 46%; left: 4px; }
-  .hero-art .hp-4 { left: auto; right: 6%; bottom: 14px; }
-  /* The inner red ring (inset 76px) would collapse to a sliver at
-     this size; shrink its inset so it stays a ring around the stack. */
-  .hero-art::after { inset: 52px 40px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hero-prod { animation: none; }
-}
-
-/* ==========================================================================
-   §20. HERO ART STATIC ON PHONES (branch ezd — Version B preview;
-   owner, 2026-12-09: "Hide from phone animation" — the rule is
-   uniform: BOTH the service cards AND the product tiles). §19
-   shows the hero art on small phones (<=620px); the owner wants
-   the cards and tiles VISIBLE there but NOT moving. Inside the
-   same <=620px scope, the animations §18/§19 put on both groups
-   are switched off together: the cards rest at their static
-   rotated poses (style.css transforms — the same angles the
-   floats hold) and the tiles rest on their §19 anchors. The §19
-   phone layout is untouched — only the motion stops. >=621px is
-   unchanged: the §18 card floats and the §19 tile orbit both
-   keep running there exactly as before.
-   ========================================================================== */
-@media (max-width: 620px) {
-  .hero-art .card-a,
-  .hero-art .card-b,
-  .hero-art .card-c,
-  .hero-art .hero-prod { animation: none; }
 }
