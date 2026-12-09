@@ -767,6 +767,98 @@ function productCard(group) {
 
 
 
+/* ── FAST FIRST PAINT — embedded snapshot + localStorage cache ──────
+   Every API feed the homepage paints from (products, campaign,
+   categories, settings, reviews, providers) is mirrored into two
+   display-only fast sources: window.DG_SNAPSHOT — a read-only capture
+   of the public API embedded in index.html at deploy time, so even a
+   first-time visitor paints instantly — and a localStorage cache that
+   every successful live load refreshes for the next visit. Loaders
+   paint from the fast source first, then ALWAYS fetch the live API
+   and repaint + refresh the cache. Orders never price from these
+   copies: the order flow fetches the live product and the server
+   validates every order. (Ported from main's speed round, 2026-12-09,
+   adapted to this branch's renderers and card design; every paint
+   below also rebuilds the group lookup, so card Buy/View clicks can
+   never land on an empty map.) */
+const FAST_CACHE_KEY = 'dg_storefront_cache_v1';
+let fastCache = null;
+let fastCacheRead = false;
+
+function readFastCache() {
+  if (fastCacheRead) return fastCache;
+  fastCacheRead = true;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FAST_CACHE_KEY) || 'null');
+    fastCache = parsed && typeof parsed === 'object' ? parsed : null;
+  } catch { fastCache = null; }
+  return fastCache;
+}
+
+function saveFastSection(name, data) {
+  try {
+    readFastCache();
+    if (!fastCache) fastCache = {};
+    fastCache[name] = data;
+    localStorage.setItem(FAST_CACHE_KEY, JSON.stringify(fastCache));
+  } catch { /* storage blocked/full — fast paint is best-effort */ }
+}
+
+/* Best fast copy of one feed: the visitor's own cache first (freshest
+   for them), then the deploy-time snapshot embedded in the page. */
+function fastSection(name) {
+  const cache = readFastCache();
+  if (cache && cache[name]) return cache[name];
+  const snap = window.DG_SNAPSHOT;
+  return snap && snap[name] ? snap[name] : null;
+}
+
+function fastItems(name) {
+  const data = fastSection(name);
+  const items = data && (data.items || data);
+  return Array.isArray(items) && items.length ? items : null;
+}
+
+/* Paint the browse grid from a products array (fast source or live).
+   Also rebuilds state.groups/state.groupByKey from the SAME array:
+   openGroup()/openGroupWithPlan() read that lookup, so any paint
+   that skipped it would leave card Buy/View clicks silently dead. */
+function paintBrowse(products) {
+  browseGroupsAll = groupProducts(products);
+  state.groups = browseGroupsAll;
+  state.groupByKey = new Map(browseGroupsAll.map(g => [g.key, g]));
+  browseReady = true;
+  buildFilterSheet();
+  const section = $('catalog');
+  if (section) section.classList.add('browse-on');
+  const sortSel = $('product-sort');
+  if (sortSel && sortSel.value) browseState.sort = sortSel.value;
+  renderBrowse();
+}
+
+/* Instant first paint from the snapshot/cache, before any API call
+   returns: category tabs, the campaign theme/section, the product
+   grid and the deals rail. Every live loader still runs afterwards
+   and repaints with live data. No-ops wherever the storefront
+   elements are absent. */
+function seedFastPaint() {
+  const categories = fastItems('categories');
+  if (categories) { state.categories = categories; renderCategoryTabs(); }
+  const camp = fastSection('campaign');
+  if (camp) {
+    state.campaign = camp.campaign || null;
+    state.campaignItems = Array.isArray(camp.items) ? camp.items : [];
+    applyCampaignTheme(state.campaign);
+    applyCampaignSection(state.campaign);
+  }
+  const products = fastItems('products');
+  if (products) {
+    state.allCatalog = products;
+    if ($('product-grid')) paintBrowse(products);
+    renderDeals(products);
+  }
+}
+
 async function loadProducts() {
   /* The browse grid (item 9) is the ONE catalog presentation: this
      loader now only feeds the shared data side-effects (the deals
@@ -789,7 +881,13 @@ async function loadProducts() {
     state.catalog = products;
     state.total = Number(result.total ?? products.length);
     state.groups = groupProducts(products);
-    state.groupByKey = new Map(state.groups.map(g => [g.key, g]));
+    /* The click lookup must cover everything the browse grid can
+       show: the grid groups the FULL catalogue (browseGroupsAll),
+       so never let this paginated refresh shrink the map below it —
+       a group missing from the map makes its Buy/View clicks
+       silently do nothing. */
+    const lookupGroups = browseGroupsAll && browseGroupsAll.length ? browseGroupsAll : state.groups;
+    state.groupByKey = new Map(lookupGroups.map(g => [g.key, g]));
     renderDeals(state.allCatalog || products);
     if (browseReady) renderBrowse();
   } catch (error) {
@@ -829,16 +927,31 @@ function renderCatalogStatus(shown) {
    badges. Failures are non-fatal — the section falls back to catalog
    discounts. */
 async function loadCampaign() {
+  /* Fast paint first (seedFastPaint usually beat us to it — applying
+     again is harmless), then the live fetch always runs. */
+  const fast = fastSection('campaign');
+  if (fast) {
+    state.campaign = fast.campaign || null;
+    state.campaignItems = Array.isArray(fast.items) ? fast.items : [];
+    applyCampaignTheme(state.campaign);
+    applyCampaignSection(state.campaign);
+  }
   try {
     const result = await api('/campaigns/active');
     state.campaign = result.campaign || null;
     state.campaignItems = Array.isArray(result.items) ? result.items : [];
+    saveFastSection('campaign', result);
   } catch {
-    state.campaign = null;
-    state.campaignItems = [];
+    if (!fast) {
+      state.campaign = null;
+      state.campaignItems = [];
+    }
   }
   applyCampaignTheme(state.campaign);
   applyCampaignSection(state.campaign);
+  /* If the catalog is already painted (fast or live), re-render the
+     deals rail so it reflects the campaign items just applied. */
+  if (state.allCatalog && state.allCatalog.length) renderDeals(state.allCatalog);
 }
 
 /* Apply the campaign's theme to the document so CSS can key off it
@@ -1136,33 +1249,42 @@ function categoryIcon(name) {
   return '○';
 }
 
+/* Render the category tabs from state.categories. Idempotent: any
+   previously rendered category buttons are dropped first (the static
+   "All Products" button stays), so the fast-paint seed and the live
+   refresh can both call it. */
+function renderCategoryTabs() {
+  const holder = $('category-tabs');
+  if (!holder) return;
+  holder.querySelectorAll('.category[data-category]:not([data-category=""])').forEach(btn => btn.remove());
+
+  // Ensure "All Products" button works
+  const allBtn = holder.querySelector('.category[data-category=""]');
+  if (allBtn) allBtn.onclick = () => selectCategory('');
+
+  (state.categories || []).forEach(category => {
+    const button = document.createElement('button');
+    button.className = 'category';
+    button.dataset.category = category.id;
+    button.dataset.categoryName = category.name;
+    button.setAttribute('role', 'tab');
+    button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + escapeHtml(category.icon || categoryIcon(category.name)) + '</span><span>' + escapeHtml(category.name) + '</span>';
+    button.onclick = () => selectCategory(category.id);
+    holder.append(button);
+  });
+  const active = holder.querySelector('.category.active');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
 async function loadCategories() {
   try {
     const result = await api('/categories?limit=100&sort=name');
     const categories = result.items || result;
     state.categories = categories;
-    const holder = $('category-tabs');
-    if (!holder) return;
-    
-    // Ensure "All subscriptions" button works
-    const allBtn = holder.querySelector('.category[data-category=""]');
-    if (allBtn) allBtn.onclick = () => selectCategory('');
-
-    categories.forEach(category => {
-      const button = document.createElement('button');
-      button.className = 'category';
-      button.dataset.category = category.id;
-      button.dataset.categoryName = category.name;
-      button.setAttribute('role', 'tab');
-      button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + escapeHtml(category.icon || categoryIcon(category.name)) + '</span><span>' + escapeHtml(category.name) + '</span>';
-      button.onclick = () => selectCategory(category.id);
-      holder.append(button);
-    });
-    const active = holder.querySelector('.category.active');
-    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
-
+    saveFastSection('categories', result);
+    renderCategoryTabs();
   } catch {
-    toast('Categories are temporarily unavailable.');
+    if (!state.categories.length) toast('Categories are temporarily unavailable.');
   }
 }
 
@@ -2269,17 +2391,31 @@ async function search(value) {
   }
 }
 
-async function loadProviders() { try { state.providers = await api('/auth/providers'); } catch { state.providers = { google: false }; } }
+async function loadProviders() {
+  const fast = fastSection('providers');
+  if (fast) state.providers = fast;
+  try {
+    state.providers = await api('/auth/providers');
+    saveFastSection('providers', state.providers);
+  } catch { if (!fast) state.providers = { google: false }; }
+}
+
+function applySettings(settings) {
+  state.settings = settings;
+  if ($('footer-text')) $('footer-text').textContent = settings.footer_text || $('footer-text').textContent;
+  if (settings.contact_email && $('contact-email')) { $('contact-email').textContent = settings.contact_email; $('contact-email').href = 'mailto:' + settings.contact_email; }
+  if (settings.whatsapp_number && $('contact-whatsapp')) { $('contact-whatsapp').href = 'https://wa.me/' + settings.whatsapp_number; }
+  if (settings.whatsapp_number && $('whatsapp-float')) { $('whatsapp-float').href = 'https://wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent('Hello Digi Prime Nepal, I want to order a subscription.'); }
+  bindFreeFireOrder(settings.whatsapp_number);
+}
 
 async function loadSettings() {
+  const fast = fastSection('settings');
+  if (fast) applySettings(fast);
   try {
     const settings = await api('/settings');
-    state.settings = settings;
-    if ($('footer-text')) $('footer-text').textContent = settings.footer_text || $('footer-text').textContent;
-    if (settings.contact_email && $('contact-email')) { $('contact-email').textContent = settings.contact_email; $('contact-email').href = 'mailto:' + settings.contact_email; }
-    if (settings.whatsapp_number && $('contact-whatsapp')) { $('contact-whatsapp').href = 'https://wa.me/' + settings.whatsapp_number; }
-    if (settings.whatsapp_number && $('whatsapp-float')) { $('whatsapp-float').href = 'https://wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent('Hello Digi Prime Nepal, I want to order a subscription.'); }
-    bindFreeFireOrder(settings.whatsapp_number);
+    saveFastSection('settings', settings);
+    applySettings(settings);
   } catch { void 0; }
 }
 
@@ -2957,17 +3093,25 @@ function setCatalogView(next) {
 
 async function initBrowse() {
   if (!$('product-grid')) return;
+  /* Instant paint from the snapshot/cache when seedFastPaint hasn't
+     already done it; the live fetch below ALWAYS runs regardless. */
+  if (!browseReady) {
+    const fast = fastItems('products');
+    if (fast) paintBrowse(fast);
+  }
   try {
     const result = await api('/products?limit=100&sort=newest');
     const products = result.items || result;
-    browseGroupsAll = groupProducts(products);
-    browseReady = true;
-    buildFilterSheet();
-    const section = $('catalog');
-    if (section) section.classList.add('browse-on');
-    const sortSel = $('product-sort');
-    if (sortSel && sortSel.value) browseState.sort = sortSel.value;
-    renderBrowse();
+    saveFastSection('products', result);
+    paintBrowse(products);
+    /* Keep the shared pools and the deals rail on the same live data:
+       when a fast paint happened, loadProducts() early-returns, so
+       this fetch is the one that refreshes them. */
+    if (!state.category && !state.search) {
+      state.allCatalog = products;
+      state.catalog = products;
+      renderDeals(products);
+    }
   } catch (error) {
     /* Browse is the only catalog presentation — a failed fetch gets
        an explicit error + retry in the grid, never the old paginated
@@ -3364,8 +3508,11 @@ async function loadReviews() {
   const grid = $('reviews-grid');
   if (!grid) return;
   populateReviewProducts();
+  const fast = fastSection('reviews');
+  if (fast) renderReviews(fast.items || [], fast.summary || null);
   try {
     const data = await api('/reviews');
+    saveFastSection('reviews', data);
     renderReviews(data.items || [], data.summary || null);
   } catch { void 0; }
 }
@@ -3442,6 +3589,7 @@ async function init() {
   setupSearch();
   setupMotion();
   setProductLoading();
+  seedFastPaint();
   await Promise.allSettled([initAccount(), loadProviders(), loadCategories(), loadSettings(), loadCampaign(), loadProducts()]);
   bindReviews();
   loadReviews();
