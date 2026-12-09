@@ -556,6 +556,14 @@ function renderHead({ title, metaDesc, pageUrl, ogType, ogImage, ogImageAlt, ogW
   return `<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JDCBEDT5CZ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-JDCBEDT5CZ');
+  </script>
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(metaDesc)}">
   <meta name="robots" content="index, follow">
