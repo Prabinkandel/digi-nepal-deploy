@@ -125,6 +125,20 @@ async function main() {
   if (fs.existsSync(logosSource)) {
     fs.cpSync(logosSource, logosDest, { recursive: true });
   }
+  // Embedded Digi Game Arena: the built Bolt arena site lives under arena/
+  // and is served at /arena/ (see vercel.json rewrites); its image folders
+  // sit at the site root because the app references them as /logos/* and
+  // /subs/*. Copied recursively, like logos.
+  const arenaSource = path.join(root, 'arena');
+  const arenaDest = path.join(output, 'arena');
+  if (fs.existsSync(arenaSource)) {
+    fs.cpSync(arenaSource, arenaDest, { recursive: true });
+  }
+  const subsSource = path.join(root, 'subs');
+  const subsDest = path.join(output, 'subs');
+  if (fs.existsSync(subsSource)) {
+    fs.cpSync(subsSource, subsDest, { recursive: true });
+  }
   // SEO generation: per-family product pages, sitemap.xml, robots.txt and
   // llms.txt, generated from the live public catalogue API, plus the
   // homepage footer product-link list. Throws (failing the build) when the

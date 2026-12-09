@@ -141,6 +141,14 @@
       "destination": "/super-sale.html"
     },
     {
+      "source": "/arena",
+      "destination": "/arena/index.html"
+    },
+    {
+      "source": "/arena/(.*)",
+      "destination": "/arena/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/404.html",
       "statusCode": 404

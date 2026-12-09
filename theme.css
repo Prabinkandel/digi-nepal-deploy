@@ -6642,3 +6642,571 @@ body:has(dialog[open]) .proof-bubble {
 [data-theme="light"] .ff-pkg.is-active .ff-pkg-price { color: var(--text); }
 [data-theme="light"] .ff-pkg-tile { background: rgba(2,132,199,.10); box-shadow: inset 0 0 0 1px rgba(2,132,199,.28); }
 [data-theme="light"] .ff-pkg--alt .ff-pkg-tile { background: rgba(217,119,6,.10); box-shadow: inset 0 0 0 1px rgba(217,119,6,.30); }
+
+/* ── §26. EASY CHECKOUT — VERSION B (PREVIEW ONLY, branch ezd) ──────
+   Step-by-step checkout dialog (Plan → Details → Confirm): full-screen
+   sheet on phones, a calm centered panel on desktop. All surfaces use
+   the shared theme tokens, so light and dark themes both hold. The
+   product view's Order Now button (.ezd-cta) also lives here. */
+.ezd-cta { width: 100%; min-height: 52px; font-size: 1rem; }
+.ezd-cta-note { margin: 0; text-align: center; color: var(--text-muted); font-size: .82rem; }
+
+dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+@media (max-width: 700px) {
+  dialog.dialog.ezd-dialog[open] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+}
+@media (min-width: 701px) {
+  dialog.dialog.ezd-dialog[open] { width: min(560px, 94vw); max-width: 560px; max-height: 92dvh; }
+}
+.ezd-dialog .dialog-close { z-index: 6; }
+#ezd-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ezd-wrap { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ezd-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: .4rem 1.1rem 1.3rem; }
+.ezd-foot { flex: 0 0 auto; display: flex; gap: .7rem; align-items: center; border-top: 1px solid var(--line); background: var(--surface); padding: .85rem 1.1rem calc(.85rem + env(safe-area-inset-bottom, 0px)); }
+.ezd-foot-split .ezd-primary { flex: 1 1 auto; }
+.ezd-primary { width: 100%; min-height: 52px; font-size: 1rem; border-radius: .8rem; }
+.ezd-back { flex: 0 0 auto; min-height: 52px; padding: 0 .9rem; border: 1px solid var(--line-strong); border-radius: .8rem; background: transparent; color: var(--text); font-weight: 700; font-size: .95rem; cursor: pointer; }
+
+/* Progress header: ● Plan → ○ Details → ○ Confirm */
+.ezd-progress { flex: 0 0 auto; display: flex; align-items: flex-start; padding: 1rem 3.2rem .55rem 1.1rem; }
+.ezd-step { display: flex; flex-direction: column; align-items: center; gap: .32rem; min-width: 3.4rem; }
+.ezd-step-dot { width: 27px; height: 27px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; font-size: .78rem; line-height: 1; color: var(--text-muted); background: var(--surface); }
+.ezd-step.is-current .ezd-step-dot { border-color: var(--red); color: var(--red); }
+.ezd-step.is-done .ezd-step-dot { border-color: var(--red); background: var(--red-wash); color: var(--red); font-weight: 900; }
+.ezd-step-label { font-size: .72rem; font-weight: 700; letter-spacing: .02em; color: var(--text-muted); }
+.ezd-step.is-current .ezd-step-label { color: var(--text); }
+.ezd-progress-line { flex: 1 1 auto; height: 2px; border-radius: 2px; background: var(--line-strong); margin-top: 13px; }
+.ezd-progress-line.is-done { background: var(--red); }
+
+.ezd-product { margin: .35rem 0 0; color: var(--text-muted); font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ezd-heading { margin: .3rem 0 1rem; font-size: 1.5rem; letter-spacing: -.03em; color: var(--text); }
+
+/* Step 1 — big tappable plan rows */
+.ezd-plans { display: flex; flex-direction: column; gap: .65rem; }
+.ezd-plan { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 68px; padding: .85rem 1rem; text-align: left; border: 1.5px solid var(--line-strong); border-radius: 1rem; background: var(--card); color: var(--text); cursor: pointer; font: inherit; }
+.ezd-plan:disabled { opacity: .55; cursor: not-allowed; }
+.ezd-plan.selected { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-wash); }
+.ezd-plan-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.ezd-plan-name { font-size: 1.02rem; font-weight: 800; letter-spacing: -.01em; }
+.ezd-plan-per { font-size: .78rem; color: var(--text-muted); }
+.ezd-plan-out { font-size: .78rem; font-weight: 700; color: #ff98a0; }
+.ezd-plan-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+.ezd-plan-price { font-size: 1.12rem; font-weight: 850; }
+.ezd-plan-was { font-size: .76rem; color: var(--text-muted); }
+.ezd-plan-was s { color: var(--text-faint); }
+.ezd-plan-check { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); color: transparent; display: grid; place-items: center; font-size: .72rem; font-weight: 900; line-height: 1; }
+.ezd-plan.selected .ezd-plan-check { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* Price / Discount / Total summary (Steps 1 + 3) */
+.ezd-summary { margin-top: 1.1rem; border: 1px solid var(--line-strong); border-radius: 1rem; padding: .95rem 1rem; background: var(--surface); }
+.ezd-sum-line, .ezd-sum-total { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0; padding: .28rem 0; font-size: .95rem; color: var(--text-muted); }
+.ezd-sum-line b { color: var(--text); font-weight: 700; }
+.ezd-sum-save b { color: var(--success); }
+.ezd-sum-total { border-top: 1px solid var(--line); margin-top: .45rem; padding-top: .7rem; font-size: 1.05rem; color: var(--text); font-weight: 800; }
+.ezd-sum-total b { font-size: 1.2rem; font-weight: 850; }
+
+/* Step 2 — large simple fields */
+.ezd-field { display: flex; flex-direction: column; gap: .4rem; font-size: .88rem; font-weight: 700; color: var(--text); margin-top: 1rem; }
+.ezd-field em { font-style: normal; color: var(--text-muted); font-weight: 500; }
+.ezd-field input { width: 100%; box-sizing: border-box; min-height: 54px; padding: .8rem .9rem; border: 1px solid var(--line-strong); border-radius: .8rem; background: transparent; color: var(--text); font: inherit; font-size: 1rem; font-weight: 400; }
+.ezd-field input:focus { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+.ezd-optional { margin-top: 1.2rem; border: 1px solid var(--line); border-radius: 1rem; padding: 0 1rem 1rem; }
+.ezd-optional summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0 0; color: var(--text); font-weight: 700; font-size: .92rem; cursor: pointer; list-style: none; }
+.ezd-optional summary::-webkit-details-marker { display: none; }
+.ezd-optional summary span { font-size: 1.3rem; color: var(--red-bright); transition: transform var(--motion-base, 200ms); }
+.ezd-optional[open ] summary span { transform: rotate(45deg); }
+.ezd-optional .ezd-field:first-of-type { margin-top: .8rem; }
+.ezd-user-card { display: flex; flex-direction: column; gap: .6rem; border: 1px solid var(--line-strong); border-radius: 1rem; padding: 1rem; margin-top: .4rem; }
+.ezd-user-card .pv-account-chip { align-self: flex-start; }
+.ezd-user-line { margin: 0; font-size: 1rem; color: var(--text); }
+.ezd-user-line span { color: var(--text-muted); font-size: .88rem; }
+.ezd-hint { color: var(--text-muted); font-size: .88rem; margin: .9rem 0 0; }
+.ezd-error { margin: 1rem 0 0; color: #ff98a0; font-size: .9rem; font-weight: 650; }
+[data-theme="light"] .ezd-error { color: #b3261e; }
+[data-theme="light"] .ezd-plan-out { color: #b3261e; }
+
+/* Selected-plan line on Steps 2–3 (plan picked earlier, changeable) */
+.ezd-planline { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: .35rem 0 .2rem; border: 1px solid var(--line-strong); border-radius: .9rem; padding: .45rem .9rem; background: var(--surface); }
+.ezd-planline-text { min-width: 0; font-size: .92rem; color: var(--text-muted); }
+.ezd-planline-text b { color: var(--text); }
+.ezd-change { flex: 0 0 auto; border: 0; background: none; padding: .55rem 0 .55rem .4rem; color: var(--red-bright); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+/* Step 3 — confirm card + payment row */
+.ezd-confirm-card { border: 1px solid var(--line-strong); border-radius: 1rem; padding: 1rem; background: var(--surface); }
+.ezd-confirm-card .ezd-summary { margin-top: .8rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: .6rem 0 0; background: transparent; }
+.ezd-confirm-card .ezd-sum-total { border-top: 0; margin-top: 0; }
+.ezd-confirm-product { display: flex; align-items: center; gap: .8rem; }
+.ezd-confirm-product img { width: 52px; height: 52px; border-radius: .7rem; object-fit: cover; flex: 0 0 auto; }
+.ezd-confirm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+.ezd-confirm-text b { font-size: 1rem; color: var(--text); }
+.ezd-confirm-text small { color: var(--text-muted); font-size: .82rem; }
+.ezd-confirm-price { flex: 0 0 auto; font-size: 1.1rem; font-weight: 850; color: var(--text); }
+.ezd-confirm-who { margin: .9rem 0 0; color: var(--text-muted); font-size: .92rem; }
+.ezd-confirm-who b { color: var(--text); }
+.ezd-edit { border: 0; background: none; padding: 0 0 0 .4rem; color: var(--red-bright); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.ezd-pay { margin-top: 1.1rem; border: 1px solid var(--line-strong); border-radius: 1rem; padding: 1rem; }
+.ezd-pay h3 { margin: 0 0 .7rem; font-size: .98rem; color: var(--text); }
+.ezd-pay-note { margin: .8rem 0 0; color: var(--text-muted); font-size: .88rem; }
+
+/* Confirmed screen — WhatsApp message preview box */
+.ezd-msg-card { text-align: left; }
+.ezd-msg-note { margin: 0 0 .7rem; color: var(--text-muted); font-size: .85rem; }
+.ezd-msg { margin: 0; padding: .9rem; border: 1px solid var(--line-strong); border-radius: .8rem; background: var(--surface); color: var(--text); font-family: inherit; font-size: .84rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; text-align: left; transition: box-shadow var(--motion-base, 200ms); }
+.ezd-msg-flash { box-shadow: 0 0 0 3px var(--red); }
+
+/* ══════════════════════════════════════════════════════════════════
+   §27. PRODUCT VIEW — FULL LOGO-TILE PHOTO + CENTRED BUTTON GLYPHS
+   (Version B preview, owner voice call 2026-12-07)
+   1. FULL PHOTO. The banner img rule above (§17-era: width/height
+      100%, object-fit cover) crops the bundled square logo tiles
+      (/logos/sq4|sq5/*.webp — ChatGPT Plus, ElevenLabs, Super
+      Duolingo, Claude AI and the other logo lockups) top and bottom.
+      app.js detailVisual() tags those imgs .pd-img-contain; here
+      they get the contain fit, so the whole artwork paints inside
+      the banner on its flat surround. Netflix and Spotify tiles keep
+      cover (owner's exceptions, handled in app.js). Banner box,
+      badges and every other product's treatment are unchanged.
+   2. CENTRED GLYPHS. The product view's back and close (×) buttons
+      painted their icons slightly low — a plain button's text line
+      box, and for the ← a fallback-font glyph drawn low in its em
+      box (measured +3px of ink offset even with the line box
+      centred). Both buttons become flex boxes with line-height 1,
+      and the back arrow is now an inline SVG (app.js, same stroke
+      style as the site's other icons), so both icons sit dead
+      centre on every device. Button size, position, colours and
+      borders are unchanged.
+   ══════════════════════════════════════════════════════════════════ */
+.pd-banner img.pd-img-contain { object-fit: contain; }
+.pv-back { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
+.product-dialog .dialog-close { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
+
+/* ══════════════════════════════════════════════════════════════════
+   §28. GAME ARENA BANNER (owner reference photo, 2026-12-07)
+   Glowing red-bordered banner directly after the hero, above
+   Explore Subscriptions (moved below the catalog in §29, back
+   above in §30 at the owner's correction):
+   plain-gamepad identity block | four game logo tiles | Top Up Now
+   button, thin vertical dividers between the three parts. Every part
+   links to the in-site gaming page (/gaming). The card keeps its dark
+   red look in both themes, exactly as in the owner's photo.
+   V2 (photo-true rebuild): every size inside the banner is set in cqw
+   (1% of the banner's own content width), so the whole layout scales
+   with the exact proportions of the reference photo at any phone
+   width. Nothing can wrap, shrink or shift: tile images are fixed
+   squares (aspect-ratio 1/1) and every label reserves a fixed
+   two-line height, so the row never moves while images load. Tile
+   artwork is cropped from the owner's reference photo itself — the
+   games' real logos on dark squares — embedded in index.html.
+   ══════════════════════════════════════════════════════════════════ */
+.ga-banner-section { padding: .5rem 0; }
+.ga-banner { container-type: inline-size; position: relative; display: flex; align-items: center; gap: 9px; gap: clamp(8px, 2.4vw, 26px); padding: 5px 10px; border: 1px solid rgba(255, 64, 78, .6); border-radius: 12px; background: linear-gradient(100deg, #3d040b 0%, #1c0207 42%, #2a030a 78%, #4a0510 100%); box-shadow: 0 0 24px rgba(255, 32, 48, .30), inset 0 0 28px rgba(255, 32, 48, .10); overflow: hidden; }
+@media (min-width: 621px) {
+  .ga-banner { padding: 14px 18px; border-radius: 22px; }
+}
+.ga-banner::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 55%, rgba(255, 45, 60, .16) 78%, rgba(255, 45, 60, .30) 100%); pointer-events: none; }
+.ga-banner-id { position: relative; display: flex; align-items: center; gap: 10px; gap: 3cqw; flex: 0 0 auto; min-width: 0; text-decoration: none; }
+.ga-banner-icon { flex: 0 0 auto; display: grid; place-items: center; }
+.ga-banner-icon svg { width: 24px; width: min(6.7cqw, 54px); height: auto; display: block; }
+.ga-banner-icon svg .ga-pad { fill: #f22633; }
+.ga-banner-icon svg .ga-cut { fill: #2a0308; }
+.ga-banner-text { display: flex; flex-direction: column; min-width: 0; }
+.ga-banner-text strong { color: #fff; font-size: 13px; font-size: min(3.2cqw, 22px); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; }
+.ga-banner-sub { color: #ff4653; font-size: 11px; font-size: min(2.75cqw, 19px); font-weight: 700; line-height: 1.15; margin-top: 1px; margin-top: .35cqw; white-space: nowrap; }
+.ga-banner-text small { color: rgba(255, 255, 255, .66); font-size: 9px; font-size: min(2.2cqw, 15px); line-height: 1.2; margin-top: 3px; margin-top: .85cqw; white-space: nowrap; }
+.ga-banner-div { flex: 0 0 auto; width: 1px; height: 34px; height: min(10cqw, 96px); background: rgba(255, 255, 255, .22); }
+.ga-banner-games { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; }
+.ga-game { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #fff; }
+.ga-game img { width: 28px; width: min(8.15cqw, 56px); height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 21%; display: block; flex: 0 0 auto; background: #12030a; }
+.ga-label { margin-top: 2px; margin-top: .6cqw; height: 2.4em; font-size: 8px; font-size: min(1.95cqw, 14px); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.ga-label span { display: block; white-space: nowrap; }
+.ga-banner-cta { position: relative; flex: 0 0 auto; background: #e8102a; color: #fff; font-size: 11px; font-size: min(2.75cqw, 19px); font-weight: 800; line-height: 1.25; text-align: center; text-decoration: none; padding: 6px 10px; padding: 1.5cqw 2.7cqw; border-radius: 10px; border-radius: 1.7cqw; box-shadow: 0 8px 20px rgba(255, 32, 48, .38); white-space: nowrap; }
+.ga-banner-cta:hover, .ga-banner-cta:focus-visible { background: #f22633; }
+@media (max-width: 620px) {
+  /* The banner runs nearly edge-to-edge like the owner's photo:
+     drop the container's side padding for this section only. */
+  .ga-banner-section .container { width: min(100% - 1rem, var(--container)); padding-inline: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   §29. SPACING ROUND (owner feedback, 2026-12-07)
+   1) The Game Arena banner moved below the Explore Subscriptions
+      catalog (markup move in index.html; its section padding lives
+      in §28). It now sits in the standard section rhythm: the
+      catalog's 3rem bottom padding above it and How It Works' 3rem
+      top padding below it, with the banner's own .5rem breathing
+      room on both sides — no oversized gap, nothing stretched.
+   2) The hero trust pills sit higher: the strip's dead space above
+      the pills (margin-top + padding-top over its top border) was
+      up to 3.5rem at some widths (2rem + 1.5rem base tokens, 1.1rem
+      + .95rem at ≥900px, .7rem + .7rem on phones). It is now a
+      tight .45rem + .55rem at every width, so the pills hug the
+      hero content the way they do in the owner's reference photo.
+      theme.css loads last, so this plain rule wins over the older
+      strip rules at equal specificity; the strip's padding-bottom
+      (§24) and the hero's own bottom padding are unchanged.
+   ══════════════════════════════════════════════════════════════════ */
+.hero-trust-strip { margin-top: .45rem; padding-top: .55rem; }
+
+/* ══════════════════════════════════════════════════════════════════
+   §30. BANNER BACK ABOVE + TIGHT SPACING (owner, 2026-12-07)
+   1) The Game Arena banner moved back above Explore Subscriptions
+      (markup move in index.html): directly after the hero, before
+      Recently Viewed — its v2 position. §28 styling unchanged.
+   2) "No more spacing — if needed, make spaces": the homepage
+      rhythm at phone width is now TIGHT and even. Measured visual
+      whitespace between section contents at 360px, before → after:
+        hero → banner            36 → 32
+        banner → recently viewed 35 → 32
+        recently viewed → super sale  6 → 31  (was crammed)
+        super sale → categories  33 → 33     (already tight)
+        categories → catalog     72 → 32     (was oversized)
+        catalog → how it works   90 → 32
+        how it works → reasons   83 → 32
+        reasons → reviews        84 → 33
+        reviews → gaming trust   81 → 33
+        gaming trust → support   83 → 32
+        support → final CTA     128 → 32     (was oversized)
+      Every junction is now the same minimal 2rem: each section
+      keeps only the small padding it needs for clean separation.
+      Scoped to ≤640px — the desktop rhythm is untouched.
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  .hero { padding-bottom: 1.5rem; }
+  .rv-section { padding-top: 1.5rem; }
+  .flash-sale-section { padding-top: 1.6rem; }
+  .categories-section { padding-bottom: .5rem; }
+  .catalog-section { padding-top: 1.5rem; padding-bottom: 1rem; }
+  #how-it-works.section,
+  .section.reasons,
+  .section.reviews-section { padding-block: 1rem; }
+  .gaming-trust-section { padding-block: 1rem; }
+  #support.section { padding-block: 1rem; }
+  .final-cta { padding-top: 1rem; padding-bottom: 2.5rem; }
+}
+
+/* --- Owner gap fix (2026-12-08): hero -> Game Arena banner, 641-899px ---
+   The tight-rhythm block above is scoped to <=640px, but a viewport in
+   the 641-899px band fell back to an older hero rule
+   (padding-bottom: 2.5rem), leaving a 48px gap between the hero trust
+   strip and the Game Arena banner where every other junction is 32px.
+   Extend the same tight padding across the whole sub-desktop band.
+   Desktop (>=900px, 3.4rem) is untouched. */
+@media (max-width: 899px) {
+  .hero { padding-bottom: 1.5rem; }
+}
+
+/* ==========================================================================
+   §17. WHATSAPP ORDER FLOAT — one on every store page (branch ezd —
+   Version B preview; owner, 2026-12-09: exactly one WhatsApp float,
+   the original #whatsapp-float design — round glyph button on
+   mobile, labelled "Order via WhatsApp" pill on desktop).
+   The homepage carries the float as static markup in index.html,
+   styled there by storefront-polish.css + mobile-ux.css. app.js
+   (reviews) and pages.js (prices, faqs, how-it-works, about,
+   contact, privacy, terms, refund) create the identical float —
+   same markup, classes and wa.me link — from one guarded snippet.
+   Those pages do not load storefront-polish.css, so this block
+   carries the float's styles in theme.css, the one stylesheet
+   every store page loads. Declarations mirror the float's
+   effective homepage styles: the storefront-polish base, the
+   declutter block's animation:none (near the top of this file)
+   and the ≤768px flat-green override (§ above). The admin panel
+   never creates the element and /arena/ is a separate app, so
+   neither ever shows it.
+   ========================================================================== */
+.whatsapp-float {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 990;
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .75rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+  color: #fff !important;
+  text-decoration: none;
+  font-weight: 750;
+  font-size: .88rem;
+  box-shadow: 0 6px 24px rgba(37, 211, 102, .45), 0 2px 8px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+  animation: none;
+}
+.whatsapp-float .whatsapp-icon { fill: #fff; width: 24px; height: 24px; }
+.whatsapp-float:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 10px 30px rgba(37, 211, 102, .55), 0 4px 12px rgba(0, 0, 0, .4);
+}
+/* ≤768px: the homepage's flat-green treatment (same override as § above). */
+@media (max-width: 768px) {
+  .whatsapp-float { background: #22b358; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+}
+/* ≤600px: round glyph-only button, as on the homepage. */
+@media (max-width: 600px) {
+  .whatsapp-float {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    padding: .75rem;
+    border-radius: 50%;
+    width: 3.5rem;
+    height: 3.5rem;
+    justify-content: center;
+  }
+  .whatsapp-float span { display: none; }
+}
+/* Homepage ≤639px: the mobile bottom nav owns the bottom edge, so
+   the float rides above it — the same offset mobile-ux.css gives
+   it there (nav 62px + safe area + .85rem). Scoped with :has() so
+   sub-pages without the nav keep the plain corner dock above. */
+@media (max-width: 639px) {
+  body:has(.mob-bottom-nav) .whatsapp-float {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px) + .85rem);
+    right: .9rem;
+  }
+}
+
+/* ==========================================================================
+   §18. HERO FLOATING CARDS — brisk drift (branch ezd — Version B
+   preview; owner, 2026-12-09: "Animate this field without any
+   slow"). The motion design already existed but never played:
+   animations.css chains a float onto each service card
+   (card-a/b/c-float at 5.8–6.7s) and §3zb floats the product
+   tiles (hero-prod-float at 6.6–8.1s) — too slow, and the
+   declutter block near the top of this file replaced the
+   service cards' whole animation list with the intro alone,
+   so the cards sat still. This block restores the chains at
+   brisk 2.5–3.5s cycles: the same keyframes (base rotation
+   held, translate/rotateY only — transform-only, no layout
+   shift), the same 450ms intro first, staggered starts.
+   Tiles keep their 3D hero-prod-float keyframes, just at the
+   faster per-tile durations. Reduced motion: everything off
+   (animations.css and §3zb already stop these there; repeated
+   here so this block is self-contained).
+   ========================================================================== */
+.card-a { animation: card-a-intro 450ms var(--motion-emphasis) both, card-a-float 2.9s ease-in-out .55s infinite; }
+.card-b { animation: card-b-intro 450ms var(--motion-emphasis) both, card-b-float 3.3s ease-in-out .7s infinite; }
+.card-c { animation: card-c-intro 450ms var(--motion-emphasis) both, card-c-float 3.1s ease-in-out .85s infinite; }
+.hero-prod { animation-duration: 2.9s; }
+.hp-1 { animation-duration: 2.6s; }
+.hp-2 { animation-duration: 3.2s; }
+.hp-3 { animation-duration: 2.8s; }
+.hp-4 { animation-duration: 3.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .card-a, .card-b, .card-c, .hero-prod { animation: none; }
+}
+
+/* ==========================================================================
+   §19. PRODUCT-TILE CIRCULAR ORBIT (branch ezd — Version B preview;
+   owner, 2026-12-09: "Animation should be rounded animation in
+   circle of product").
+   The product tiles (.hero-prod) no longer bob/swing with §3zb's
+   hero-prod-float; each now travels a small CIRCLE (radius 12px,
+   translate-only 8-point keyframes, so the logos stay upright and
+   readable) at a brisk 4.4–5.6s per loop, phases staggered by
+   negative delays. The service cards keep their §18 float. Reduced
+   motion still stops the tiles (the repeat block at the end keeps
+   this section self-contained: these longhands come after §3zb's
+   reduce rule).
+   PHONE SCOPE: an earlier revision of this section also un-hid the
+   hero art on small phones (<=620px) with a fitted phone layout,
+   and §20 then froze its motion there. The owner reversed that the
+   same day ("Not need this section on phone — products tiles naii
+   nadekhauney"): the phone un-hide and §20 were removed, so at
+   <=620px the WHOLE .hero-art field stays display:none via the
+   original rules in mobile-ux.css / store-ui.css /
+   responsive-fix.css — exactly the original design. The orbit
+   below is global but only ever renders at >=621px, where the art
+   is visible.
+   ========================================================================== */
+
+/* --- Product tiles: circular orbit (renders at >=621px) ------------------ */
+.hero-prod {
+  animation-name: hero-prod-orbit;
+  animation-duration: 5s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.hp-1 { animation-duration: 4.4s; animation-delay: -.6s; }
+.hp-2 { animation-duration: 5.2s; animation-delay: -2.1s; }
+.hp-3 { animation-duration: 4.8s; animation-delay: -3.4s; }
+.hp-4 { animation-duration: 5.6s; animation-delay: -1.3s; }
+@keyframes hero-prod-orbit {
+  0%    { transform: translate(0, -12px); }
+  12.5% { transform: translate(8.5px, -8.5px); }
+  25%   { transform: translate(12px, 0); }
+  37.5% { transform: translate(8.5px, 8.5px); }
+  50%   { transform: translate(0, 12px); }
+  62.5% { transform: translate(-8.5px, 8.5px); }
+  75%   { transform: translate(-12px, 0); }
+  87.5% { transform: translate(-8.5px, -8.5px); }
+  100%  { transform: translate(0, -12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-prod { animation: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   §31. CATALOG CARD = OWNER'S REFERENCE CARD (2026-12-09, preview
+   only — branch ezd). The owner sent his reference card and ordered
+   it matched exactly, no reinterpretation: a dark card with large
+   rounded corners; the artwork stage (≈1.6:1) carrying the red
+   discount pill over its top-left and the wishlist heart over its
+   top-right; then a compact body — bold name, ONE meta line (the
+   plan's own duration • its first feature), a price row (big price
+   + struck-through was-price — the −% lives in the badge now, not
+   in this row), ONE meta row (gold star + the plan's real rating,
+   a hairline separator, gold bolt + "Instant Delivery"), and a
+   bottom row of FULL-PILL buttons: solid red Buy Now with the cart
+   icon + dark outline View with the eye icon. app.js browseCard
+   emits the matching markup (.bc-disc badge, .bc-rate row); this
+   section re-declares the whole #product-grid .browse-card design
+   after §18 at the same specificity, so §18's earlier composition
+   is fully superseded for browse cards (grid + list + search
+   results — the one renderer). Flash-deal cards, Recently Viewed,
+   the discovery rail and the product view keep their own designs.
+   ══════════════════════════════════════════════════════════════════ */
+#product-grid .browse-card {
+  border-radius: 1.35rem;
+  background: var(--surface, #121216);
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+[data-theme="light"] #product-grid .browse-card { border-color: var(--line-strong); }
+
+/* Artwork stage: wider-than-§18 banner, logo tile cover-filled. */
+#product-grid .browse-card .card-visual { aspect-ratio: 1.6; }
+
+/* Discount pill over the artwork's top-left (badge lane as §18). */
+#product-grid .browse-card .card-badges { top: .55rem; left: .55rem; right: .55rem; }
+.bc-disc {
+  display: inline-flex;
+  align-items: center;
+  background: var(--red);
+  color: #fff;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.01em;
+  padding: .24rem .5rem;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, .35);
+}
+.bc-disc.is-out { background: #3f3f46; box-shadow: none; }
+
+/* Wishlist heart: the reference's larger dark circle. */
+#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; width: 38px; height: 38px; }
+#product-grid .browse-card .fav-btn svg { width: 19px; height: 19px; }
+
+/* Body rhythm. */
+#product-grid .browse-card .card-body { padding: .58rem .65rem .5rem; }
+#product-grid .browse-card h3 {
+  font-size: .95rem;
+  line-height: 1.15;
+  /* §18 sets nowrap (1-line ellipsis); the reference wraps long
+     names to a second line. */
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#product-grid .browse-card .card-meta-line { margin-top: .28rem; font-size: .8rem; line-height: 1.25; }
+#product-grid .browse-card .bc-price { margin-top: .42rem; gap: .5rem; }
+#product-grid .browse-card .bc-price .price { font-size: 1.12rem; font-weight: 850; }
+#product-grid .browse-card .bc-price .was-price { font-size: .8rem; }
+
+/* Rating + delivery row (markup: app.js .bc-rate). */
+.bc-rate { display: flex; align-items: center; gap: .45rem; margin-top: .35rem; font-size: .78rem; min-width: 0; }
+.bc-rate-star { display: inline-flex; align-items: center; gap: .25rem; color: #ffb92e; flex: 0 0 auto; }
+.bc-rate-star svg { width: 13px; height: 13px; }
+.bc-rate-star b { color: var(--text); font-weight: 750; font-size: .78rem; }
+.bc-rate-sep { width: 1px; height: .9em; background: rgba(255, 255, 255, .28); flex: 0 0 auto; }
+[data-theme="light"] .bc-rate-sep { background: rgba(10, 10, 20, .25); }
+.bc-rate-del { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-muted); font-weight: 650; font-size: .7rem; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bc-rate-del svg { color: #ffb92e; flex: 0 0 auto; width: 13px; height: 13px; }
+
+/* Actions: full-pill buttons, Buy wider than View. */
+#product-grid .browse-card .bc-actions { gap: .55rem; padding-top: .45rem; }
+#product-grid .browse-card .bc-actions .card-action {
+  height: 2.02rem;
+  min-height: 2.02rem !important;
+  /* !important: card-premium.css pins .7rem on .card-buy/.card-view. */
+  border-radius: 999px !important;
+  font-size: .84rem !important;
+  padding: 0 .6rem !important;
+}
+#product-grid .browse-card .bc-actions .card-action svg { width: 16px; height: 16px; }
+#product-grid .browse-card .bc-actions .bc-buy .card-buy-text { font-size: .84rem !important; }
+#product-grid .browse-card .bc-actions .bc-buy { flex: 2.05 1 0; }
+#product-grid .browse-card .bc-actions .bc-view { flex: 1 1 0; }
+
+/* List view: the row layout keeps §18's mechanics; the card keeps
+   this section's radius, and its stage loses the flush-top radius
+   the row layout needs. */
+#product-grid.view-list .browse-card { border-radius: 1.35rem; }
+#product-grid.view-list .browse-card .card-visual { border-radius: 0; }
+
+/* Narrow phones: the rating row keeps every element — it just
+   breathes a little tighter (and the body gives it 3px a side). */
+@media (max-width: 640px) {
+  #product-grid .browse-card .card-body { padding-left: .55rem; padding-right: .55rem; }
+  .bc-rate { gap: .35rem; }
+  .bc-rate-star b { font-size: .72rem; }
+  .bc-rate-star svg { width: 12px; height: 12px; }
+  .bc-rate-del { font-size: .64rem; gap: .25rem; }
+  .bc-rate-del svg { width: 12px; height: 12px; }
+}
+@media (max-width: 380px) {
+  .bc-rate-sep { display: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   §32. PRODUCT DIALOG — CENTRED × + FULL LOGO ON DESKTOP
+   (owner's laptop photos, 2026-12-09)
+   1. CLOSE BUTTON. The × is a font glyph, and its ink sits off-
+      centre by a different amount in every font/OS (the §27 flex
+      centring centred the line box, not the ink — the owner still
+      saw the × low in its circle, and the circle crowding the
+      dialog's top-right corner). The product dialog's close now
+      paints its × as a centred SVG background (geometrically
+      centred by construction, identical on every device) over its
+      existing dark filled circle; the text glyph is hidden with
+      font-size:0 (the aria-label still names the button). The
+      button also gets a full 1rem inset and z-index 8 so the
+      circle sits wholly inside the dialog, clear of the rounded
+      corner and the scroll area. Every dialog's close button
+      shares the flex centring; the checkout (ezd) dialog shares
+      the inset/z-index.
+   2. DESKTOP BANNER. At ≥621px the banner artwork now uses
+      object-fit:contain, so a logo tile (e.g. Netflix's square
+      2048×2048) shows IN FULL, centred, inside the banner's
+      existing 168px box on its flat surround — no more cover
+      cropping. Phone (≤620px) rendering is untouched: the banner
+      keeps its current cover treatment there.
+   ══════════════════════════════════════════════════════════════════ */
+.dialog .dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+.product-dialog .dialog-close,
+.ezd-dialog .dialog-close {
+  top: 1rem;
+  right: 1rem;
+  z-index: 8;
+}
+.product-dialog .dialog-close {
+  font-size: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+@media (min-width: 621px) {
+  .pd-banner img { object-fit: contain; }
+}
