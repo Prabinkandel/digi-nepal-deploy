@@ -7210,3 +7210,391 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @media (min-width: 621px) {
   .pd-banner img { object-fit: contain; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   §33. FLASH SALE — OWNER REFERENCE DESIGN (2026-12-09, preview
+   branch ezd)
+
+   The Super Sale section rebuilt to the owner's reference image:
+   a red-gradient bolt tile + two-tone title ("Super" white, "Sale"
+   red) + a red-outlined pill View All in the header, over a thin
+   red gradient rule; below, dark charcoal cards with a red diagonal
+   glow in the top-right corner, a red star discount pill at the
+   top-left, the artwork centred in a black tile, name + plan
+   centred, price + struck was-price, and a bottom row with the
+   gold rating and a red Buy Now pill (renderFlashCards, class
+   fdc-v4, in app.js).
+
+   COUNTDOWN: the reference shows timer boxes, but the live
+   campaign has NO end_date (open-ended) — no deadline is invented
+   here. The old §3y daily-midnight timer card is gone from the
+   header markup and startFlashCountdown() was removed from app.js.
+   If a real campaign end_date is ever set, the boxes can return,
+   wired to it.
+
+   The band is dark in BOTH themes (it is a promo showcase band,
+   exactly as in the reference), so the [data-theme="light"] pins
+   below restate the dark values where older light rules would
+   otherwise repaint the new pieces.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* --- Section band ------------------------------------------------- */
+.flash-sale-section {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(229, 9, 20, .055), transparent 65%),
+    #070708;
+}
+[data-theme="light"] .flash-sale-section {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(229, 9, 20, .055), transparent 65%),
+    #070708;
+}
+
+/* --- Header -------------------------------------------------------- */
+.flash-sale-header {
+  position: relative;
+  border-bottom: none;
+  padding: 1.5rem 0 1.15rem;
+  background: transparent;
+}
+.flash-sale-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ff1e27 0%, rgba(229, 9, 20, .75) 22%, rgba(229, 9, 20, .28) 55%, rgba(229, 9, 20, .05) 100%);
+  box-shadow: 0 0 14px rgba(229, 9, 20, .35);
+}
+.flash-sale-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+}
+.flash-head-left {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.05rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.flash-head-left::before {
+  content: "";
+  position: absolute;
+  left: -2.4rem;
+  top: 50%;
+  width: 9rem;
+  height: 9rem;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, rgba(229, 9, 20, .28), transparent 65%);
+  pointer-events: none;
+}
+.flash-bolt-tile {
+  position: relative;
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(145deg, #ff232c 0%, #d90413 55%, #9d060f 100%);
+  box-shadow: 0 12px 28px rgba(229, 9, 20, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.flash-bolt-tile svg { width: 32px; height: 32px; display: block; }
+.flash-sale-title-wrap { flex: 1 1 auto; min-width: 0; }
+.flash-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.85rem, 4.2vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+}
+.flash-title::after { display: none; }
+.flash-title-accent { color: #f6121d; }
+.flash-subtitle {
+  margin: .38rem 0 0;
+  color: rgba(255, 255, 255, .55);
+  font-size: clamp(.85rem, 1.4vw, 1rem);
+  line-height: 1.45;
+}
+[data-theme="light"] .flash-title { color: #fff; }
+[data-theme="light"] .flash-subtitle { color: rgba(255, 255, 255, .55); }
+.flash-sale-header-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.flash-see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .78rem 1.65rem;
+  border: 2px solid #e50914;
+  border-radius: 999px;
+  background: rgba(229, 9, 20, .05);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.flash-see-all:hover {
+  background: rgba(229, 9, 20, .18);
+  border-color: #ff232c;
+  color: #fff;
+}
+.flash-see-all-arrow { font-weight: 800; line-height: 1; }
+[data-theme="light"] .flash-see-all { color: #fff; border-color: #e50914; }
+[data-theme="light"] .flash-see-all:hover { color: #fff; background: rgba(229, 9, 20, .18); }
+
+/* --- Cards (fdc-v4) ------------------------------------------------- */
+.flash-deal-card.fdc-rich.fdc-v4 {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(320px, 82vw);
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.05rem 1.15rem 1.15rem;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: linear-gradient(165deg, #121216 0%, #0a0a0c 55%, #08080a 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  color: #fff;
+  cursor: pointer;
+}
+.flash-deal-card.fdc-rich.fdc-v4::before {
+  content: "";
+  position: absolute;
+  top: -34%;
+  right: -30%;
+  width: 78%;
+  height: 58%;
+  background:
+    linear-gradient(200deg, rgba(229, 9, 20, .30), rgba(229, 9, 20, .05) 55%, transparent 78%);
+  transform: rotate(16deg);
+  border-radius: 50%;
+  filter: blur(7px);
+  pointer-events: none;
+}
+.flash-deal-card.fdc-rich.fdc-v4::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12%;
+  width: 34%;
+  height: 44%;
+  background: radial-gradient(closest-side, rgba(255, 35, 44, .16), transparent);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .flash-deal-card.fdc-rich.fdc-v4:hover {
+    border-color: rgba(229, 9, 20, .5);
+    transform: translateY(-4px);
+  }
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  padding: .42rem .8rem;
+  border-radius: .65rem;
+  background: linear-gradient(135deg, #f6121d, #c00711);
+  color: #fff;
+  font-size: .83rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 8px 20px rgba(229, 9, 20, .4);
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc svg { width: .95rem; height: .95rem; display: block; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc-out {
+  background: #2c2c31;
+  color: #d7d7dc;
+  box-shadow: none;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile {
+  position: relative;
+  z-index: 1;
+  width: 64%;
+  aspect-ratio: 1;
+  margin: 2.55rem auto 0;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 13%;
+  box-sizing: border-box;
+  display: block;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-mono .fdc-mono {
+  font-size: 3rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+}
+.flash-deal-card.fdc-rich.fdc-v4.fdc-out .fdc-tile-img {
+  filter: grayscale(.75);
+  opacity: .5;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-name {
+  position: relative;
+  z-index: 1;
+  margin: 1.05rem 0 0;
+  max-width: none;
+  text-align: center;
+  font-size: 1.24rem;
+  font-weight: 800;
+  line-height: 1.22;
+  color: #fff;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-plan {
+  position: relative;
+  z-index: 1;
+  margin: .32rem 0 0;
+  text-align: center;
+  font-size: .94rem;
+  color: rgba(255, 255, 255, .5);
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-price-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  margin-top: 1.05rem;
+  margin-bottom: 0;
+  padding-top: 0;
+  /* card-premium.css pins a hairline divider on the price row with
+     !important — the reference has no divider. */
+  border-top: none !important;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-price {
+  font-size: 1.5rem;
+  font-weight: 850;
+  letter-spacing: -.01em;
+  color: #fff;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-was {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .38);
+  text-decoration: line-through;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-buy-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  margin-top: auto;
+  padding-top: .95rem;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  color: #ffc531;
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-rating svg { width: 1.25rem; height: 1.25rem; display: block; }
+/* card-premium.css paints .fdc-btn-buy with a per-brand gradient and
+   pins its box with !important — the v4 button therefore carries
+   !important on the same properties (theme.css loads last, and the
+   v4 selector outranks it). */
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .68rem 1.25rem !important;
+  min-height: 2.75rem !important;
+  border: none !important;
+  border-radius: .9rem !important;
+  background: linear-gradient(135deg, #f6121d, #c00711) !important;
+  color: #fff !important;
+  font-family: inherit;
+  font-size: .95rem !important;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(229, 9, 20, .38) !important;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy svg { width: 1.15rem; height: 1.15rem; display: block; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy:hover svg { transform: none; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy:disabled {
+  background: #2c2c31 !important;
+  color: #9a9aa2 !important;
+  box-shadow: none !important;
+  cursor: default;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v4 {
+  background: linear-gradient(165deg, #121216 0%, #0a0a0c 55%, #08080a 100%);
+  border-color: rgba(255, 255, 255, .09);
+  color: #fff;
+}
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v4 .fdc-name { color: #fff; }
+[data-theme="light"] .flash-deal-card.fdc-rich.fdc-v4 .fdc-price { color: #fff; }
+
+/* --- Phone ---------------------------------------------------------- */
+@media (max-width: 640px) {
+  .flash-sale-header { padding: 1.15rem 0 .95rem; }
+  .flash-sale-top { flex-direction: row; align-items: center; gap: .7rem .9rem; }
+  .flash-head-left { gap: .8rem; }
+  .flash-bolt-tile { width: 47px; height: 47px; border-radius: 13px; }
+  .flash-bolt-tile svg { width: 25px; height: 25px; }
+  .flash-title { font-size: 1.72rem; }
+  .flash-subtitle { font-size: .82rem; margin-top: .28rem; }
+  .flash-sale-header-right { display: flex; }
+  .flash-sale-header-right .flash-see-all {
+    display: inline-flex;
+    padding: .55rem 1.1rem;
+    font-size: .88rem;
+    border-width: 1.5px;
+  }
+  .flash-deal-card.fdc-rich.fdc-v4 {
+    width: min(258px, 76vw);
+    max-width: 258px;
+    padding: .95rem 1rem 1.05rem;
+    border-radius: 1.35rem;
+  }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile { margin-top: 2.3rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-name { font-size: 1.1rem; margin-top: .9rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-plan { font-size: .88rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-price { font-size: 1.32rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-was { font-size: .92rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy { padding: .6rem 1.02rem !important; min-height: 2.5rem !important; font-size: .88rem !important; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-rating { font-size: .96rem; }
+}

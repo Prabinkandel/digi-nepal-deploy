@@ -918,7 +918,7 @@ function renderCatalogStatus(shown) {
 }
 
 /* =========================================================
-   FLASH SALE — auto-rotating carousel + countdown + social proof
+   FLASH SALE — auto-rotating carousel + social proof
    ========================================================= */
 
 /* Load the live sale campaign (if any) from /api/campaigns/active. The
@@ -977,27 +977,33 @@ function applyCampaignSection(campaign) {
   const badge = document.querySelector('.flash-badge-text');
   if (badge) badge.textContent = campaign.short_label || 'ON SALE';
   const title = document.querySelector('.flash-title');
-  if (title && campaign.name) title.textContent = campaign.name;
+  if (title && campaign.name) {
+    /* §33 two-tone title: the campaign name's last word renders in the
+       red accent span, matching the owner's reference header (e.g.
+       "Super" in white + "Sale" in red). */
+    const words = String(campaign.name).trim().split(/\s+/).filter(Boolean);
+    const last = words.length ? words.pop() : '';
+    title.innerHTML = (words.length ? escapeHtml(words.join(' ')) + ' ' : '') +
+      '<span class="flash-title-accent">' + escapeHtml(last) + '</span>';
+  }
   const sub = document.querySelector('.flash-subtitle');
   if (sub && campaign.subtitle) sub.textContent = campaign.subtitle;
   const cta = document.querySelector('.flash-see-all');
-  if (cta && campaign.cta_text) cta.textContent = campaign.cta_text;
+  if (cta && campaign.cta_text) {
+    /* §33: the CTA carries a separate arrow span — update only the
+       text node span when present. */
+    const ctaText = cta.querySelector('.flash-see-all-text');
+    if (ctaText) ctaText.textContent = campaign.cta_text;
+    else cta.textContent = campaign.cta_text;
+  }
 }
 
-function startFlashCountdown() {
-  const el = document.getElementById('flash-countdown');
-  if (!el) return;
-  const pad = n => String(n).padStart(2, '0');
-  const tick = () => {
-    const npt = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
-    const end = new Date(npt);
-    end.setHours(24, 0, 0, 0);
-    const s = Math.max(0, Math.floor((end - npt) / 1000));
-    el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-  };
-  tick();
-  setInterval(tick, 1000);
-}
+/* §33 (2026-12-09): the old startFlashCountdown() ticked to midnight
+   Asia/Kathmandu — an invented daily deadline. The live campaign
+   carries NO end_date (open-ended Super Sale), so the countdown was
+   removed with the §33 header redesign rather than replaced with
+   another fabricated timer. If the owner sets a real campaign
+   end_date later, a countdown can be wired to campaign.end_date. */
 
 function renderDeals(products) {
   const section = $('flash-sale');
@@ -1048,41 +1054,48 @@ function renderFlashCards(deals) {
   const carousel = $('flash-carousel');
   if (!carousel) return;
 
+  /* §33 (owner reference design, 2026-12-09): dark premium cards —
+     a red star discount pill at the card's top-left, the artwork
+     centred in a black tile, name + plan centred, price with the
+     struck was-price, and a bottom row with the gold rating and a
+     red Buy Now pill. All values are the product's real data:
+     discount/was-price from savingsOf + original_price, the plan
+     from durationOf, the rating from the product itself. Sold-out
+     uses the store-wide test (stock_out flag or stock <= 0, same
+     as the product view) and renders the grey Sold Out pill with a
+     disabled button. The HIGHLIGHT ribbon/glow from v3 is gone —
+     the reference cards are uniform. */
+  const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+  const cartSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C5.09 14.32 5 14.65 5 15c0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>';
+
   carousel.innerHTML = deals.map(({ product, saving }) => {
-    const inStock = product.stock === undefined || product.stock === null || Number(product.stock) > 0;
+    const inStock = Number(product.stock_out) !== 1 &&
+      (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
     const rating = Number(product.rating) || 0;
-    // Round 7: the discount moves to a flat overlay badge on the media
-    // (the price row keeps price + rating only).
-    const offBadge = (saving && saving.percent) ? '<span class="fdc-off-badge">-' + saving.percent + '%</span>' : '';
-    const theme = getBrandTheme(product.name, product.category_name, product.brand_color || product.brandColor);
-    const tvars = themeVarsString(theme);
+    const was = saving ? Number(product.original_price || 0) : 0;
+    const plan = durationOf(product);
+    const badge = !inStock
+      ? '<span class="fdc-disc fdc-disc-out">Sold Out</span>'
+      : (saving && saving.percent
+          ? '<span class="fdc-disc">' + starSvg + '<span>-' + saving.percent + '%</span></span>'
+          : '');
     const img = dealImageUrl(product);
-    // Owner redesign 2026-11-16 (v3): the product photo FULL and never
-    // cropped — the whole image shows (contain) over a blurred copy of
-    // itself, so ANY product image (square, wide, tall) fills the media
-    // area edge-to-edge with nothing layered over it. Name + price sit
-    // in a solid strip BELOW the photo. Works unchanged for any future
-    // product pushed into a sale campaign. The whole card opens the
-    // product; the round button buys.
-    // Owner 2026-11-19: CapCut Pro and Prime Video are the highlighted
-    // offers — animated glow + HIGHLIGHT ribbon in the Special Offers row.
-    const hlKey = baseKey(product.name || '');
-    const isHighlight = hlKey === 'capcut pro' || hlKey === 'prime video';
-    return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
-      (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
+    return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
+      badge +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()">' + offBadge + '</div>'
-        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span>' + offBadge + '</div>') +
-      '<div class="fdc-info">' +
-        '<div class="fdc-info-text">' +
-          '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
-          '<div class="fdc-price-row">' +
-            '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
-            (rating > 0 ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">★ ' + rating.toFixed(1) + '</span>' : '') +
-          '</div>' +
-          (!inStock ? '<p class="fdc-out-stock">Currently unavailable</p>' : '') +
-        '</div>' +
-        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>' +
+        ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
+        : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
+      '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
+      (plan ? '<p class="fdc-plan">' + escapeHtml(plan) + '</p>' : '') +
+      '<div class="fdc-price-row">' +
+        '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
+        (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
+      '</div>' +
+      '<div class="fdc-buy-row">' +
+        (rating > 0
+          ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">' + starSvg + '<span>' + rating.toFixed(1) + '</span></span>'
+          : '<span class="fdc-rating fdc-rating-none"></span>') +
+        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy Now' : 'Sold Out') + '</span></button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -3585,7 +3598,6 @@ async function init() {
   if ($('year')) $('year').textContent = new Date().getFullYear();
   bindUI();
   renderRecentlyViewed();
-  startFlashCountdown();
   setupSearch();
   setupMotion();
   setProductLoading();
