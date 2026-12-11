@@ -7630,3 +7630,16 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   .f2-pay-accept .f2-pay-item { padding: .5rem .75rem; min-height: 42px; }
   .f2-pay-accept .f2-pay-item img { height: 22px; max-width: 80px; }
 }
+
+/* ============================================================
+   §35. VISIBLE BORDER ON EVERY PRODUCT CARD
+   (owner order 2026-12-11, preview — "make every products
+   card border"; catalog + flash-sale + recently-viewed.
+   CSS-only: baked static cards share these classes.
+   Hover border-color rules (§31/§33) still win on hover.)
+   ============================================================ */
+.product-card,
+.flash-deal-card.fdc-rich.fdc-v4,
+.rv-open {
+  border: 1px solid rgba(255, 255, 255, .30);
+}
