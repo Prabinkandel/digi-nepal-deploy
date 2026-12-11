@@ -7643,3 +7643,56 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .rv-open {
   border: 1px solid rgba(255, 255, 255, .30);
 }
+
+/* ============================================================
+   §36. WE ACCEPT — HIGHLIGHTED PAYMENT PANEL
+   (owner order 2026-12-11, preview — "make the payment
+   accept section perfect and the colour more highlights so
+   user can get the section cleanly". Overrides §34 row:
+   orange-glow panel so the section reads as one clear block,
+   brighter/bigger label, bigger equal white logo tiles.
+   Phone: label centred on its own line, tiles tidy 2x2.)
+   ============================================================ */
+.f2-pay.f2-pay-accept {
+  margin-top: 1.6rem;
+  padding: 1.1rem 1.15rem;
+  gap: .8rem;
+  border: 1.5px solid rgba(249, 115, 22, .55);
+  border-radius: 1.1rem;
+  background: linear-gradient(135deg, rgba(249, 115, 22, .18), rgba(229, 9, 20, .10) 55%, rgba(249, 115, 22, .06));
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, .10), 0 10px 34px rgba(249, 115, 22, .16);
+}
+.f2-pay-accept .f2-pay-label {
+  color: #ff8a1e;
+  font-size: 1.18rem;
+  letter-spacing: .07em;
+  margin-right: .4rem;
+  text-shadow: 0 0 18px rgba(249, 115, 22, .45);
+}
+.f2-pay-accept .f2-pay-item {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 56px;
+  padding: .65rem 1rem;
+  border-radius: .75rem;
+  font-size: .92rem;
+  font-weight: 800;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .35);
+}
+.f2-pay-accept .f2-pay-item img { height: 30px; max-width: 110px; }
+@media (max-width: 640px) {
+  .f2-pay.f2-pay-accept { padding: 1rem .9rem; gap: .65rem; }
+  .f2-pay-accept .f2-pay-label {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    font-size: 1.12rem;
+    margin: 0 0 .15rem;
+  }
+  .f2-pay-accept .f2-pay-item {
+    flex: 1 1 calc(50% - .65rem);
+    min-height: 54px;
+    padding: .6rem .5rem;
+  }
+  .f2-pay-accept .f2-pay-item img { height: 28px; max-width: 92px; }
+}
