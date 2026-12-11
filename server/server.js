@@ -54,7 +54,14 @@ let sessionStore = new session.MemoryStore();
 if (process.env.MONGO_URI && process.env.NODE_ENV !== 'test') {
   try {
     const connectMongo = require('connect-mongo');
-    const storeOptions = { mongoUrl: process.env.MONGO_URI, stringify: false };
+    // Cap the session store's own Mongo pool too (default is 100/instance);
+    // together with Mongoose's default this exhausted Atlas free-tier
+    // connections (408/500) and caused the 2026-12-10/11 503 outages.
+    const storeOptions = {
+      mongoUrl: process.env.MONGO_URI,
+      stringify: false,
+      mongoOptions: { maxPoolSize: 5, minPoolSize: 0, serverSelectionTimeoutMS: 8000 }
+    };
     let store;
     if (typeof connectMongo.create === 'function') {
       store = connectMongo.create(storeOptions);

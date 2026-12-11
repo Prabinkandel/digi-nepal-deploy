@@ -13,15 +13,33 @@ const User = require('../models/User');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
 
-let connecting;
+// Serverless (Vercel) + Atlas free tier (500 connections): keep the pool tiny
+// and cache the connecting promise on globalThis so warm invocations reuse a
+// single connection instead of opening new pools. Default maxPoolSize is 100
+// per instance, which exhausted the cluster (408/500) and caused 503 outages
+// on 2026-12-10 and 2026-12-11.
+const MONGO_OPTIONS = {
+  maxPoolSize: 5,
+  minPoolSize: 0,
+  serverSelectionTimeoutMS: 8000,
+  socketTimeoutMS: 45000
+};
+
+let connecting = globalThis.__dnMongooseConnecting || null;
 let memoryServer;
+
+function setConnecting(promise) {
+  connecting = promise;
+  globalThis.__dnMongooseConnecting = promise;
+  return promise;
+}
 
 mongoose.connection.on('error', err => {
   console.error('[MongoDB Connection Error]', err.message || err);
 });
 
 mongoose.connection.on('disconnected', () => {
-  connecting = null;
+  setConnecting(null);
 });
 
 async function seedAdminIfNeeded() {
@@ -112,10 +130,10 @@ function connectDB() {
     try {
       MongoMemoryServer = require('mongodb-memory-server').MongoMemoryServer;
     } catch {
-      connecting = Promise.reject(new Error(
+      setConnecting(Promise.reject(new Error(
         'MONGO_URI is not set and mongodb-memory-server is not available. ' +
         'Set MONGO_URI for production or install devDependencies for local dev.'
-      ));
+      )));
       return connecting;
     }
 
@@ -125,12 +143,12 @@ function connectDB() {
       ? path.join(__dirname, '../../.local-data/test-mongodb-' + process.pid)
       : path.join(__dirname, '../../.local-data/mongodb');
     try { fs.mkdirSync(databasePath, { recursive: true }); } catch (e) { void e; }
-    connecting = MongoMemoryServer.create({
+    setConnecting(MongoMemoryServer.create({
       instance: { dbPath: databasePath, dbName: 'digi-nepal' }
     })
       .then(server => {
         memoryServer = server;
-        return mongoose.connect(server.getUri(), { serverSelectionTimeoutMS: 8000 });
+        return mongoose.connect(server.getUri(), MONGO_OPTIONS);
       })
       .then(async () => {
         await seedAdminIfNeeded();
@@ -138,16 +156,16 @@ function connectDB() {
         await healMediaPurposes();
       })
       .catch(error => {
-        connecting = null;
+        setConnecting(null);
         memoryServer = null;
         throw error;
-      });
+      }));
 
     return connecting;
   }
 
   if (process.env.MONGO_URI && process.env.NODE_ENV !== 'test') {
-    connecting = mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 })
+    setConnecting(mongoose.connect(process.env.MONGO_URI, MONGO_OPTIONS)
       .then(async conn => {
         await seedAdminIfNeeded();
         await seedCatalogIfEmpty();
@@ -155,7 +173,7 @@ function connectDB() {
         return conn;
       })
       .catch(async error => {
-        connecting = null;
+        setConnecting(null);
         if (process.env.NODE_ENV === 'production') throw error;
         if (error.message && error.message.includes('querySrv')) {
           // ISP DNS often refuses SRV lookups. Switch DNS servers and retry
@@ -165,20 +183,20 @@ function connectDB() {
             const dns = require('node:dns');
             dns.setServers(['8.8.8.8', '1.1.1.1']);
             await new Promise(resolve => setImmediate(resolve));
-            const retry = await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+            const retry = await mongoose.connect(process.env.MONGO_URI, MONGO_OPTIONS);
             await seedAdminIfNeeded();
             await seedCatalogIfEmpty();
             await healMediaPurposes();
             return retry;
           } catch (retryError) {
-            connecting = null;
+            setConnecting(null);
             console.warn('[MongoDB] Retry failed (' + retryError.message + '). Falling back to local database...');
             return startLocalMemory();
           }
         }
         console.warn(`[MongoDB] Remote connection failed (${error.message}). Falling back to local database...`);
         return startLocalMemory();
-      });
+      }));
     return connecting;
   }
 
@@ -189,7 +207,7 @@ connectDB.close = async function close() {
   await mongoose.disconnect();
   if (memoryServer) await memoryServer.stop();
   memoryServer = null;
-  connecting = null;
+  setConnecting(null);
 };
 
 connectDB.connectDatabase = connectDB;
