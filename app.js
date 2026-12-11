@@ -1579,6 +1579,75 @@ function showOrderConfirmed(info) {
    and the static delivery/FAQ blocks (whose copy still told
    customers to upload a receipt — a flow the owner removed) are
    gone from this view. */
+/* §34 (preview, owner order 2026-12-11): SEO product descriptions,
+   shown in a collapsed "Description" accordion below the Order Now
+   block in the product dialog. Frontend static copy only — no
+   backend/DB change. Keyed by baseKey(product name); add one entry
+   per product to cover the full catalog. Products without an entry
+   simply don't show the accordion. Prices are the store's real
+   prices — keep them in sync when prices change in admin. */
+const SEO_DESCRIPTIONS = {
+  'netflix 4k': {
+    title: 'Netflix 4K Subscription in Nepal',
+    html:
+      '<p>Watch movies, series and Netflix Originals in crisp <strong>4K Ultra HD</strong> without paying the full international price. Digi Prime Nepal offers a genuine Netflix 4K profile at a price made for Nepal, payable easily with eSewa, Khalti or bank QR — no dollar card needed.</p>' +
+      '<h3>Netflix 4K Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Month</span><b>Rs 350</b></li>' +
+        '<li><span>3 Months</span><b>Rs 1,000</b></li>' +
+        '<li><span>6 Months</span><b>Rs 1,975</b></li>' +
+        '<li><span>1 Year</span><b>Rs 3,950</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Your own Netflix profile with 4K streaming on TV, mobile, tablet and laptop, full access to the complete Netflix library, and support on WhatsApp if anything goes wrong during your plan.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Choose your plan above and tap Order Now, or message us on WhatsApp. Pay with eSewa, Khalti or bank QR, send your transaction ID, and your login details are delivered on WhatsApp after payment verification — usually within a few minutes.</p>'
+  },
+  'spotify premium': {
+    title: 'Spotify Premium in Nepal',
+    html:
+      '<p>Enjoy ad-free music, offline downloads and unlimited skips with <strong>Spotify Premium</strong> at a Nepal-friendly price. Digi Prime Nepal activates Premium on your own Spotify account for most plans, so your playlists, liked songs and listening history stay exactly as they are.</p>' +
+      '<h3>Spotify Premium Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Month</span><b>Rs 300</b></li>' +
+        '<li><span>3 Months (Pre-activated)</span><b>Rs 399</b></li>' +
+        '<li><span>3 Months (Readymade)</span><b>Rs 900</b></li>' +
+        '<li><span>6 Months</span><b>Rs 1,600</b></li>' +
+        '<li><span>1 Year</span><b>Rs 3,199</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Ad-free listening, high-quality audio, offline mode for travel, and full control on mobile, desktop and smart TV. Pre-activated plans are added to your own email; readymade plans come with ready login details.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Pick a plan above and tap Order Now, or order on WhatsApp. Pay with eSewa, Khalti or bank QR and send your transaction ID — activation is completed on WhatsApp after payment verification, usually within a few minutes.</p>'
+  },
+  'capcut pro': {
+    title: 'CapCut Pro Subscription in Nepal',
+    html:
+      '<p>Unlock every premium effect, transition, filter and cloud feature with <strong>CapCut Pro</strong> — the editor behind most viral TikToks and Reels. Digi Prime Nepal offers CapCut Pro at a local price you can pay with eSewa, Khalti or bank QR, with no international card required.</p>' +
+      '<h3>CapCut Pro Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Device — 7 Days</span><b>Rs 59</b></li>' +
+        '<li><span>1 Device — 1 Month</span><b>Rs 250</b></li>' +
+        '<li><span>2 Devices (PC) — 1 Month</span><b>Rs 350</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Full Pro access including premium effects and templates, auto captions, background removal, cloud storage and export without watermark — ideal for creators, editors and small businesses in Nepal.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Choose your plan above and tap Order Now, or message us on WhatsApp. Pay with eSewa, Khalti or bank QR, send your transaction ID, and your CapCut Pro details are delivered on WhatsApp after payment verification — usually within a few minutes.</p>'
+  }
+};
+
+function seoDescriptionHtml(group) {
+  const entry = SEO_DESCRIPTIONS[baseKey(group && group.name)];
+  if (!entry) return '';
+  return '<details class="pd-desc-acc">' +
+    '<summary><span>Description</span>' +
+    '<svg class="pd-desc-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+    '</summary>' +
+    '<div class="pd-desc-body"><h2>' + escapeHtml(entry.title) + '</h2>' + entry.html + '</div>' +
+  '</details>';
+}
+
 function renderGroupDetail(group, preselectVariantId) {
   /* The caller's group comes from the page-1 catalogue, which can
      hold only SOME of a product's plans (Netflix shows 2 of 4 there).
@@ -1633,6 +1702,7 @@ function renderGroupDetail(group, preselectVariantId) {
           '<div class="pv-trust"><span>🛡️ 100% Secure &amp; Trusted</span><span>🎧 24/7 Support</span><span>⚡ Fast Process</span></div>' +
           '<p class="pv-secure-note">🔒 Your information is safe and secure</p>' +
         '</section>' +
+        seoDescriptionHtml(group) +
       '</div>' +
     '</div>' +
   '</div>';
