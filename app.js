@@ -655,7 +655,7 @@ function planVariantTail(variant) {
   return m ? m[1].trim() : 'Standard';
 }
 
-function productCard(group) {
+function _renderCard(group) {
   const saving = group.bestSaving;
   const multi = group.variants.length > 1;
   const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
@@ -899,7 +899,7 @@ async function loadProducts() {
   }
 }
 
-function renderCatalogStatus(shown) {
+function _renderCatalogStatus(shown) {
   const status = $('catalog-status');
   if (!status) return;
   if (!shown) { status.replaceChildren(); return; }
@@ -1191,7 +1191,7 @@ function _dealThumb(product) {
 
 function _renderDiscovery(products) { const rail=$('discovery-rail'); if(!rail) return; rail.innerHTML=products.map(product => '<button class="discovery-card" data-discovery-product="' + escapeHtml(product.id) + '">' + productVisual(product,true) + '<span><small>' + escapeHtml(product.category_name || 'DIGITAL SERVICE') + '</small><strong>' + escapeHtml(product.name) + '</strong><b>' + formatMoney(product.price) + '</b></span></button>').join(''); rail.querySelectorAll('[data-discovery-product]').forEach(button=>button.onclick=()=>openProduct(button.dataset.discoveryProduct)); }
 
-function renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
+function _renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
 
 function _getCategoryMeta(name) {
   const n = (name || '').toLowerCase();
@@ -1334,7 +1334,7 @@ function detailVisual(product) {
     '<div class="brand-detail-emblem" style="display:none">' + brandVisual + '</div>';
 }
 
-function detailRelated(product, excludeIds) {
+function _detailRelated(product, excludeIds) {
   const excluded = new Set(excludeIds && excludeIds.length ? excludeIds : [product.id]);
   const related = state.catalog.filter(item => !excluded.has(item.id) && item.category_id === product.category_id).slice(0, 3);
   if (!related.length) return '';
@@ -1345,7 +1345,7 @@ function detailRelated(product, excludeIds) {
     '</button>').join('') + '</div></section>';
 }
 
-function detailStaticBlocks() {
+function _detailStaticBlocks() {
   return '<section class="pd-block"><h2>How delivery works</h2><ol class="pd-delivery">' +
       '<li class="pd-step-item"><div class="pd-step-body"><b>Place your order.</b> Pick WhatsApp or online payment above.</div></li>' +
       '<li class="pd-step-item"><div class="pd-step-body"><b>Send your payment.</b> Use eSewa, Khalti, bank transfer or scan the QR, then upload the receipt.</div></li>' +
@@ -1417,13 +1417,13 @@ function priceSideHtml(variant) {
 }
 
 /* Compact trust chips under the popup title (both detail renders). */
-function detailTrustChips() {
+function _detailTrustChips() {
   return '<div class="pd-trust-chips" aria-label="Store promises"><span>⚡ Instant delivery</span><span>🛡️ Activation warranty</span><span>💬 WhatsApp support</span></div>';
 }
 
 /* Payment-method chips pinned inside the popup footer, so the options
    are visible without scrolling (both detail renders). */
-function detailPayChips() {
+function _detailPayChips() {
   /* Round 6: authentic brand logos beside clean labels. Khalti and the
      bank logo are the owner's own uploaded official assets (admin
      settings wallet_logo_url / bank_logo_url); the eSewa logo is
@@ -2777,7 +2777,7 @@ function setupDiscoveryAutoScroll() {
    Transaction ID in the WhatsApp chat itself. The payment number is
    the owner's own, written into the template verbatim. (txnId is
    still accepted from callers but intentionally not rendered.) */
-function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) {
+function buildWhatsAppOrderMessage({ product, order, user, guest, _txnId } = {}) {
   const name = (order && order.product_name) || (product ? product.name : 'Subscription');
   const price = order ? order.price : (product ? product.price : 0);
   const duration = product ? durationOf(product) : '';
@@ -3048,7 +3048,7 @@ var favoritesSet = (function () {
   } catch (e) { return new Set(); }
 })();
 function saveFavorites() {
-  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) {}
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) { /* ignore */ }
 }
 function toggleFavorite(key) {
   if (!key) return;
@@ -3069,7 +3069,7 @@ function toggleFavorite(key) {
    so it composes with filters, search and sort like any other
    browse state. */
 var catalogView = 'grid';
-try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) {}
+try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) { /* ignore */ }
 var VIEW_ICONS = {
   grid: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="9" y="5" width="12" height="2" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="9" y="11" width="12" height="2" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><rect x="9" y="17" width="12" height="2" rx="1"/></svg>'
@@ -3087,7 +3087,7 @@ function applyCatalogView() {
 }
 function setCatalogView(next) {
   catalogView = next === 'list' ? 'list' : 'grid';
-  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) {}
+  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) { /* ignore */ }
   applyCatalogView();
 }
 
@@ -3126,7 +3126,7 @@ async function initBrowse() {
   }
 }
 
-function durationMonths(d) {
+function _durationMonthsStr(d) {
   const m = String(d).match(/(\d+(?:\.\d+)?)/);
   const n = m ? parseFloat(m[1]) : 0;
   if (/year/i.test(d)) return n * 12;
@@ -3186,7 +3186,7 @@ function browseBadgePill(label) {
    and the §18 card ellipsized to a single letter at 360px.
    Display only: take the segment before the first list/clause
    delimiter, then its first two words. Product data is unchanged. */
-function browseTickLabel(text) {
+function _browseTickLabel(text) {
   const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
   const words = seg.split(' ').filter(Boolean);
   return words.slice(0, 2).join(' ') || seg;
@@ -3966,7 +3966,7 @@ async function ezdConfirm() {
    then opens the same link). */
 let ezdConfirmedTimer = null;
 let ezdConfirmedToken = 0;
-function ezdShowConfirmed(info, message) {
+function ezdShowConfirmed(info, _message) {
   const ref = paymentReference(info.order);
   const first = String(info.customerName || '').trim().split(/\s+/)[0];
   $('confirmed-detail').innerHTML =
