@@ -4020,15 +4020,6 @@ function ezdPlanLine() {
 function ezdStepDetails() {
   const s = ezdState;
   const v = s.variant;
-  const qrUrl = (state.settings && state.settings.payment_qr_url) || '/api/media/e8ae4059-d6bd-45f1-ab2c-7056866f7928';
-  const payChoices = !s.payOpen ? '' :
-    '<div class="ezd-pay-choices" role="radiogroup" aria-label="Payment method">' +
-      ['eSewa', 'Khalti', 'QR'].map(m => '<button type="button" class="ezd-pay-choice' + (s.payMethod === m ? ' selected' : '') + '" data-ezd-pay="' + m + '" role="radio" aria-checked="' + (s.payMethod === m) + '">' + (m === 'QR' ? 'QR Payment' : m) + '</button>').join('') +
-    '</div>' +
-    (s.payMethod === 'QR'
-      ? '<div class="ezd-qr"><img src="' + escapeHtml(qrUrl) + '" alt="Payment QR" loading="lazy"><p>Scan to pay <b>' + formatMoney(ezdPayable(v)) + '</b> · 9840661406</p></div>'
-      : (s.payMethod ? '<p class="ezd-pay-note">Pay <b>' + formatMoney(ezdPayable(v)) + '</b> to ' + escapeHtml(s.payMethod) + ' number <b>9840661406</b>, then upload the screenshot below.</p>' : '')) +
-    '<label class="ezd-field ezd-upload"><span>Upload payment screenshot</span><input id="ezd-shot" type="file" accept="image/*"><em id="ezd-shot-name">' + escapeHtml(s.shotName || 'No screenshot selected (optional)') + '</em></label>';
   const promo = '<div class="ezd-promo"><button type="button" class="ezd-promo-toggle" id="ezd-promo-toggle" aria-expanded="' + !!s.promoOpen + '">🎁 Promo Code</button>' +
     (!s.promoOpen ? '' :
       '<span class="ezd-promo-row"><input id="ezd-promo" type="text" autocomplete="off" placeholder="Enter promo code" value="' + escapeHtml(s.promo || '') + '">' +
@@ -4040,14 +4031,11 @@ function ezdStepDetails() {
       ezdPlanLine() +
       '<h2 class="ezd-heading" id="ezd-title">Your details</h2>' +
       '<label class="ezd-field"><span>Name</span><input id="ezd-name" type="text" autocomplete="name" placeholder="Your full name" value="' + escapeHtml(s.guest.name) + '"></label>' +
-      '<label class="ezd-field"><span>Gmail</span><input id="ezd-email" type="email" autocomplete="email" placeholder="you@gmail.com" value="' + escapeHtml(s.guest.email) + '"></label>' +
       ezdSummaryRows(v) +
-      '<button type="button" class="button ezd-direct-pay" id="ezd-direct-pay" aria-expanded="' + !!s.payOpen + '">Directly Payment</button>' +
-      payChoices +
       promo +
       (s.error ? '<p class="ezd-error" role="alert">' + escapeHtml(s.error) + '</p>' : '') +
     '</div>' +
-    '<div class="ezd-foot ezd-foot-split"><button type="button" class="ezd-back" id="ezd-back">← Back</button><button type="button" class="button ezd-primary" id="ezd-continue"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? 'Creating your order…' : 'Continue') + '</button></div>';
+    '<div class="ezd-foot ezd-foot-split"><button type="button" class="ezd-back" id="ezd-back">← Back</button><button type="button" class="button ezd-primary ezd-wa-order" id="ezd-continue"' + (s.busy ? ' disabled' : '') + '>' + WHATSAPP_ICON_SVG + '<span>' + (s.busy ? 'Creating your order…' : 'Directly Order via WhatsApp') + '</span></button></div>';
 }
 
 function ezdRender() {
@@ -4125,10 +4113,8 @@ function ezdContinue() {
   if (s.step === 2) {
     ezdSaveDetails();
     const name = String(s.guest.name || '').trim();
-    const email = String(s.guest.email || '').trim();
     if (name.length < 2) { s.error = 'Please enter your name.'; ezdRender(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { s.error = 'Please enter your Gmail.'; ezdRender(); return; }
-    s.guest = { ...s.guest, name, email, phone: '', txnId: '' };
+    s.guest = { ...s.guest, name, email: '', phone: '', txnId: '' };
     s.error = '';
     ezdConfirm();
   }
@@ -4154,7 +4140,7 @@ async function ezdConfirm() {
     }
     const guest = state.user ? null : { name: s.guest.name, email: s.guest.email, phone: s.guest.phone };
     const promo = s.promoApplied ? { code: EZD_PROMO.code, percent: EZD_PROMO.percent, discount: ezdPromoDiscount(v) } : null;
-    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: '', promo }) + (s.payMethod ? '\n💳 *Payment method:* ' + s.payMethod : '') + (s.shotName ? '\n🖼️ *Payment screenshot:* ' + s.shotName + ' (sending here)' : '');
+    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: '', promo });
     const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
     const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
     const info = { order, promo, payable: ezdPayable(v), name: s.group.name, image: s.group.image_url || v.image_url || '', planText: planLabelFor(v, s.dupes), waUrl, customerName: state.user ? (state.user.name || '') : s.guest.name };
