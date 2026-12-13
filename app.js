@@ -3263,7 +3263,16 @@ function browseFiltered() {
     return true;
   });
   const by = browseState.sort;
-  if (by === 'price-asc') list.sort((a, b) => a.minPrice - b.minPrice);
+  if (by === 'default') {
+    /* Owner order 2026-12-13 (preview): All Subscriptions top order
+       Netflix, Canva Edu, Microsoft, Muse, CapCut, Spotify; others
+       below in existing order; out-of-stock always last. Display
+       ordering only — no price/stock/data change. Super Sale untouched. */
+    const PIN = ['netflix', 'canva edu', 'microsoft', 'muse', 'capcut', 'spotify'];
+    const pinRank = g => { const n = String(g.name || '').toLowerCase(); const i = PIN.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+    list.sort((a, b) => (Number(!!a.stockOut) - Number(!!b.stockOut)) || (pinRank(a) - pinRank(b)));
+  }
+  else if (by === 'price-asc') list.sort((a, b) => a.minPrice - b.minPrice);
   else if (by === 'price-desc') list.sort((a, b) => b.minPrice - a.minPrice);
   else if (by === 'discount') list.sort((a, b) => ((b.bestSaving && b.bestSaving.percent) || 0) - ((a.bestSaving && a.bestSaving.percent) || 0));
   else if (by === 'newest') list.sort((a, b) => Math.max(...b.variants.map(v => Date.parse(v.created_at || 0) || 0)) - Math.max(...a.variants.map(v => Date.parse(v.created_at || 0) || 0)));

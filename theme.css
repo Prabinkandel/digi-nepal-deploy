@@ -8499,3 +8499,53 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .ga-mini-game strong{display:block;color:#fff;font-size:.72rem;line-height:1.2;white-space:normal}
 .ga-mini-game small{display:block;color:#ff6b72;font-size:.66rem;margin-top:.2rem;line-height:1.25}
 @media(max-width:480px){.ga-mini-games{grid-template-columns:repeat(2,1fr)}}
+
+
+/* §54 Owner polish 2026-12-13 (preview ezd): smaller Game Arena
+   banner + one-line game icons, clean Why-gamers / Popular /
+   WE ACCEPT / footer / Explore. Super Sale untouched. */
+.ga-banner-section{padding:.3rem 0 .35rem}
+.ga-banner{padding:8px 12px;border-radius:14px;gap:10px}
+.ga-banner-games,.ga-banner-div{display:none}
+.ga-banner-id{margin-right:auto}
+.ga-banner-icon svg{width:min(9cqw,38px)}
+.ga-banner-text strong{font-size:min(3.6cqw,17px)}
+.ga-banner-sub{font-size:min(3cqw,14px)}
+.ga-banner-text small{font-size:min(2.6cqw,12px)}
+.ga-banner-cta{font-size:min(3cqw,14px);padding:7px 12px;border-radius:99px}
+.ga-banner-cta br{display:none}
+.ga-games-row{display:flex;gap:.5rem;margin-top:.55rem}
+.ga-game-chip{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.3rem;text-decoration:none;padding:.5rem .2rem;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.03)}
+.ga-game-chip img{width:44px;height:44px;object-fit:cover;border-radius:10px;display:block}
+.ga-game-chip span{color:#fff;font-size:.68rem;font-weight:700;line-height:1.1;text-align:center;white-space:nowrap}
+.gaming-trust-section{padding:2rem 0 1.4rem}
+.gaming-trust-section .section-heading h2{font-size:clamp(1.25rem,5vw,1.7rem);line-height:1.25}
+.gaming-trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem}
+.gt-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:.85rem;text-align:left;box-shadow:none}
+.gt-item .gt-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(229,9,20,.12);font-size:1rem;margin-bottom:.5rem}
+.gt-item h3{font-size:.9rem;margin:0 0 .25rem;color:#fff}
+.gt-item p{font-size:.78rem;line-height:1.45;color:rgba(255,255,255,.62);margin:0}
+.core-products{margin-top:1.6rem}
+.core-products .eyebrow{text-align:left;margin-bottom:.6rem}
+.core-product-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.cp-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:.7rem .5rem;text-align:center}
+.cp-card .cp-img{width:52px;height:52px;object-fit:contain;border-radius:12px}
+.cp-card h3{font-size:.8rem;margin:.45rem 0 .15rem;color:#fff}
+.cp-card .cp-price{font-size:.75rem;color:#ff6b72;font-weight:700;margin:0 0 .3rem}
+.cp-card .text-link{font-size:.72rem}
+.f2-pay.f2-pay-accept{margin-top:1rem;padding:.65rem .7rem;gap:.45rem;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.03);box-shadow:none;display:flex;flex-wrap:wrap;align-items:center}
+.f2-pay-accept .f2-pay-label{color:#fff;font-size:.78rem;letter-spacing:.08em;text-shadow:none;width:100%;text-align:left;margin:0}
+.f2-pay-accept .f2-pay-item{flex:1 1 0;min-height:38px;padding:.4rem .3rem;border-radius:10px;font-size:.72rem;font-weight:700;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:.35rem;background:#fff;color:#14141a}
+.f2-pay-accept .f2-pay-item img{height:18px;max-width:56px;object-fit:contain}
+.footer.f2{padding:2rem 0 1.2rem;border-top:1px solid rgba(255,255,255,.09)}
+.f2-grid{gap:1.4rem}
+.f2-brand img{max-width:150px;height:auto}
+.f2-bottom{display:flex;flex-wrap:wrap;gap:.4rem 1rem;justify-content:space-between;font-size:.75rem;color:rgba(255,255,255,.55);border-top:1px solid rgba(255,255,255,.08);padding-top:.8rem;margin-top:1rem}
+.catalog-section{padding-top:1.4rem}
+.catalog-heading h2{font-size:clamp(1.3rem,5.5vw,1.8rem)}
+.catalog-toolbar{margin-top:.7rem}
+.catalog-search{border-radius:12px}
+.category-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.6rem 0 .2rem;scrollbar-width:none}
+.category-tabs::-webkit-scrollbar{display:none}
+.category{flex:0 0 auto;border-radius:99px;padding:.45rem .8rem;font-size:.8rem}
+@media(max-width:480px){.gaming-trust-grid{grid-template-columns:1fr 1fr}.core-product-row{grid-template-columns:repeat(3,1fr)}.ga-game-chip img{width:40px;height:40px}}
