@@ -8611,3 +8611,14 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .promo-strip{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;box-sizing:border-box;gap:.35rem;flex-wrap:wrap;background:#e50914;color:#fff;font-size:.8rem;font-weight:600;padding:.45rem .7rem;border-radius:10px;margin:.2rem 0 .7rem}
 .promo-strip b{font-weight:900}.promo-strip span{opacity:.85;font-weight:500}
 .ezd-promo-hint{display:block;font-size:.72rem;color:#e50914;font-weight:700;margin-top:.25rem}
+
+/* FLAT PREVIEW (branch flat): same live design, no 3D/tilt/moving text */
+*,*::before,*::after{animation:none!important;transition:none!important}
+.hero-art{perspective:none!important}
+.hero-prod,.card-a,.card-b,.card-c{transform:none!important;transform-style:flat!important}
+.flash-label{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#e50914!important;-webkit-text-fill-color:#e50914!important}
+.flash-label::before,.flash-title::after,.flash-sale-section::after,.flash-deal-card .fdc-btn-buy::after{animation:none!important}
+.flash-title,.flash-title-accent{text-shadow:none!important;-webkit-text-stroke:0!important}
+.core-products .cp-card h3,.core-products .cp-card .cp-price,.core-products .cp-card .text-link{display:none!important}
+.core-products .cp-card{align-items:center!important;justify-content:center!important}
+.core-products .cp-img{width:64px!important;height:64px!important}
