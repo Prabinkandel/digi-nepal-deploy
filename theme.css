@@ -8221,3 +8221,13 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
  .product-grid .product-card .card-title{margin:.15rem 0!important}
  .product-grid .product-card .card-action{margin-top:.45rem!important;padding:.55rem .7rem!important}
 }
+
+/* §47 tag overlap + smaller detail close + confirmed gap */
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc{top:.55rem!important;left:.55rem!important;right:auto!important;font-size:.78rem!important;padding:.34rem .5rem!important;transform:none!important;z-index:4}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-best{top:.55rem!important;right:.55rem!important;left:auto!important;font-size:.52rem!important;padding:.3rem .42rem!important;z-index:4;border:1px solid rgba(229,9,20,.25)}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{margin-top:1.55rem!important}
+.product-dialog .dialog-close,.ezd-dialog .dialog-close{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;font-size:1rem!important;border-radius:50%!important}
+.product-dialog .dialog-close svg,.ezd-dialog .dialog-close svg{width:15px!important;height:15px!important}
+.ga-banner-section{margin-bottom:1.25rem!important}
+.flash-sale-section{margin-top:1.25rem!important}
+@media(max-width:640px){.ga-banner-section{margin-bottom:1rem!important}.flash-sale-section{margin-top:1rem!important}.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{margin-top:1.45rem!important}}
