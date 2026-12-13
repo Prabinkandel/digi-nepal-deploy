@@ -4085,7 +4085,7 @@ function ezdPlanLine() {
 function ezdStepDetails() {
   const s = ezdState;
   const v = s.variant;
-  const promo = '<div class="ezd-promo"><button type="button" class="ezd-promo-toggle" id="ezd-promo-toggle" aria-expanded="' + !!s.promoOpen + '">🎁 Promo Code</button>' +
+  const promo = '<div class="ezd-promo"><button type="button" class="ezd-promo-toggle" id="ezd-promo-toggle" aria-expanded="' + !!s.promoOpen + '">🎁 Promo Code</button><span class="ezd-promo-hint">DIGI5 = 5% OFF first order (sign-in required)</span>' +
     (!s.promoOpen ? '' :
       '<span class="ezd-promo-row"><input id="ezd-promo" type="text" autocomplete="off" placeholder="Enter promo code" value="' + escapeHtml(s.promo || '') + '">' +
       '<button type="button" class="button ezd-promo-apply" id="ezd-promo-apply">Apply</button></span>' +
