@@ -2182,17 +2182,67 @@ function setSubmitting(form, submitting, label) {
   button.innerHTML = submitting ? '<span class="button-spinner" aria-hidden="true"></span><span>' + label + '</span>' : '<span>' + label + '</span><span aria-hidden="true">→</span>';
 }
 
+
+/* Checkout return session (owner 2026-12-13): sign-in during order
+   must not lose place. Save product/plan/step/name/promo before auth
+   (incl. Google redirect) and restore same checkout after sign-in. */
+function saveCheckoutSession() {
+  try {
+    if (typeof ezdState === 'undefined' || !ezdState || !ezdState.variant) return false;
+    if (typeof ezdSaveDetails === 'function') ezdSaveDetails();
+    const promoInput = $('ezd-promo');
+    if (promoInput && promoInput.value.trim()) ezdState.promo = promoInput.value.trim().toUpperCase();
+    const data = { productId: ezdState.variant.id, groupKey: ezdState.group && ezdState.group.key, step: ezdState.step, returnStep: ezdState.returnStep || 0, fromProductView: !!ezdState.fromProductView, guest: ezdState.guest || {}, promo: ezdState.promo || '', promoOpen: !!ezdState.promoOpen, promoApplied: !!ezdState.promoApplied, ts: Date.now() };
+    sessionStorage.setItem('dn_checkout_return', JSON.stringify(data));
+    state.pendingAction = { type: 'checkout', productId: data.productId };
+    sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction));
+    return true;
+  } catch { return false; }
+}
+async function restoreCheckoutSession() {
+  let data = null;
+  try { data = JSON.parse(sessionStorage.getItem('dn_checkout_return') || 'null'); } catch { data = null; }
+  if (!data || !data.productId) return false;
+  try { sessionStorage.removeItem('dn_checkout_return'); sessionStorage.removeItem('dn_pending_action'); } catch { void 0; }
+  let product = null;
+  for (const pool of [state.catalog, state.allCatalog, state.campaignItems]) {
+    if (Array.isArray(pool)) { product = pool.find(x => x && x.id === data.productId) || null; if (product) break; }
+  }
+  if (!product) { try { product = await api('/products/' + encodeURIComponent(data.productId)); } catch { product = null; } }
+  if (!product) return false;
+  let group = (state.groupByKey && state.groupByKey.get(data.groupKey || baseKey(product.name))) || null;
+  if (!group) group = { key: baseKey(product.name), name: product.name, category_name: product.category_name, image_url: product.image_url || '', durationLabel: durationOf(product) || '', rep: product, variants: [product], stockOut: Number(product.stock_out) === 1 };
+  openEzdCheckout(group, data.productId, { fromProductView: !!data.fromProductView });
+  if (!ezdState) return false;
+  ezdState.step = data.step === 1 ? 1 : 2;
+  ezdState.returnStep = data.returnStep || 0;
+  ezdState.guest = { ...ezdState.guest, ...(data.guest || {}) };
+  if (state.user && !ezdState.guest.name && state.user.name) ezdState.guest.name = state.user.name;
+  ezdState.promo = data.promo || '';
+  ezdState.promoOpen = !!data.promoOpen || !!data.promo;
+  ezdState.promoError = '';
+  if (state.user && (data.promoApplied || ezdState.promo === EZD_PROMO.code)) {
+    ezdState.promo = EZD_PROMO.code; ezdState.promoApplied = true; ezdState.promoOpen = true;
+    if (typeof ezdMarkPromoUsed === 'function') ezdMarkPromoUsed();
+  }
+  showDialog('ezd-dialog');
+  ezdRender();
+  return true;
+}
+
 function resumePendingAction() {
   authPurchaseContext = false;
   if (state.pendingAction) {
     const a = state.pendingAction;
     state.pendingAction = null;
-    if (a.type === 'order') startOrder(a.productId);
+    if (a.type === 'checkout') restoreCheckoutSession();
+    else if (a.type === 'order') startOrder(a.productId);
     else if (a.type === 'whatsapp') startWhatsAppOrder(a.productId);
   }
 }
 
 function openAuth(mode = 'login', data = {}) {
+  saveCheckoutSession();
   showDialog('auth-dialog');
   const authDialog = $('auth-dialog');
   if (authDialog && !authDialog.dataset.purchaseContextBound) {
@@ -2211,7 +2261,7 @@ function openAuth(mode = 'login', data = {}) {
     if (directG) {
       directG.onclick = () => {
         if (state.pendingAction) {
-          try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
+          saveCheckoutSession(); try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
         }
       };
     }
@@ -2236,7 +2286,7 @@ function openAuth(mode = 'login', data = {}) {
     if (directG) {
       directG.onclick = () => {
         if (state.pendingAction) {
-          try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
+          saveCheckoutSession(); try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
         }
       };
     }
@@ -2251,7 +2301,7 @@ function openAuth(mode = 'login', data = {}) {
     if (directG) {
       directG.onclick = () => {
         if (state.pendingAction) {
-          try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
+          saveCheckoutSession(); try { sessionStorage.setItem('dn_pending_action', JSON.stringify(state.pendingAction)); } catch (e) { void e; }
         }
       };
     }
@@ -3794,7 +3844,8 @@ async function init() {
     window.history.replaceState({}, document.title, window.location.pathname);
     try {
       const saved = sessionStorage.getItem('dn_pending_action');
-      if (saved) {
+      if (sessionStorage.getItem('dn_checkout_return')) { restoreCheckoutSession(); }
+      else if (saved) {
         state.pendingAction = JSON.parse(saved);
         sessionStorage.removeItem('dn_pending_action');
         resumePendingAction();
@@ -4161,7 +4212,7 @@ function ezdRender() {
   const shot = $('ezd-shot');
   if (shot) shot.onchange = () => { s.shotName = shot.files && shot.files[0] ? shot.files[0].name : ''; const n = $('ezd-shot-name'); if (n) n.textContent = s.shotName || 'No screenshot selected (optional)'; };
   const pt = $('ezd-promo-toggle');
-  if (pt) pt.onclick = () => { if (!state.user) { s.promoApplied=false; s.promoError='Sign in required to use a promo code.'; s.promoOpen=true; ezdRender(); openAuth('login'); return; } ezdSaveDetails(); s.promoOpen = !s.promoOpen; ezdRender(); const i = $('ezd-promo'); if (i) i.focus(); };
+  if (pt) pt.onclick = () => { if (!state.user) { s.promoApplied=false; s.promo='DIGI5'; s.promoError=''; s.promoOpen=true; ezdSaveDetails(); ezdRender(); saveCheckoutSession(); openAuth('login'); return; } ezdSaveDetails(); s.promoOpen = !s.promoOpen; ezdRender(); const i = $('ezd-promo'); if (i) i.focus(); };
   const cont = $('ezd-continue');
   if (cont) cont.onclick = () => ezdContinue();
   const back = $('ezd-back');
@@ -4182,7 +4233,7 @@ function ezdRender() {
   };
   const promoBtn = $('ezd-promo-apply');
   if (promoBtn) promoBtn.onclick = () => {
-    if (!state.user) { s.promoApplied=false; s.promoError='Sign in required to use a promo code.'; ezdRender(); openAuth('login'); return; }
+    if (!state.user) { s.promoApplied=false; s.promo=((($('ezd-promo') && $('ezd-promo').value) || 'DIGI5').trim().toUpperCase() || 'DIGI5'); s.promoError=''; s.promoOpen=true; ezdSaveDetails(); ezdRender(); saveCheckoutSession(); openAuth('login'); return; }
     const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
     s.promo = code;
     if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; ezdMarkPromoUsed(); }
