@@ -426,7 +426,10 @@ const BRAND_LOGOS = {
   'gemini ai pro': '/logos/sq5/gemini.webp',
   'gemini plus': '/logos/sq5/gemini.webp',
   'capcut pro': '/logos/sq4/capcut-pro.webp',
-  'prime video': '/logos/sq4/prime-video.webp'
+  'prime video': '/logos/sq4/prime-video.webp',
+  'disney+': 'https://sastosubsnepal.tech/assets/cards/disney-plus.webp',
+  'crunchyroll': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp',
+  'crunchyroll fan premium': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp'
 };
 function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
 
@@ -835,7 +838,23 @@ function fastItems(name) {
    Also rebuilds state.groups/state.groupByKey from the SAME array:
    openGroup()/openGroupWithPlan() read that lookup, so any paint
    that skipped it would leave card Buy/View clicks silently dead. */
+/* Preview-only products (owner order 2026-12-13): Disney+ 1 Month
+   Rs 429 and Crunchyroll Fan Premium 1 Month Rs 199, original logos,
+   Entertainment. Frontend preview injection only — live deploy needs
+   these created in admin at these prices; nothing here writes live. */
+const EZD_PREVIEW_PRODUCTS = [
+  { id:'ezd-disney-plus-1m', name:'Disney+ (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:429, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/disney-plus.webp', description:'Disney+ subscription for 1 Month. Watch Disney, Pixar, Marvel, Star Wars and National Geographic movies and shows in HD. Instant delivery from Digi Prime Nepal.', features:['1 Month Disney+ access','Disney, Pixar, Marvel & Star Wars','Watch in HD','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:1, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
+  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:199, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' }
+];
+function ezdWithPreviewProducts(products) {
+  const list = Array.isArray(products) ? products : [];
+  const have = new Set(list.map(x => String(x.name || '').toLowerCase()));
+  const add = EZD_PREVIEW_PRODUCTS.filter(x => !have.has(x.name.toLowerCase()) && !list.some(y => /disney|crunchyroll/i.test(y.name || '') && /disney|crunchyroll/i.test(x.name) && String(y.name).toLowerCase().includes(x.name.toLowerCase().split(' ')[0])));
+  return add.length ? [...list, ...add.map(x => ({...x}))] : list;
+}
+
 function paintBrowse(products) {
+  products = ezdWithPreviewProducts(products);
   browseGroupsAll = groupProducts(products);
   state.groups = browseGroupsAll;
   state.groupByKey = new Map(browseGroupsAll.map(g => [g.key, g]));
@@ -889,7 +908,7 @@ async function loadProducts() {
   state.catalogController = new AbortController();
   try {
     const result = await api('/products?' + query, { signal: state.catalogController.signal });
-    const products = result.items || result;
+    const products = ezdWithPreviewProducts(result.items || result);
     if (!state.category && !state.search) {
       state.allCatalog = products;
     }
@@ -1035,12 +1054,14 @@ function renderDeals(products) {
   const featured = [];
   if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
   ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
+  const disney = findProd(p => /disney/i.test(p.name || '')) || EZD_PREVIEW_PRODUCTS[0];
+  if (disney) featured.push({...disney, name:'Disney+', duration:'1 Month', price:429});
   if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
   /* Frontend Featured snapshot fallback: if campaign/catalog data has
      not arrived (or a pick is missing), paint the exact preview
      Featured set from window.DG_FEATURED instead of waiting. Live
      refresh still re-renders with real data; orders live-validate. */
-  if (featured.length < 5 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+  if (featured.length < 6 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
     featured.length = 0;
     window.DG_FEATURED.forEach(p => featured.push({...p}));
   }
@@ -3246,7 +3267,7 @@ async function initBrowse() {
   }
   try {
     const result = await api('/products?limit=100&sort=newest');
-    const products = result.items || result;
+    const products = ezdWithPreviewProducts(result.items || result);
     saveFastSection('products', result);
     paintBrowse(products);
     /* Keep the shared pools and the deals rail on the same live data:
@@ -3301,7 +3322,7 @@ function browseFiltered() {
        Netflix, Spotify, CapCut, Prime Video, Canva Edu; Muse/Microsoft lower; others
        below in existing order; out-of-stock always last. Display
        ordering only — no price/stock/data change. Super Sale untouched. */
-    const PIN = ['netflix', 'spotify', 'capcut', 'prime', 'canva edu'];
+    const PIN = ['netflix', 'spotify', 'capcut', 'prime', 'disney', 'canva edu', 'crunchyroll'];
     const pinRank = g => { const n = String(g.name || '').toLowerCase(); const i = PIN.findIndex(k => n.includes(k)); if (i >= 0) return i; if (n.includes('muse')) return 90; if (n.includes('microsoft')) return 91; return 50; };
     list.sort((a, b) => (Number(!!a.stockOut) - Number(!!b.stockOut)) || (pinRank(a) - pinRank(b)));
   }

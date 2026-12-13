@@ -8575,3 +8575,13 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .sc-bubble { min-width: 34px; height: 34px; padding: 0 .3rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 25%, #ff6b6b, #e50914 55%, #7a040a); color: #fff; font-weight: 900; font-size: .92rem; font-variant-numeric: tabular-nums; box-shadow: 0 4px 14px rgba(229,9,20,.45), inset 0 1px 2px rgba(255,255,255,.55); }
 .sc-sep { color: #ff4d4d; font-weight: 900; }
 @media (max-width: 480px) { .sc-label { display: none; } .sc-bubble { min-width: 30px; height: 30px; font-size: .85rem; } }
+
+/* Arena top-up polish (preview 2026-12-13): slim banner + one-line
+   small game chips, cleaner/lighter, deep-links unchanged. */
+.ga-banner{border-color:rgba(255,70,85,.35);background:linear-gradient(120deg,rgba(229,9,20,.10),rgba(255,255,255,.02) 55%);box-shadow:none}
+.ga-games-row{gap:.45rem;margin-top:.5rem}
+.ga-game-chip{padding:.45rem .15rem;border-radius:14px;border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.035);transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.ga-game-chip:hover,.ga-game-chip:focus-visible{border-color:rgba(255,70,85,.55);background:rgba(229,9,20,.08);transform:translateY(-1px)}
+.ga-game-chip img{width:42px;height:42px;border-radius:11px}
+.ga-game-chip span{font-size:.66rem;letter-spacing:.01em;opacity:.92}
+@media (max-width:480px){.ga-game-chip img{width:38px;height:38px}.ga-banner{padding:7px 10px}}
