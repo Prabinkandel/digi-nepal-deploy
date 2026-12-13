@@ -256,7 +256,7 @@ async function fetchApprovedReviews() {
 /* native to Digi Nepal without shifting the storefront theme.         */
 /* ------------------------------------------------------------------ */
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('dn-theme');if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('dn-theme');t='dark';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
 
 const PAGE_CSS = `
 :root{
@@ -293,10 +293,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .pp-header{position:sticky;top:.85rem;z-index:30;padding:0 1.25rem;margin-bottom:.6rem}
 .pp-nav{width:min(1180px,100%);height:64px;margin:auto;padding:0 12px 0 18px;display:flex;align-items:center;gap:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--nav-bg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow)}
 .pp-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:800;letter-spacing:-.035em;text-decoration:none;white-space:nowrap;color:var(--text);font-size:.98rem;line-height:1}
-.pp-brand img{width:auto;height:36px;max-width:175px;object-fit:contain;display:block;filter:drop-shadow(0 0 1px rgba(255,255,255,.42))}
+.pp-brand img{width:34px;height:34px;border-radius:50%;object-fit:cover;display:block}
 [data-theme="light"] .pp-brand img{filter:none}
-.pp-brand span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-footer.pp-foot .pp-brand img{height:32px;max-width:160px}
+.pp-brand span{font-size:.98rem}
+footer.pp-foot .pp-brand img{width:32px;height:32px}
 .pp-links{display:flex;align-items:center;gap:1.2rem;margin:auto}
 .pp-links a{color:var(--text-muted);text-decoration:none;font-size:.86rem;font-weight:600;transition:color var(--ease);white-space:nowrap}
 .pp-links a:hover,.pp-links a[aria-current="page"]{color:var(--text)}
@@ -484,7 +484,7 @@ function renderHeader(activeNav) {
     '<a href="' + href + '"' + (activeNav === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   return `<a class="skip-link" href="#main-content">Skip to content</a>
   <header class="pp-header"><div class="pp-nav">
-    <a class="pp-brand" href="/" aria-label="Digi Nepal home"><img src="/digi-prime-nepal-logo.png?v=2" alt="Digi Nepal" width="512" height="179" decoding="async"><span>Digi Prime Nepal</span></a>
+    <a class="pp-brand" href="/" aria-label="Digi Nepal home"><img src="/icon-192.png?v=4" alt="Digi Nepal" width="512" height="179" decoding="async"><span>Digi Prime Nepal</span></a>
     <nav class="pp-links" aria-label="Main navigation">
       ${navItem('/#catalog', 'Subscriptions', 'catalog')}
       ${navItem('/cheapest-subscriptions-in-nepal/', 'Price List', 'hub')}
@@ -493,7 +493,7 @@ function renderHeader(activeNav) {
       ${navItem('/contact', 'Contact', 'contact')}
     </nav>
     <div class="pp-nav-right">
-      <button class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false"><svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      
       <a class="pp-store-btn" href="/#catalog">Browse Store <span aria-hidden="true">→</span></a>
     </div>
   </div></header>`;
@@ -504,7 +504,7 @@ function renderFooter(settings, buildDate) {
   return `<footer class="pp-foot"><div class="wrap">
     <div class="pp-foot-grid">
       <div>
-        <a class="pp-brand" href="/"><img src="/digi-prime-nepal-logo.png?v=2" alt="Digi Nepal" width="512" height="179" loading="lazy" decoding="async"><span>Digi Prime Nepal</span></a>
+        <a class="pp-brand" href="/"><img src="/icon-192.png?v=4" alt="Digi Nepal" width="512" height="179" loading="lazy" decoding="async"><span>Digi Prime Nepal</span></a>
         <p class="pp-foot-tagline">Nepal's all-in-one digital subscription &amp; gaming hub based in Pokhara — clear NPR prices, local payments, and activation warranty.</p>
       </div>
       <div class="pp-foot-col">
@@ -572,10 +572,10 @@ function renderHead({ title, metaDesc, pageUrl, ogType, ogImage, ogImageAlt, ogW
   <link rel="canonical" href="${escapeHtml(pageUrl)}">
   <link rel="alternate" hreflang="en-NP" href="${escapeHtml(pageUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(pageUrl)}">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v=4" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=4">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
   <link rel="manifest" href="/site.webmanifest">
   <meta property="og:type" content="${escapeHtml(ogType || 'website')}">
   <meta property="og:url" content="${escapeHtml(pageUrl)}">
