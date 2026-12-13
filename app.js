@@ -1011,10 +1011,18 @@ function renderDeals(products) {
   const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
   /* Preview-only owner price test: Netflix/Spotify 1 Month NPR 250 in Featured deals. Live catalog unchanged. */
   const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:250,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
-  const deals = source
-    .map(p => ({ product: p, saving: savingsOf(p) }))
-    .filter(e => e.saving || (state.campaign && state.campaignItems.includes(e.product)))
-    .sort((a, b) => (b.saving ? b.saving.percent : 0) - (a.saving ? a.saving.percent : 0));
+  /* Preview Featured order (owner): CapCut Pro 2 Devices front, then
+     Prime/Netflix/Spotify, Canva Edu behind. CapCut/Canva come from
+     catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
+  const findProd = (test) => (products||[]).find(test);
+  const capcut = findProd(p => /capcut/i.test(p.name||'') && Number(p.price)===350 && /2 Devices/i.test(p.name||''));
+  const canva = findProd(p => /canva edu/i.test(p.name||''));
+  const featured = [];
+  if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
+  featured.push(...source);
+  if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
+  const deals = featured
+    .map(p => ({ product: p, saving: savingsOf(p) }));
 
   if (!deals.length) { section.hidden = true; return; }
   section.hidden = false;
