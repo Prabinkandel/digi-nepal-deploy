@@ -4021,9 +4021,9 @@ function ezdProgress(step) {
    and Total are simply the plan price. All figures are the plan's
    own stored values — nothing is invented. */
 /* Promo (preview only, owner order 2026-12-13): first-time gift
-   code DIGI10 = 10% off. Frontend preview implementation — real
+   code DIGI5 = 5% off new user. Frontend preview implementation — real
    first-time-only enforcement needs backend validation before live. */
-const EZD_PROMO = { code: 'DIGI10', percent: 10 };
+const EZD_PROMO = { code: 'DIGI5', percent: 5 };
 function ezdPromoDiscount(v) {
   return (state.user && ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
 }
