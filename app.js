@@ -4250,7 +4250,8 @@ function ezdRender() {
     if (!state.user) { s.promoApplied=false; s.promo=((($('ezd-promo') && $('ezd-promo').value) || 'DIGI5').trim().toUpperCase() || 'DIGI5'); s.promoError=''; s.promoOpen=true; ezdSaveDetails(); ezdRender(); saveCheckoutSession(); openAuth('login'); return; }
     const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
     s.promo = code;
-    if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; ezdMarkPromoUsed(); }
+    if (code === EZD_PROMO.code && ezdPromoUsed()) { s.promoApplied = false; s.promoError = 'DIGI5 already used — this code is one-time only for first order.'; }
+    else if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; ezdMarkPromoUsed(); }
     else { s.promoApplied = false; s.promoError = code ? 'That code is not valid.' : 'Enter a promo code first.'; }
     ezdRender();
   };

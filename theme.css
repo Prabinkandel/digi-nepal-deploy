@@ -8608,6 +8608,6 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .ga-banner-games .ga-game img{width:40px!important;height:40px!important}
 .ga-banner-games{gap:6px}
 @media(max-width:520px){.ga-banner-games .ga-game:nth-child(4){display:none!important}.ga-banner-games .ga-game img{width:38px!important;height:38px!important}}
-.promo-strip{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;background:#e50914;color:#fff;font-size:.8rem;font-weight:600;padding:.45rem .7rem;border-radius:10px;margin:.2rem 0 .7rem}
+.promo-strip{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;box-sizing:border-box;gap:.35rem;flex-wrap:wrap;background:#e50914;color:#fff;font-size:.8rem;font-weight:600;padding:.45rem .7rem;border-radius:10px;margin:.2rem 0 .7rem}
 .promo-strip b{font-weight:900}.promo-strip span{opacity:.85;font-weight:500}
 .ezd-promo-hint{display:block;font-size:.72rem;color:#e50914;font-weight:700;margin-top:.25rem}
