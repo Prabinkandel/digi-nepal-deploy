@@ -1669,13 +1669,17 @@ async function generateSeo(outputDir) {
   };
   const liveTitle = 'Digi Nepal — Netflix 4K Rs ' + priceOf('netflix 4k', 350) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify Rs ' + priceOf('spotify premium', 300) + ' &amp; More in Nepal';
   const liveDesc = 'Cheapest subscriptions in Nepal — Netflix 4K from Rs ' + priceOf('netflix 4k', 350) + '/mo, YouTube Premium Rs ' + priceOf('youtube premium', 99) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify from Rs ' + priceOf('spotify premium', 300) + ', ChatGPT Plus from Rs ' + priceOf('chatgpt plus', 650) + ', CapCut Pro from Rs ' + priceOf('capcut pro', 59) + ' &amp; more. Pay with eSewa, Khalti or Bank QR, activated the same day with warranty.';
+  // Share preview stays short/light (Prabin): Digi Nepal details + sasto,
+  // not the full price list. Search <title>/meta description keep live prices.
+  const shareTitle = 'Digi Prime Nepal — Sasto Subscriptions in Nepal';
+  const shareDesc = 'Netflix, Spotify, CapCut &amp; more at sasto prices. Instant delivery on WhatsApp.';
   indexHtml = indexHtml
     .replace(/<title>[^<]*<\/title>/, '<title>' + liveTitle + '</title>')
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + liveDesc + '">')
-    .replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + liveTitle + '">')
-    .replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + liveDesc + '">')
-    .replace(/<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + liveTitle + '">')
-    .replace(/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + liveDesc + '">');
+    .replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + shareTitle + '">')
+    .replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + shareDesc + '">')
+    .replace(/<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + shareTitle + '">')
+    .replace(/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + shareDesc + '">');
 
   const marker = '<!-- SEO_CATALOG_LINKS -->';
   const links =
