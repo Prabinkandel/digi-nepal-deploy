@@ -7215,3 +7215,29 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
    Products inside the carousel still open normally. */
 .flash-sale-header { cursor: default; }
 .flash-sale-label, .flash-sale-title-wrap { pointer-events: none; }
+
+/* Super Sale compact header (owner 2026-12-13): smaller designed heading,
+   less space, sale look kept. Header stays non-clickable; cards open. */
+.flash-sale-section { padding-top: .55rem; }
+.flash-sale-header { padding: .45rem 0 .4rem; }
+.flash-sale-top { gap: .55rem; padding-top: 0; }
+.flash-sale-label { padding: .2rem .55rem; }
+.flash-badge-text { font-size: .62rem; letter-spacing: .12em; }
+.flash-title {
+  font-size: 1.05rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.15;
+  text-transform: uppercase;
+}
+.flash-title::after { width: 1.4rem; height: 2px; margin-top: .25rem; }
+.flash-subtitle { font-size: .72rem; line-height: 1.35; margin-top: .15rem; }
+.flash-timer-card { padding: .3rem .55rem; border-radius: .6rem; }
+.flash-timer-card .ftc-time { font-size: .9rem; }
+@media (max-width: 768px) {
+  .flash-sale-section { padding-top: .5rem; }
+  .flash-sale-header { padding: .4rem 0 .35rem; }
+  .flash-sale-top { flex-direction: row; align-items: center; gap: .45rem; }
+  .flash-sale-title-wrap { width: auto; flex: 1; min-width: 0; }
+  .flash-title { font-size: .95rem; }
+  .flash-subtitle { font-size: .68rem; }
+  .flash-carousel-wrap { padding: .35rem 0 .25rem; }
+  .flash-carousel { padding-top: .3rem; padding-bottom: .55rem; }
+}
