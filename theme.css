@@ -7210,3 +7210,8 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @media (min-width: 621px) {
   .pd-banner img { object-fit: contain; }
 }
+
+/* Super Sale header is a sale label only — not clickable (owner 2026-12-13).
+   Products inside the carousel still open normally. */
+.flash-sale-header { cursor: default; }
+.flash-sale-label, .flash-sale-title-wrap { pointer-events: none; }
