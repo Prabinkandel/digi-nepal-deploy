@@ -8455,3 +8455,32 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
  .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{font-size:.9rem!important}
  .flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:1rem!important}
 }
+
+/* §52 Super Sale unique animation (compact, premium, no big band) */
+@keyframes ssDash{0%{transform:scaleX(.35);opacity:.55}50%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.35);opacity:.55}}
+@keyframes ssShine{0%{background-position:200% 50%}100%{background-position:-200% 50%}}
+@keyframes ssBolt{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.22) rotate(-6deg)}}
+@keyframes ssIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ssBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes ssDot{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}
+@keyframes ssSweep{0%{left:-80%}55%,100%{left:130%}}
+.flash-label-dash{transform-origin:left;animation:ssDash 2.6s ease-in-out infinite;background:linear-gradient(90deg,#e50914,#ff5a5f,#e50914)!important}
+.flash-label{background:linear-gradient(100deg,#ff2b36 20%,#fff 50%,#ff2b36 80%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:ssShine 3.2s linear infinite}
+.flash-label::before{content:"⚡";display:inline-block;margin-right:.35rem;-webkit-text-fill-color:#e50914;color:#e50914;animation:ssBolt 1.8s ease-in-out infinite}
+.flash-title{position:relative;display:inline-block}
+.flash-title::after{content:"";position:absolute;left:0;bottom:-4px;height:3px;width:42%;border-radius:99px;background:linear-gradient(90deg,#e50914,transparent);animation:ssDash 3s ease-in-out infinite;transform-origin:left}
+.flash-deal-card.fdc-rich.fdc-v4{animation:ssIn .65s cubic-bezier(.22,1,.36,1) both;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease!important;position:relative;overflow:hidden}
+.flash-deal-card.fdc-rich.fdc-v4:nth-child(2){animation-delay:.12s}
+.flash-deal-card.fdc-rich.fdc-v4:nth-child(3){animation-delay:.24s}
+.flash-deal-card.fdc-rich.fdc-v4:nth-child(n+4){animation-delay:.36s}
+.flash-deal-card.fdc-rich.fdc-v4:hover,.flash-deal-card.fdc-rich.fdc-v4:active{transform:translateY(-5px)!important;border-color:rgba(229,9,20,.65)!important;box-shadow:0 14px 30px rgba(229,9,20,.22)!important}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc{animation:ssBadge 2.2s ease-in-out infinite}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{transition:transform .35s ease}
+.flash-deal-card.fdc-rich.fdc-v4:hover .fdc-tile-img{transform:scale(1.07)!important}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy{position:relative;overflow:hidden}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:ssSweep 3s ease-in-out infinite}
+.flash-dot{transition:all .3s ease!important}
+.flash-dot.active{animation:ssDot 1.6s ease-in-out infinite;box-shadow:0 0 0 4px rgba(229,9,20,.18)}
+.flash-viewall span{display:inline-block;transition:transform .25s ease}
+.flash-viewall:hover span{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){.flash-label,.flash-label-dash,.flash-label::before,.flash-title::after,.flash-deal-card.fdc-rich.fdc-v4,.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc,.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy::after,.flash-dot.active{animation:none!important}}
