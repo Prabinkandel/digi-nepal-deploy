@@ -7696,3 +7696,123 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   }
   .f2-pay-accept .f2-pay-item img { height: 24px; max-width: 84px; }
 }
+
+/* ============================================================
+   §37. COMPACT SUPER SALE + FULL LOGOS + CARD SEPARATION +
+   TIGHT SECTION GAPS (owner orders 2026-12-13, preview ezd)
+   1) Super Sale header smaller/designed/compact, non-clickable
+      (View-all link removed from markup); products open normally.
+   2) Product images: full logo visible, never cropped —
+      object-fit:contain on catalog, flash, recently-viewed and
+      detail banner (overrides §13/§14 cover), consistent stage.
+   3) Small visible border all around every product card + gap,
+      so adjacent products never look joined.
+   4) Gaps reduced: eSewa/Khalti trust strip -> Game Arena
+      banner, and around Recently Viewed (mobile especially).
+   ============================================================ */
+
+/* --- 1. Super Sale: compact designed header --- */
+.flash-sale-section { padding-top: .55rem; }
+.flash-sale-header { padding: .7rem 0 .6rem; cursor: default; }
+.flash-sale-top { gap: .6rem .9rem; flex-wrap: nowrap; }
+.flash-head-left { gap: .65rem; pointer-events: none; }
+.flash-head-left::before { width: 5rem; height: 5rem; left: -1.2rem; }
+.flash-bolt-tile { width: 38px; height: 38px; border-radius: 11px; }
+.flash-bolt-tile svg { width: 20px; height: 20px; }
+.flash-title {
+  font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+  font-weight: 850;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.flash-subtitle { margin-top: .12rem; font-size: .78rem; line-height: 1.3; }
+.flash-carousel-wrap { padding-top: .35rem; }
+.flash-carousel { gap: .8rem; padding: .45rem 1rem .8rem; }
+
+/* --- 2. Full logo, never cropped --- */
+.product-grid .product-card .card-visual { background: #0b0b0d; }
+.product-grid .product-card .card-visual .product-image {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  max-height: none;
+  padding: .55rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b0d;
+}
+.product-grid .product-card .card-visual .product-image img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain !important;
+  object-position: center !important;
+  padding: 0 !important;
+  margin: auto;
+  transform: none !important;
+}
+.product-grid .product-card .product-image .banner-logo-wrap,
+.product-grid .product-card .product-image .brand-fallback-wrap {
+  max-width: 88%;
+  max-height: 88%;
+  margin: auto;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile {
+  width: 72%;
+  margin-top: 2.15rem;
+  background: #0b0b0d;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img {
+  object-fit: contain;
+  padding: 9%;
+}
+.rv-img { object-fit: contain; background: #0b0b0d; padding: .3rem; box-sizing: border-box; }
+.pd-banner img { object-fit: contain; padding: .6rem; box-sizing: border-box; }
+
+/* --- 3. Border + separation on every product card --- */
+.product-grid { gap: .85rem; }
+.product-card,
+#product-grid .browse-card,
+.flash-deal-card.fdc-rich.fdc-v4,
+.rv-open {
+  border: 1px solid rgba(255, 255, 255, .34);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+}
+[data-theme="light"] .product-card,
+[data-theme="light"] #product-grid .browse-card,
+[data-theme="light"] .rv-open {
+  border-color: rgba(10, 10, 20, .28);
+}
+@media (max-width: 640px) {
+  .product-grid,
+  .catalog-section .product-grid { gap: .7rem; }
+  /* grid no longer pulled to the screen edges: cards keep a
+     visible side gap + border, never joined to each other */
+  #product-grid { margin-inline: 0; }
+  .flash-carousel { gap: .7rem; padding: .4rem .8rem .75rem; }
+  .flash-sale-header { padding: .6rem 0 .5rem; }
+  .flash-bolt-tile { width: 34px; height: 34px; border-radius: 10px; }
+  .flash-bolt-tile svg { width: 18px; height: 18px; }
+  .flash-title { font-size: 1rem; }
+  .flash-subtitle { font-size: .72rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile { margin-top: 1.95rem; }
+}
+
+/* --- 4. Tight gaps: trust strip -> Game Arena -> Recently Viewed --- */
+.hero { padding-bottom: .55rem; }
+.hero-trust-strip { margin-top: .35rem; padding-top: .45rem; padding-bottom: 0; }
+.ga-banner-section { padding: .3rem 0 .25rem; }
+.rv-section { padding-top: .55rem; padding-bottom: .15rem; }
+.rv-row { padding-top: .35rem; padding-bottom: .3rem; }
+@media (max-width: 899px) {
+  .hero { padding-bottom: .55rem; }
+}
+@media (max-width: 640px) {
+  .hero { padding-bottom: .45rem; }
+  .ga-banner-section { padding: .25rem 0 .2rem; }
+  .rv-section { padding-top: .45rem; padding-bottom: .1rem; }
+  .flash-sale-section { padding-top: .35rem; }
+}
