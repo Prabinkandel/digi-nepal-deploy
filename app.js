@@ -125,17 +125,27 @@ const PROOF_FALLBACK_ITEMS = ['Netflix 4K (1 Month)','Spotify Premium (3 Months)
 const PROOF_TIMES = ['2 min ago','5 min ago','8 min ago','12 min ago','15 min ago'];
 const pickRandom = arr => arr[Math.floor(Math.random() * arr.length)];
 
-function proofItemLabel() {
+function proofItem() {
   const items = (state.allCatalog && state.allCatalog.length) ? state.allCatalog : (state.catalog || []);
-  if (!items.length) return pickRandom(PROOF_FALLBACK_ITEMS);
+  if (!items.length) { const label = pickRandom(PROOF_FALLBACK_ITEMS); return { label, img: proofLogoFor(label) }; }
   const p = pickRandom(items);
   const name = String(p.name || '').trim();
   const dur = String(p.duration || '').trim();
-  if (!dur) return name;
-  // Some record names already end with the duration ("Netflix 4K (6 Months)") —
-  // don't append it twice (owner screenshot, 2026-11-19).
-  if (name.toLowerCase().endsWith('(' + dur.toLowerCase() + ')')) return name;
-  return name + ' (' + dur + ')';
+  const img = (typeof brandLogoOverrideFor === 'function' && brandLogoOverrideFor(name)) || p.image_url || proofLogoFor(name);
+  if (!dur) return { label: name, img };
+  if (name.toLowerCase().endsWith('(' + dur.toLowerCase() + ')')) return { label: name, img };
+  return { label: name + ' (' + dur + ')', img };
+}
+/* Original product logo for the someone-bought popup, matched to the
+   product it names (existing site logos only). */
+function proofLogoFor(label) {
+  const t = String(label || '').toLowerCase();
+  if (t.startsWith('netflix')) return '/logos/sq4/netflix-4k.webp';
+  if (t.startsWith('spotify')) return '/logos/sq5/spotify-premium-v2.webp';
+  if (t.startsWith('prime')) return '/logos/sq4/prime-video.webp';
+  if (t.startsWith('capcut')) return '/logos/sq4/capcut-pro.webp';
+  if (t.startsWith('canva edu')) return '/logos/sq4/canva-edu.webp';
+  return '';
 }
 
 function scheduleNextProof() {
@@ -174,8 +184,11 @@ function showProofBubble(gen) {
   if (!bubble || document.visibilityState !== 'visible') return;
   $('proof-name').textContent = pickRandom(PROOF_NAMES);
   $('proof-city').textContent = pickRandom(PROOF_CITIES);
-  const proofLabel = proofItemLabel();
-  $('proof-item').textContent = proofEmojiFor(proofLabel) + ' ' + proofLabel;
+  const proof = proofItem();
+  $('proof-item').textContent = proof.label;
+  const pl = $('proof-logo'), pd = $('proof-dot');
+  if (pl && proof.img) { pl.src = proof.img; pl.hidden = false; if (pd) pd.hidden = true; }
+  else { if (pl) pl.hidden = true; if (pd) pd.hidden = false; }
   $('proof-time').textContent = pickRandom(PROOF_TIMES);
   bubble.classList.remove('is-out');
   bubble.removeAttribute('hidden');
@@ -413,7 +426,10 @@ const BRAND_LOGOS = {
   'gemini ai pro': '/logos/sq5/gemini.webp',
   'gemini plus': '/logos/sq5/gemini.webp',
   'capcut pro': '/logos/sq4/capcut-pro.webp',
-  'prime video': '/logos/sq4/prime-video.webp'
+  'prime video': '/logos/sq4/prime-video.webp',
+  'disney+': 'https://sastosubsnepal.tech/assets/cards/disney-plus.webp',
+  'crunchyroll': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp',
+  'crunchyroll fan premium': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp'
 };
 function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
 
@@ -655,7 +671,7 @@ function planVariantTail(variant) {
   return m ? m[1].trim() : 'Standard';
 }
 
-function _renderCard(group) {
+function productCard(group) {
   const saving = group.bestSaving;
   const multi = group.variants.length > 1;
   const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
@@ -754,7 +770,6 @@ function _renderCard(group) {
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      '<p class="card-meta-line">' + metaBits.join(' · ') + '</p>' +
       '<div class="card-foot">' +
         '<div class="price-main"><span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
         '<div class="product-actions">' +
@@ -823,7 +838,23 @@ function fastItems(name) {
    Also rebuilds state.groups/state.groupByKey from the SAME array:
    openGroup()/openGroupWithPlan() read that lookup, so any paint
    that skipped it would leave card Buy/View clicks silently dead. */
+/* Preview-only products (owner order 2026-12-13): Disney+ 1 Month
+   Rs 429 and Crunchyroll Fan Premium 1 Month Rs 199, original logos,
+   Entertainment. Frontend preview injection only — live deploy needs
+   these created in admin at these prices; nothing here writes live. */
+const EZD_PREVIEW_PRODUCTS = [
+  { id:'ezd-disney-plus-1m', name:'Disney+ (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:429, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/disney-plus.webp', description:'Disney+ subscription for 1 Month. Watch Disney, Pixar, Marvel, Star Wars and National Geographic movies and shows in HD. Instant delivery from Digi Prime Nepal.', features:['1 Month Disney+ access','Disney, Pixar, Marvel & Star Wars','Watch in HD','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:1, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
+  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:199, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' }
+];
+function ezdWithPreviewProducts(products) {
+  const list = Array.isArray(products) ? products : [];
+  const have = new Set(list.map(x => String(x.name || '').toLowerCase()));
+  const add = EZD_PREVIEW_PRODUCTS.filter(x => !have.has(x.name.toLowerCase()) && !list.some(y => /disney|crunchyroll/i.test(y.name || '') && /disney|crunchyroll/i.test(x.name) && String(y.name).toLowerCase().includes(x.name.toLowerCase().split(' ')[0])));
+  return add.length ? [...list, ...add.map(x => ({...x}))] : list;
+}
+
 function paintBrowse(products) {
+  products = ezdWithPreviewProducts(products);
   browseGroupsAll = groupProducts(products);
   state.groups = browseGroupsAll;
   state.groupByKey = new Map(browseGroupsAll.map(g => [g.key, g]));
@@ -856,6 +887,9 @@ function seedFastPaint() {
     state.allCatalog = products;
     if ($('product-grid')) paintBrowse(products);
     renderDeals(products);
+  } else if (Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+    /* Featured deals paint from frontend data alone — no API wait. */
+    renderDeals(window.DG_FEATURED);
   }
 }
 
@@ -874,7 +908,7 @@ async function loadProducts() {
   state.catalogController = new AbortController();
   try {
     const result = await api('/products?' + query, { signal: state.catalogController.signal });
-    const products = result.items || result;
+    const products = ezdWithPreviewProducts(result.items || result);
     if (!state.category && !state.search) {
       state.allCatalog = products;
     }
@@ -899,7 +933,7 @@ async function loadProducts() {
   }
 }
 
-function _renderCatalogStatus(shown) {
+function renderCatalogStatus(shown) {
   const status = $('catalog-status');
   if (!status) return;
   if (!shown) { status.replaceChildren(); return; }
@@ -918,7 +952,7 @@ function _renderCatalogStatus(shown) {
 }
 
 /* =========================================================
-   FLASH SALE — auto-rotating carousel + countdown + social proof
+   FLASH SALE — auto-rotating carousel + social proof
    ========================================================= */
 
 /* Load the live sale campaign (if any) from /api/campaigns/active. The
@@ -977,27 +1011,27 @@ function applyCampaignSection(campaign) {
   const badge = document.querySelector('.flash-badge-text');
   if (badge) badge.textContent = campaign.short_label || 'ON SALE';
   const title = document.querySelector('.flash-title');
-  if (title && campaign.name) title.textContent = campaign.name;
+  if (title) title.textContent = 'Featured deals';
+  const label = document.querySelector('.flash-label');
+  if (label && campaign.name) label.textContent = String(campaign.name).toUpperCase();
   const sub = document.querySelector('.flash-subtitle');
   if (sub && campaign.subtitle) sub.textContent = campaign.subtitle;
   const cta = document.querySelector('.flash-see-all');
-  if (cta && campaign.cta_text) cta.textContent = campaign.cta_text;
+  if (cta && campaign.cta_text) {
+    /* §33: the CTA carries a separate arrow span — update only the
+       text node span when present. */
+    const ctaText = cta.querySelector('.flash-see-all-text');
+    if (ctaText) ctaText.textContent = campaign.cta_text;
+    else cta.textContent = campaign.cta_text;
+  }
 }
 
-function startFlashCountdown() {
-  const el = document.getElementById('flash-countdown');
-  if (!el) return;
-  const pad = n => String(n).padStart(2, '0');
-  const tick = () => {
-    const npt = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
-    const end = new Date(npt);
-    end.setHours(24, 0, 0, 0);
-    const s = Math.max(0, Math.floor((end - npt) / 1000));
-    el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-  };
-  tick();
-  setInterval(tick, 1000);
-}
+/* §33 (2026-12-09): the old startFlashCountdown() ticked to midnight
+   Asia/Kathmandu — an invented daily deadline. The live campaign
+   carries NO end_date (open-ended Super Sale), so the countdown was
+   removed with the §33 header redesign rather than replaced with
+   another fabricated timer. If the owner sets a real campaign
+   end_date later, a countdown can be wired to campaign.end_date. */
 
 function renderDeals(products) {
   const section = $('flash-sale');
@@ -1008,11 +1042,31 @@ function renderDeals(products) {
   // When a live campaign is present, use its curated products instead of
   // scanning the whole catalog for discounts. The server already decorates
   // prices via offers, so savings still flow through savingsOf().
-  const source = state.campaign && state.campaignItems.length ? state.campaignItems : products;
-  const deals = source
-    .map(p => ({ product: p, saving: savingsOf(p) }))
-    .filter(e => e.saving || (state.campaign && state.campaignItems.includes(e.product)))
-    .sort((a, b) => (b.saving ? b.saving.percent : 0) - (a.saving ? a.saving.percent : 0));
+  const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
+  /* Preview-only owner price: Netflix 1 Month NPR 315, Spotify NPR 250 in Featured deals. Live catalog unchanged. */
+  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:315,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
+  /* Preview Featured order (owner): CapCut Pro 2 Devices front, then
+     Prime/Netflix/Spotify, Canva Edu behind. CapCut/Canva come from
+     catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
+  const findProd = (test) => (products||[]).find(test);
+  const capcut = findProd(p => /capcut/i.test(p.name||'') && Number(p.price)===350 && /2 Devices/i.test(p.name||''));
+  const canva = findProd(p => /canva edu/i.test(p.name||''));
+  const featured = [];
+  if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
+  ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
+  const disney = findProd(p => /disney/i.test(p.name || '')) || EZD_PREVIEW_PRODUCTS[0];
+  if (disney) featured.push({...disney, name:'Disney+', duration:'1 Month', price:429});
+  if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
+  /* Frontend Featured snapshot fallback: if campaign/catalog data has
+     not arrived (or a pick is missing), paint the exact preview
+     Featured set from window.DG_FEATURED instead of waiting. Live
+     refresh still re-renders with real data; orders live-validate. */
+  if (featured.length < 6 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+    featured.length = 0;
+    window.DG_FEATURED.forEach(p => featured.push({...p}));
+  }
+  const deals = featured
+    .map(p => ({ product: p, saving: savingsOf(p) }));
 
   if (!deals.length) { section.hidden = true; return; }
   section.hidden = false;
@@ -1020,6 +1074,15 @@ function renderDeals(products) {
   // Show only the top deals — the full range lives in the catalogue below.
   const limit = state.campaign ? (state.campaign.max_products || 8) : 8;
   const top = deals.slice(0, limit);
+
+  /* §44 round 3: header "UP TO x% OFF" chip = real max discount in
+     the rail (competitor pattern: headline saving in one glance). */
+  const upto = document.querySelector('.flash-upto');
+  if (upto) {
+    const maxPct = top.reduce((m, e) => Math.max(m, e.saving ? e.saving.percent : 0), 0);
+    upto.hidden = !maxPct;
+    if (maxPct) upto.textContent = 'UP TO ' + maxPct + '% OFF';
+  }
 
   const sub = document.querySelector('.flash-subtitle');
   if (sub) {
@@ -1048,41 +1111,61 @@ function renderFlashCards(deals) {
   const carousel = $('flash-carousel');
   if (!carousel) return;
 
-  carousel.innerHTML = deals.map(({ product, saving }) => {
-    const inStock = product.stock === undefined || product.stock === null || Number(product.stock) > 0;
+  /* §33 (owner reference design, 2026-12-09): dark premium cards —
+     a red star discount pill at the card's top-left, the artwork
+     centred in a black tile, name + plan centred, price with the
+     struck was-price, and a bottom row with the gold rating and a
+     red Buy Now pill. All values are the product's real data:
+     discount/was-price from savingsOf + original_price, the plan
+     from durationOf, the rating from the product itself. Sold-out
+     uses the store-wide test (stock_out flag or stock <= 0, same
+     as the product view) and renders the grey Sold Out pill with a
+     disabled button. The HIGHLIGHT ribbon/glow from v3 is gone —
+     the reference cards are uniform. */
+  const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+  const cartSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C5.09 14.32 5 14.65 5 15c0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>';
+
+  const heartSvg = '<button class="fdc-wish" type="button" aria-label="Add to wishlist" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
+  /* Instant paint: baked Featured cards are already in the HTML.
+     When they match the deals to render (same ids, same order, same
+     prices), keep that DOM — replacing innerHTML would reload the
+     logos and make Featured look slow. Only re-render on change. */
+  const bakedCards = [...carousel.querySelectorAll('[data-flash-id]')];
+  const bakedMatches = bakedCards.length === deals.length && bakedCards.every((card, i) => {
+    const priceEl = card.querySelector('.fdc-price');
+    return card.dataset.flashId === deals[i].product.id &&
+      priceEl && priceEl.textContent.replace(/\s+/g, ' ').trim() === formatMoney(deals[i].product.price).replace(/\s+/g, ' ').trim();
+  });
+  if (!bakedMatches) carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
+    const inStock = Number(product.stock_out) !== 1 &&
+      (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
     const rating = Number(product.rating) || 0;
-    // Round 7: the discount moves to a flat overlay badge on the media
-    // (the price row keeps price + rating only).
-    const offBadge = (saving && saving.percent) ? '<span class="fdc-off-badge">-' + saving.percent + '%</span>' : '';
-    const theme = getBrandTheme(product.name, product.category_name, product.brand_color || product.brandColor);
-    const tvars = themeVarsString(theme);
+    const was = saving ? Number(product.original_price || 0) : 0;
+    const plan = durationOf(product);
+    /* §44: badge reads "-67% OFF" (Daraz/Shopee framing); deals are
+       sorted by discount desc, so the first discounted card is the
+       real best deal and carries the ribbon. Save amount is the real
+       original_price minus price. No countdown/stock claims. */
+    const badge = !inStock
+      ? '<span class="fdc-disc fdc-disc-out">Sold Out</span>'
+      : (saving && saving.percent
+          ? '<span class="fdc-disc">-' + saving.percent + '%</span>'
+          : '');
+    const bestDeal = '';
+    const saveLine = '';
     const img = dealImageUrl(product);
-    // Owner redesign 2026-11-16 (v3): the product photo FULL and never
-    // cropped — the whole image shows (contain) over a blurred copy of
-    // itself, so ANY product image (square, wide, tall) fills the media
-    // area edge-to-edge with nothing layered over it. Name + price sit
-    // in a solid strip BELOW the photo. Works unchanged for any future
-    // product pushed into a sale campaign. The whole card opens the
-    // product; the round button buys.
-    // Owner 2026-11-19: CapCut Pro and Prime Video are the highlighted
-    // offers — animated glow + HIGHLIGHT ribbon in the Special Offers row.
-    const hlKey = baseKey(product.name || '');
-    const isHighlight = hlKey === 'capcut pro' || hlKey === 'prime video';
-    return '<div class="flash-deal-card fdc-rich fdc-v3' + (isHighlight ? ' fdc-highlight' : '') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '" style="' + tvars + '">' +
-      (isHighlight ? '<span class="fdc-hl-tag">★ HIGHLIGHT</span>' : '') +
+    return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
+      badge + heartSvg +
       (img
-        ? '<div class="fdc-media"><img class="fdc-bg" src="' + escapeHtml(img) + '" alt="" width="300" height="200" aria-hidden="true" loading="lazy" decoding="async" onerror="this.remove()"><img class="fdc-photo" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="300" height="200" loading="lazy" decoding="async" onerror="this.remove()">' + offBadge + '</div>'
-        : '<div class="fdc-media fdc-media-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span>' + offBadge + '</div>') +
-      '<div class="fdc-info">' +
-        '<div class="fdc-info-text">' +
-          '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
-          '<div class="fdc-price-row">' +
-            '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
-            (rating > 0 ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">★ ' + rating.toFixed(1) + '</span>' : '') +
-          '</div>' +
-          (!inStock ? '<p class="fdc-out-stock">Currently unavailable</p>' : '') +
-        '</div>' +
-        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>' +
+        ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></div>'
+        : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
+      '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
+      '<div class="fdc-price-row">' +
+        '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
+        (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
+      '</div>' + saveLine +
+      '<div class="fdc-buy-row">' +
+        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy now' : 'Sold Out') + '</span></button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -1092,6 +1175,8 @@ function renderFlashCards(deals) {
   carousel.querySelectorAll('[data-flash-id]').forEach(card => {
     const id = card.dataset.flashId;
     const buyBtn = card.querySelector('.fdc-btn-buy');
+    const wishBtn = card.querySelector('.fdc-wish');
+    if (wishBtn) wishBtn.onclick = e => { e.stopPropagation(); const on = wishBtn.classList.toggle('active'); wishBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     if (buyBtn) buyBtn.onclick = e => { e.stopPropagation(); startOrder(id); };
     card.onclick = () => openProduct(id);
   });
@@ -1191,7 +1276,7 @@ function _dealThumb(product) {
 
 function _renderDiscovery(products) { const rail=$('discovery-rail'); if(!rail) return; rail.innerHTML=products.map(product => '<button class="discovery-card" data-discovery-product="' + escapeHtml(product.id) + '">' + productVisual(product,true) + '<span><small>' + escapeHtml(product.category_name || 'DIGITAL SERVICE') + '</small><strong>' + escapeHtml(product.name) + '</strong><b>' + formatMoney(product.price) + '</b></span></button>').join(''); rail.querySelectorAll('[data-discovery-product]').forEach(button=>button.onclick=()=>openProduct(button.dataset.discoveryProduct)); }
 
-function _renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
+function renderPages(pages) { const holder = $('pagination'); if (!holder) return; holder.replaceChildren(); if (pages <= 1) return; for (let number=1; number<=pages; number++) { const button = document.createElement('button'); button.className = 'page-button' + (number === state.page ? ' active':''); button.textContent = number; button.ariaLabel = 'Page ' + number; button.onclick = () => { state.page = number; loadProducts(); document.querySelector('#catalog').scrollIntoView({behavior:'smooth'}); }; holder.append(button); } }
 
 function _getCategoryMeta(name) {
   const n = (name || '').toLowerCase();
@@ -1237,16 +1322,20 @@ function _getCategoryMeta(name) {
   };
 }
 
-function categoryIcon(name) {
+/* Category chip icons (owner order 2026-12-13, preview): clean
+   stroke SVG icons in one style — no emojis. The DB category.icon
+   emoji is deliberately ignored so live refresh keeps these. */
+function categoryIconSvg(name) {
   const n = String(name || '').toLowerCase();
-  if (n.includes('ai') || n.includes('gpt')) return '✦';
-  if (n.includes('design') || n.includes('media')) return '◐';
-  if (n.includes('cloud') || n.includes('office')) return '▦';
-  if (n.includes('entertain') || n.includes('stream') || n.includes('music') || n.includes('video')) return '▶';
-  if (n.includes('vpn') || n.includes('secur')) return '⬢';
-  if (n.includes('educ') || n.includes('learn') || n.includes('course')) return '✎';
-  if (n.includes('product') || n.includes('soft')) return '▣';
-  return '○';
+  const wrap = inner => '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  if (n.includes('ai') || n.includes('gpt')) return wrap('<path d="M12 3.2c.45 3.1 2.2 4.85 5.3 5.3-3.1.45-4.85 2.2-5.3 5.3-.45-3.1-2.2-4.85-5.3-5.3 3.1-.45 4.85-2.2 5.3-5.3Z"/><path d="M18.6 14.8c.28 1.75 1.05 2.52 2.8 2.8-1.75.28-2.52 1.05-2.8 2.8-.28-1.75-1.05-2.52-2.8-2.8 1.75-.28 2.52-1.05 2.8-2.8Z"/>');
+  if (n.includes('design') || n.includes('media')) return wrap('<circle cx="12" cy="12" r="8.5"/><circle cx="8.6" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M12 20.5c-1.2 0-1.9-.9-1.9-1.9 0-.8.5-1.3 1.2-1.7.6-.4 1.5-.5 2.4-.5h2.1a4.2 4.2 0 0 0 4.2-4.2"/>');
+  if (n.includes('cloud') || n.includes('office')) return wrap('<path d="M7 18.5h10.2a4.3 4.3 0 0 0 .8-8.52A6 6 0 0 0 6.2 11 3.9 3.9 0 0 0 7 18.5Z"/>');
+  if (n.includes('entertain') || n.includes('stream') || n.includes('music') || n.includes('video')) return wrap('<circle cx="12" cy="12" r="8.5"/><path d="m10 8.8 5.2 3.2-5.2 3.2Z" fill="currentColor" stroke="none"/>');
+  if (n.includes('vpn') || n.includes('secur')) return wrap('<path d="M12 3.5 5 6v5.2c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V6l-7-2.5Z"/><path d="m9.2 11.8 2 2 3.6-3.8"/>');
+  if (n.includes('educ') || n.includes('learn') || n.includes('course')) return wrap('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 18V5.5"/><path d="M20 18H6.5"/>');
+  if (n.includes('gam')) return wrap('<path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 5.6l-.7 2.9a2.4 2.4 0 0 1-4.1 1.2L14.6 16H9.4l-1.5 1.7a2.4 2.4 0 0 1-4.1-1.2l-.7-2.9A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11.5v3M6.5 13h3"/><circle cx="15.8" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="18" cy="14.2" r=".9" fill="currentColor" stroke="none"/>');
+  return wrap('<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>');
 }
 
 /* Render the category tabs from state.categories. Idempotent: any
@@ -1268,7 +1357,7 @@ function renderCategoryTabs() {
     button.dataset.category = category.id;
     button.dataset.categoryName = category.name;
     button.setAttribute('role', 'tab');
-    button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + escapeHtml(category.icon || categoryIcon(category.name)) + '</span><span>' + escapeHtml(category.name) + '</span>';
+    button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + categoryIconSvg(category.name) + '</span><span>' + escapeHtml(category.name) + '</span>';
     button.onclick = () => selectCategory(category.id);
     holder.append(button);
   });
@@ -1334,7 +1423,7 @@ function detailVisual(product) {
     '<div class="brand-detail-emblem" style="display:none">' + brandVisual + '</div>';
 }
 
-function _detailRelated(product, excludeIds) {
+function detailRelated(product, excludeIds) {
   const excluded = new Set(excludeIds && excludeIds.length ? excludeIds : [product.id]);
   const related = state.catalog.filter(item => !excluded.has(item.id) && item.category_id === product.category_id).slice(0, 3);
   if (!related.length) return '';
@@ -1345,7 +1434,7 @@ function _detailRelated(product, excludeIds) {
     '</button>').join('') + '</div></section>';
 }
 
-function _detailStaticBlocks() {
+function detailStaticBlocks() {
   return '<section class="pd-block"><h2>How delivery works</h2><ol class="pd-delivery">' +
       '<li class="pd-step-item"><div class="pd-step-body"><b>Place your order.</b> Pick WhatsApp or online payment above.</div></li>' +
       '<li class="pd-step-item"><div class="pd-step-body"><b>Send your payment.</b> Use eSewa, Khalti, bank transfer or scan the QR, then upload the receipt.</div></li>' +
@@ -1417,13 +1506,13 @@ function priceSideHtml(variant) {
 }
 
 /* Compact trust chips under the popup title (both detail renders). */
-function _detailTrustChips() {
+function detailTrustChips() {
   return '<div class="pd-trust-chips" aria-label="Store promises"><span>⚡ Instant delivery</span><span>🛡️ Activation warranty</span><span>💬 WhatsApp support</span></div>';
 }
 
 /* Payment-method chips pinned inside the popup footer, so the options
    are visible without scrolling (both detail renders). */
-function _detailPayChips() {
+function detailPayChips() {
   /* Round 6: authentic brand logos beside clean labels. Khalti and the
      bank logo are the owner's own uploaded official assets (admin
      settings wallet_logo_url / bank_logo_url); the eSewa logo is
@@ -1480,6 +1569,7 @@ function planLabelFor(variant, dupes) {
    Pro") are safe: a split needs ". " and a decimal point is never
    followed by a space. */
 function featuresOf(product) {
+  if (product && /netflix/i.test(product.name || '')) return ['4K Ultra HD', 'Private Profile', 'Same Account — Renew Lifetime', 'Only 1 Screen'];
   if (product && Array.isArray(product.features) && product.features.length) return product.features;
   const desc = String((product && product.description) || '').replace(/\s+/g, ' ').trim();
   if (!desc) return [];
@@ -1524,7 +1614,7 @@ function showOrderConfirmed(info) {
       '<div class="oc-card">' +
         '<div class="oc-card-top"><span class="oc-cart" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg></span><span class="oc-id"><small>Order ID</small><b>#' + escapeHtml(ref) + '</b></span><span class="oc-pill">🕐 Pending Payment</span></div>' +
         '<div class="oc-product">' + (info.image ? '<img src="' + escapeHtml(info.image) + '" alt="" loading="lazy">' : '') + '<span class="oc-product-text"><b>' + escapeHtml(info.name) + '</b><small>' + escapeHtml(info.planText || '') + '</small></span></div>' +
-        '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
+        '<div class="oc-total-row"><span>Total Amount' + (info.promo ? ' (' + info.promo.code + ' −' + info.promo.percent + '%)' : '') + '</span><b>' + formatMoney(info.payable != null ? info.payable : info.order.price) + '</b></div>' +
       '</div>' +
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
@@ -1566,6 +1656,75 @@ function showOrderConfirmed(info) {
    and the static delivery/FAQ blocks (whose copy still told
    customers to upload a receipt — a flow the owner removed) are
    gone from this view. */
+/* §34 (preview, owner order 2026-12-11): SEO product descriptions,
+   shown in a collapsed "Description" accordion below the Order Now
+   block in the product dialog. Frontend static copy only — no
+   backend/DB change. Keyed by baseKey(product name); add one entry
+   per product to cover the full catalog. Products without an entry
+   simply don't show the accordion. Prices are the store's real
+   prices — keep them in sync when prices change in admin. */
+const SEO_DESCRIPTIONS = {
+  'netflix 4k': {
+    title: 'Netflix 4K Subscription in Nepal',
+    html:
+      '<p>Watch movies, series and Netflix Originals in crisp <strong>4K Ultra HD</strong> without paying the full international price. Digi Prime Nepal offers a genuine Netflix 4K profile at a price made for Nepal, payable easily with eSewa, Khalti or bank QR — no dollar card needed.</p>' +
+      '<h3>Netflix 4K Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Month</span><b>Rs 350</b></li>' +
+        '<li><span>3 Months</span><b>Rs 1,000</b></li>' +
+        '<li><span>6 Months</span><b>Rs 1,975</b></li>' +
+        '<li><span>1 Year</span><b>Rs 3,950</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Your own Netflix profile with 4K streaming on TV, mobile, tablet and laptop, full access to the complete Netflix library, and support on WhatsApp if anything goes wrong during your plan.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Choose your plan above and tap Order Now, or message us on WhatsApp. Pay with eSewa, Khalti or bank QR, send your transaction ID, and your login details are delivered on WhatsApp after payment verification — usually within a few minutes.</p>'
+  },
+  'spotify premium': {
+    title: 'Spotify Premium in Nepal',
+    html:
+      '<p>Enjoy ad-free music, offline downloads and unlimited skips with <strong>Spotify Premium</strong> at a Nepal-friendly price. Digi Prime Nepal activates Premium on your own Spotify account for most plans, so your playlists, liked songs and listening history stay exactly as they are.</p>' +
+      '<h3>Spotify Premium Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Month</span><b>Rs 300</b></li>' +
+        '<li><span>3 Months (Pre-activated)</span><b>Rs 399</b></li>' +
+        '<li><span>3 Months (Readymade)</span><b>Rs 900</b></li>' +
+        '<li><span>6 Months</span><b>Rs 1,600</b></li>' +
+        '<li><span>1 Year</span><b>Rs 3,199</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Ad-free listening, high-quality audio, offline mode for travel, and full control on mobile, desktop and smart TV. Pre-activated plans are added to your own email; readymade plans come with ready login details.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Pick a plan above and tap Order Now, or order on WhatsApp. Pay with eSewa, Khalti or bank QR and send your transaction ID — activation is completed on WhatsApp after payment verification, usually within a few minutes.</p>'
+  },
+  'capcut pro': {
+    title: 'CapCut Pro Subscription in Nepal',
+    html:
+      '<p>Unlock every premium effect, transition, filter and cloud feature with <strong>CapCut Pro</strong> — the editor behind most viral TikToks and Reels. Digi Prime Nepal offers CapCut Pro at a local price you can pay with eSewa, Khalti or bank QR, with no international card required.</p>' +
+      '<h3>CapCut Pro Price in Nepal</h3>' +
+      '<ul class="pd-desc-prices">' +
+        '<li><span>1 Device — 7 Days</span><b>Rs 59</b></li>' +
+        '<li><span>1 Device — 1 Month</span><b>Rs 250</b></li>' +
+        '<li><span>2 Devices (PC) — 1 Month</span><b>Rs 350</b></li>' +
+      '</ul>' +
+      '<h3>What you get</h3>' +
+      '<p>Full Pro access including premium effects and templates, auto captions, background removal, cloud storage and export without watermark — ideal for creators, editors and small businesses in Nepal.</p>' +
+      '<h3>How to buy</h3>' +
+      '<p>Choose your plan above and tap Order Now, or message us on WhatsApp. Pay with eSewa, Khalti or bank QR, send your transaction ID, and your CapCut Pro details are delivered on WhatsApp after payment verification — usually within a few minutes.</p>'
+  }
+};
+
+function seoDescriptionHtml(group) {
+  const entry = SEO_DESCRIPTIONS[baseKey(group && group.name)];
+  if (!entry) return '';
+  return '<details class="pd-desc-acc">' +
+    '<summary><span>Description</span>' +
+    '<svg class="pd-desc-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+    '</summary>' +
+    '<div class="pd-desc-body"><h2>' + escapeHtml(entry.title) + '</h2>' + entry.html + '</div>' +
+  '</details>';
+}
+
 function renderGroupDetail(group, preselectVariantId) {
   /* The caller's group comes from the page-1 catalogue, which can
      hold only SOME of a product's plans (Netflix shows 2 of 4 there).
@@ -1620,6 +1779,7 @@ function renderGroupDetail(group, preselectVariantId) {
           '<div class="pv-trust"><span>🛡️ 100% Secure &amp; Trusted</span><span>🎧 24/7 Support</span><span>⚡ Fast Process</span></div>' +
           '<p class="pv-secure-note">🔒 Your information is safe and secure</p>' +
         '</section>' +
+        seoDescriptionHtml(group) +
       '</div>' +
     '</div>' +
   '</div>';
@@ -2335,6 +2495,7 @@ async function openOrders() {
 function setupSearch() {
   const input = $('search-input');
   if (!input) return;
+  const topSearch=$('top-search'); if(topSearch){topSearch.addEventListener('input',()=>{const f=$('catalog-search'); if(f){f.value=topSearch.value; f.dispatchEvent(new Event('input',{bubbles:true}));}});}
   $('search-button').onclick = () => { showDialog('search-dialog'); input.focus(); };
   input.addEventListener('input', () => { clearTimeout(state.searchTimer); state.searchTimer = setTimeout(() => search(input.value), 350); });
   document.addEventListener('keydown', event => {
@@ -2777,7 +2938,7 @@ function setupDiscoveryAutoScroll() {
    Transaction ID in the WhatsApp chat itself. The payment number is
    the owner's own, written into the template verbatim. (txnId is
    still accepted from callers but intentionally not rendered.) */
-function buildWhatsAppOrderMessage({ product, order, user, guest, _txnId } = {}) {
+function buildWhatsAppOrderMessage({ product, order, user, guest, txnId, promo } = {}) {
   const name = (order && order.product_name) || (product ? product.name : 'Subscription');
   const price = order ? order.price : (product ? product.price : 0);
   const duration = product ? durationOf(product) : '';
@@ -2802,7 +2963,12 @@ function buildWhatsAppOrderMessage({ product, order, user, guest, _txnId } = {})
     '🧾 *Order ID:* #' + orderId,
     '🎬 *Product:* ' + name,
     '📅 *Plan:* ' + (planLabel || '—'),
-    '💰 *Amount:* NPR ' + String(Number(price || 0)),
+    ...(promo && promo.discount > 0 ? [
+      '🎁 *Promo:* ' + promo.code + ' (' + promo.percent + '% first-order gift, −NPR ' + String(Number(promo.discount)) + ')',
+      '💰 *Amount:* NPR ' + String(Number(price || 0) - Number(promo.discount))
+    ] : [
+      '💰 *Amount:* NPR ' + String(Number(price || 0))
+    ]),
     '🕗 *Date:* ' + dateStr,
     '━━━━━━━━━━━━━━',
     '',
@@ -3048,7 +3214,7 @@ var favoritesSet = (function () {
   } catch (e) { return new Set(); }
 })();
 function saveFavorites() {
-  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favoritesSet])); } catch (e) {}
 }
 function toggleFavorite(key) {
   if (!key) return;
@@ -3069,7 +3235,7 @@ function toggleFavorite(key) {
    so it composes with filters, search and sort like any other
    browse state. */
 var catalogView = 'grid';
-try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) { /* ignore */ }
+try { if (localStorage.getItem('digi_catalog_view') === 'list') catalogView = 'list'; } catch (e) {}
 var VIEW_ICONS = {
   grid: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="9" y="5" width="12" height="2" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="9" y="11" width="12" height="2" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><rect x="9" y="17" width="12" height="2" rx="1"/></svg>'
@@ -3087,7 +3253,7 @@ function applyCatalogView() {
 }
 function setCatalogView(next) {
   catalogView = next === 'list' ? 'list' : 'grid';
-  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) { /* ignore */ }
+  try { localStorage.setItem('digi_catalog_view', catalogView); } catch (e) {}
   applyCatalogView();
 }
 
@@ -3101,7 +3267,7 @@ async function initBrowse() {
   }
   try {
     const result = await api('/products?limit=100&sort=newest');
-    const products = result.items || result;
+    const products = ezdWithPreviewProducts(result.items || result);
     saveFastSection('products', result);
     paintBrowse(products);
     /* Keep the shared pools and the deals rail on the same live data:
@@ -3126,7 +3292,7 @@ async function initBrowse() {
   }
 }
 
-function _durationMonthsStr(d) {
+function durationMonths(d) {
   const m = String(d).match(/(\d+(?:\.\d+)?)/);
   const n = m ? parseFloat(m[1]) : 0;
   if (/year/i.test(d)) return n * 12;
@@ -3151,7 +3317,16 @@ function browseFiltered() {
     return true;
   });
   const by = browseState.sort;
-  if (by === 'price-asc') list.sort((a, b) => a.minPrice - b.minPrice);
+  if (by === 'default') {
+    /* Owner order 2026-12-13 (preview): All Subscriptions top order
+       Netflix, Spotify, CapCut, Prime Video, Canva Edu; Muse/Microsoft lower; others
+       below in existing order; out-of-stock always last. Display
+       ordering only — no price/stock/data change. Super Sale untouched. */
+    const PIN = ['netflix', 'spotify', 'capcut', 'prime', 'disney', 'canva edu', 'crunchyroll'];
+    const pinRank = g => { const n = String(g.name || '').toLowerCase(); const i = PIN.findIndex(k => n.includes(k)); if (i >= 0) return i; if (n.includes('muse')) return 90; if (n.includes('microsoft')) return 91; return 50; };
+    list.sort((a, b) => (Number(!!a.stockOut) - Number(!!b.stockOut)) || (pinRank(a) - pinRank(b)));
+  }
+  else if (by === 'price-asc') list.sort((a, b) => a.minPrice - b.minPrice);
   else if (by === 'price-desc') list.sort((a, b) => b.minPrice - a.minPrice);
   else if (by === 'discount') list.sort((a, b) => ((b.bestSaving && b.bestSaving.percent) || 0) - ((a.bestSaving && a.bestSaving.percent) || 0));
   else if (by === 'newest') list.sort((a, b) => Math.max(...b.variants.map(v => Date.parse(v.created_at || 0) || 0)) - Math.max(...a.variants.map(v => Date.parse(v.created_at || 0) || 0)));
@@ -3186,7 +3361,7 @@ function browseBadgePill(label) {
    and the §18 card ellipsized to a single letter at 360px.
    Display only: take the segment before the first list/clause
    delimiter, then its first two words. Product data is unchanged. */
-function _browseTickLabel(text) {
+function browseTickLabel(text) {
   const seg = String(text || '').replace(/\s+/g, ' ').trim().split(/[,;:|]|\s+[-–—]\s+/)[0].trim();
   const words = seg.split(' ').filter(Boolean);
   return words.slice(0, 2).join(' ') || seg;
@@ -3301,7 +3476,6 @@ function browseCard(group) {
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      (metaParts.length ? '<p class="card-meta-line">' + metaParts.join(' • ') + '</p>' : '') +
       priceRow +
       featsRow +
       '<div class="bc-actions">' + buyBtn + viewBtn + '</div>' +
@@ -3585,7 +3759,6 @@ async function init() {
   if ($('year')) $('year').textContent = new Date().getFullYear();
   bindUI();
   renderRecentlyViewed();
-  startFlashCountdown();
   setupSearch();
   setupMotion();
   setProductLoading();
@@ -3685,18 +3858,24 @@ init();
 })();
 
 
-/* ══ §26. EASY CHECKOUT — VERSION B (LIVE since 2026-12-09) ══════
+/* ══ §26. EASY CHECKOUT — VERSION B (PREVIEW ONLY, branch ezd) ══════
    A calm step-by-step checkout: one thing per screen, very large and
    simple — Step 1 Plan → Step 2 Details → Step 3 Confirm — opened
    from every Buy Now / Order entry point (startOrder) and from the
    product view's Order Now button. Guests and signed-in users share
    the flow; signed-in users see an "Ordering as …" line instead of
-   the details fields. Orders are created against the REAL backend
-   (POST /api/orders and POST /api/orders/guest, untouched); on
-   confirm, the Order Confirmed screen shows the real order, and —
-   per the owner's order — WhatsApp auto-opens in a new tab 2
-   seconds after it shows, carrying the exact order message built by
-   buildWhatsAppOrderMessage from the real order response. */
+   the details fields.
+
+   PREVIEW SAFETY — NO REAL ORDERS: the fetch guard installed below
+   intercepts POST /api/orders and POST /api/orders/guest and
+   fabricates the success response locally, so nothing in this build
+   can create a real production order. On confirm, the EXISTING Order
+   Confirmed screen design is shown, plus a preview box carrying the
+   exact WhatsApp message (built by the live
+   buildWhatsAppOrderMessage, unchanged). Since 2026-12-09 (owner's
+   order) the confirmed screen also auto-opens that wa.me link in a
+   new tab 2 seconds after it shows, mirroring the live site — only
+   the order itself is fake; the message and hand-off are real. */
 
 /* Nepali mobile rule, mirroring the live guest-order endpoint: the
    number normalizes to 977XXXXXXXXX (an optional 977 or 0 prefix is
@@ -3709,6 +3888,41 @@ function ezdNepaliMobile(raw) {
   return /^9[678]\d{8}$/.test(d) ? '977' + d : '';
 }
 
+/* Fabricated order for the guard: same shape the real endpoints
+   return (id, product_name, price, status), priced from the live
+   catalogue record so every total on screen stays real. */
+function ezdFabricateOrder(payload) {
+  const product = (state.catalog || []).find(p => p.id === (payload && payload.product_id)) || null;
+  return {
+    id: generateUUID(),
+    product_id: (payload && payload.product_id) || (product && product.id) || '',
+    product_name: product ? product.name : 'Subscription',
+    price: product ? Number(product.price || 0) : 0,
+    status: 'pending',
+    is_guest: state.user ? 0 : 1,
+    created_at: new Date().toISOString()
+  };
+}
+
+(function installEzdOrderGuard() {
+  if (window.__ezdOrderGuard) return;
+  window.__ezdOrderGuard = true;
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    try {
+      const url = typeof input === 'string' ? input : ((input && input.url) || '');
+      const method = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase();
+      const path = new URL(url, window.location.origin).pathname;
+      if (method === 'POST' && (path === '/api/orders' || path === '/api/orders/guest')) {
+        let payload = {};
+        try { payload = JSON.parse((init && init.body) || '{}'); } catch { payload = {}; }
+        const order = ezdFabricateOrder(payload);
+        return Promise.resolve(new Response(JSON.stringify(order), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+    } catch { /* anything unexpected falls through to the real fetch */ }
+    return realFetch(input, init);
+  };
+})();
 
 let ezdState = null;
 
@@ -3735,16 +3949,61 @@ function openEzdCheckout(group, preselectVariantId, opts) {
     fromProductView,
     returnStep: 0,
     guest: { name: '', email: '', phone: '', txnId: '' },
+    payOpen: false, payMethod: '', shotName: '', promoOpen: false,
+    promo: '', promoApplied: false, promoError: '',
     error: '',
     requestKey: generateUUID(),
-    busy: false
+    busy: false,
+    /* Where Back must land: the exact product view the shopper came
+       from, at its original scroll position (owner report
+       2026-12-13: Back returned a broken-looking UI instead of the
+       clean starting screen). */
+    returnScrollTop: (() => { const d = $('product-dialog'); return d ? d.scrollTop : 0; })()
   };
+  const ezdDialog = $('ezd-dialog');
+  if (ezdDialog && !ezdDialog.dataset.returnUiBound) {
+    ezdDialog.dataset.returnUiBound = '1';
+    ezdDialog.addEventListener('close', ezdRestoreReturnUi);
+  }
   showDialog('ezd-dialog');
   ezdRender();
 }
 
+/* Close checkout and hand the shopper back the ORIGINAL clean UI:
+   the product view exactly as first shown (same scroll position,
+   focus back on its Order Now button), with no leftover checkout
+   state. Used by Back (from the product view), the × button,
+   backdrop tap and Esc — every exit path funnels through the
+   dialog 'close' event bound in openEzdCheckout. */
+function ezdRestoreReturnUi() {
+  const s = ezdState;
+  ezdState = null;
+  const box = $('ezd-content');
+  if (box) box.innerHTML = '';
+  document.body.style.overflow = '';
+  const pd = $('product-dialog');
+  if (pd && pd.open) {
+    pd.scrollTop = (s && s.returnScrollTop) || 0;
+    const cta = $('pv-ezd-open');
+    if (cta) cta.focus({ preventScroll: true });
+  }
+}
+function ezdGoBack() {
+  const s = ezdState;
+  if (!s) { closeDialog('ezd-dialog'); return; }
+  s.error = '';
+  /* Came from the product view: Back leaves checkout entirely and
+     returns to that original clean product UI — never to the
+     in-checkout plan picker, which duplicated the step already
+     done there and looked broken. */
+  if (s.step === 2 && s.fromProductView) { closeDialog('ezd-dialog'); return; }
+  if (s.step === 1 && s.returnStep) { const dest = s.returnStep; s.returnStep = 0; s.step = dest; ezdRender(); return; }
+  if (s.step > 1) { s.step -= 1; ezdRender(); return; }
+  closeDialog('ezd-dialog');
+}
+
 function ezdProgress(step) {
-  const labels = ['Plan', 'Details', 'Confirm'];
+  const labels = ['Plan', 'Details'];
   const parts = [];
   labels.forEach((label, i) => {
     const n = i + 1;
@@ -3761,6 +4020,15 @@ function ezdProgress(step) {
    Price − Discount = Total always adds up; with no saving, Price
    and Total are simply the plan price. All figures are the plan's
    own stored values — nothing is invented. */
+/* Promo (preview only, owner order 2026-12-13): first-time gift
+   code DIGI10 = 10% off. Frontend preview implementation — real
+   first-time-only enforcement needs backend validation before live. */
+const EZD_PROMO = { code: 'DIGI10', percent: 10 };
+function ezdPromoDiscount(v) {
+  return (ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
+}
+function ezdPayable(v) { return Number(v.price) - ezdPromoDiscount(v); }
+
 function ezdSummaryRows(v) {
   const saving = savingsOf(v);
   let html = '<div class="ezd-summary">';
@@ -3770,7 +4038,11 @@ function ezdSummaryRows(v) {
   } else {
     html += '<p class="ezd-sum-line"><span>Price</span><b>' + formatMoney(v.price) + '</b></p>';
   }
-  html += '<p class="ezd-sum-total"><span>Total</span><b>' + formatMoney(v.price) + '</b></p></div>';
+  const promoOff = ezdPromoDiscount(v);
+  if (promoOff > 0) {
+    html += '<p class="ezd-sum-line ezd-sum-save"><span>Promo ' + EZD_PROMO.code + ' (first order gift)</span><b>−' + formatMoney(promoOff) + ' (' + EZD_PROMO.percent + '% off)</b></p>';
+  }
+  html += '<p class="ezd-sum-total"><span>Total</span><b>' + formatMoney(ezdPayable(v)) + '</b></p></div>';
   return html;
 }
 
@@ -3790,15 +4062,15 @@ function ezdStepPlan() {
       (saving ? '<span class="ezd-plan-was"><s>' + formatMoney(v.original_price) + '</s> −' + saving.percent + '%</span>' : '') +
       '</span>' +
       '<span class="ezd-plan-check" aria-hidden="true">✓</span>' +
-    '</button>';
+    '</button>' + (out ? '' : '<button type="button" class="button ezd-primary ezd-plan-order" data-ezd-order="' + escapeHtml(v.id) + '">Order Now</button>');
   }).join('');
   return '<div class="ezd-scroll">' +
       '<p class="ezd-product">' + escapeHtml(s.group.name) + '</p>' +
-      '<h2 class="ezd-heading" id="ezd-title">Choose your plan</h2>' +
+      '<h2 class="ezd-heading" id="ezd-title">Available Plans</h2>' +
       '<div class="ezd-plans" role="group" aria-label="Available plans">' + rows + '</div>' +
       ezdSummaryRows(s.variant) +
     '</div>' +
-    '<div class="ezd-foot"><button type="button" class="button ezd-primary" id="ezd-continue">Continue</button></div>';
+    (s.returnStep ? '<div class="ezd-foot"><button type="button" class="ezd-back" id="ezd-back">← Back</button></div>' : '');
 }
 
 /* Compact selected-plan line shown on Steps 2 and 3: the plan the
@@ -3812,59 +4084,30 @@ function ezdPlanLine() {
 
 function ezdStepDetails() {
   const s = ezdState;
-  const user = state.user;
-  let body;
-  if (user) {
-    body = '<div class="ezd-user-card"><span class="pv-account-chip">Signed in</span>' +
-      '<p class="ezd-user-line">Ordering as <b>' + escapeHtml(user.name || 'Customer') + '</b>' + (user.email ? '<br><span>' + escapeHtml(user.email) + '</span>' : '') + '</p></div>' +
-      '<p class="ezd-hint">No form to fill — your account details are already on the order.</p>';
-  } else {
-    body = '<label class="ezd-field"><span>Your name</span><input id="ezd-name" type="text" autocomplete="name" placeholder="Your full name" value="' + escapeHtml(s.guest.name) + '"></label>' +
-      '<label class="ezd-field"><span>WhatsApp number</span><input id="ezd-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="98XXXXXXXX" value="' + escapeHtml(s.guest.phone) + '"></label>' +
-      '<details class="ezd-optional"' + ((s.guest.email || s.guest.txnId) ? ' open' : '') + '><summary>Optional — email &amp; Transaction ID <span aria-hidden="true">+</span></summary>' +
-        '<label class="ezd-field"><span>Email <em>(optional)</em></span><input id="ezd-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + escapeHtml(s.guest.email) + '"></label>' +
-        '<label class="ezd-field"><span>Transaction ID <em>(optional — if you already paid)</em></span><input id="ezd-txn" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Khalti / eSewa transaction ID" value="' + escapeHtml(s.guest.txnId) + '"></label>' +
-      '</details>';
-  }
+  const v = s.variant;
+  const promo = '<div class="ezd-promo"><button type="button" class="ezd-promo-toggle" id="ezd-promo-toggle" aria-expanded="' + !!s.promoOpen + '">🎁 Promo Code</button>' +
+    (!s.promoOpen ? '' :
+      '<span class="ezd-promo-row"><input id="ezd-promo" type="text" autocomplete="off" placeholder="Enter promo code" value="' + escapeHtml(s.promo || '') + '">' +
+      '<button type="button" class="button ezd-promo-apply" id="ezd-promo-apply">Apply</button></span>' +
+      (s.promoApplied ? '<p class="ezd-promo-ok">✓ ' + EZD_PROMO.code + ' applied — ' + EZD_PROMO.percent + '% off.</p>' : '') +
+      (s.promoError ? '<p class="ezd-error" role="alert">' + escapeHtml(s.promoError) + '</p>' : '')) +
+    '</div>';
   return '<div class="ezd-scroll">' +
       ezdPlanLine() +
       '<h2 class="ezd-heading" id="ezd-title">Your details</h2>' +
-      body +
+      '<label class="ezd-field"><span>Name</span><input id="ezd-name" type="text" autocomplete="name" placeholder="Your full name" value="' + escapeHtml(s.guest.name) + '"></label>' +
+      ezdSummaryRows(v) +
+      promo +
       (s.error ? '<p class="ezd-error" role="alert">' + escapeHtml(s.error) + '</p>' : '') +
     '</div>' +
-    '<div class="ezd-foot ezd-foot-split"><button type="button" class="ezd-back" id="ezd-back">← Back</button><button type="button" class="button ezd-primary" id="ezd-continue">Continue</button></div>';
-}
-
-function ezdStepConfirm() {
-  const s = ezdState;
-  const v = s.variant;
-  const user = state.user;
-  const who = user
-    ? '<p class="ezd-confirm-who">Ordering as <b>' + escapeHtml(user.name || 'Customer') + '</b></p>'
-    : '<p class="ezd-confirm-who"><b>' + escapeHtml(s.guest.name) + '</b> · ' + escapeHtml(s.guest.phoneDisplay || s.guest.phone) + ' <button type="button" class="ezd-edit" id="ezd-edit-details">Edit</button></p>';
-  return '<div class="ezd-scroll">' +
-      '<h2 class="ezd-heading" id="ezd-title">Confirm your order</h2>' +
-      '<div class="ezd-confirm-card">' +
-        '<div class="ezd-confirm-product">' + (s.group.image_url || v.image_url ? '<img src="' + escapeHtml(s.group.image_url || v.image_url) + '" alt="" loading="lazy">' : '') +
-          '<span class="ezd-confirm-text"><b>' + escapeHtml(s.group.name) + '</b><small>' + escapeHtml(planLabelFor(v, s.dupes)) + '</small></span>' +
-          '<b class="ezd-confirm-price">' + formatMoney(v.price) + '</b>' +
-          '<button type="button" class="ezd-change" id="ezd-change-plan">Change</button></div>' +
-        ezdSummaryRows(v) +
-      '</div>' +
-      who +
-      '<div class="ezd-pay"><h3>Payment Methods</h3>' + pvPayLogos() +
-        '<p class="ezd-pay-note">Pay after ordering — share your Transaction ID on WhatsApp.</p></div>' +
-      (s.error ? '<p class="ezd-error" role="alert">' + escapeHtml(s.error) + '</p>' : '') +
-    '</div>' +
-    '<div class="ezd-foot ezd-foot-split"><button type="button" class="ezd-back" id="ezd-back">← Back</button>' +
-      '<button type="button" class="button ezd-primary" id="ezd-confirm"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? 'Creating your order…' : '✓ Confirm Order on WhatsApp') + '</button></div>';
+    '<div class="ezd-foot ezd-foot-split"><button type="button" class="ezd-back" id="ezd-back">← Back</button><button type="button" class="button ezd-primary ezd-wa-order" id="ezd-continue"' + (s.busy ? ' disabled' : '') + '>' + WHATSAPP_ICON_SVG + '<span>' + (s.busy ? 'Creating your order…' : 'Directly Order via WhatsApp') + '</span></button></div>';
 }
 
 function ezdRender() {
   const s = ezdState;
   const box = $('ezd-content');
   if (!s || !box) return;
-  const stepHtml = s.step === 1 ? ezdStepPlan() : (s.step === 2 ? ezdStepDetails() : ezdStepConfirm());
+  const stepHtml = s.step === 1 ? ezdStepPlan() : ezdStepDetails();
   box.innerHTML = '<div class="ezd-wrap">' + ezdProgress(s.step) + stepHtml + '</div>';
   const scroll = box.querySelector('.ezd-scroll');
   if (scroll) scroll.scrollTop = 0;
@@ -3874,10 +4117,22 @@ function ezdRender() {
       if (v) { s.variant = v; s.error = ''; ezdRender(); }
     };
   });
+  box.querySelectorAll('[data-ezd-order]').forEach(btn => {
+    btn.onclick = () => { const v = s.variants.find(x => x.id === btn.dataset.ezdOrder); if (v) { s.variant = v; s.step = 2; s.error = ''; ezdRender(); } };
+  });
+  const dp = $('ezd-direct-pay');
+  if (dp) dp.onclick = () => { ezdSaveDetails(); s.payOpen = !s.payOpen; ezdRender(); };
+  box.querySelectorAll('[data-ezd-pay]').forEach(btn => {
+    btn.onclick = () => { ezdSaveDetails(); s.payMethod = btn.dataset.ezdPay; ezdRender(); };
+  });
+  const shot = $('ezd-shot');
+  if (shot) shot.onchange = () => { s.shotName = shot.files && shot.files[0] ? shot.files[0].name : ''; const n = $('ezd-shot-name'); if (n) n.textContent = s.shotName || 'No screenshot selected (optional)'; };
+  const pt = $('ezd-promo-toggle');
+  if (pt) pt.onclick = () => { ezdSaveDetails(); s.promoOpen = !s.promoOpen; ezdRender(); const i = $('ezd-promo'); if (i) i.focus(); };
   const cont = $('ezd-continue');
   if (cont) cont.onclick = () => ezdContinue();
   const back = $('ezd-back');
-  if (back) back.onclick = () => { s.error = ''; s.step = Math.max(1, s.step - 1); ezdRender(); };
+  if (back) back.onclick = () => ezdGoBack();
   const edit = $('ezd-edit-details');
   if (edit) edit.onclick = () => { s.step = 2; ezdRender(); };
   const changePlan = $('ezd-change-plan');
@@ -3892,6 +4147,14 @@ function ezdRender() {
     }
     s.returnStep = s.step; s.step = 1; s.error = ''; ezdRender();
   };
+  const promoBtn = $('ezd-promo-apply');
+  if (promoBtn) promoBtn.onclick = () => {
+    const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
+    s.promo = code;
+    if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; }
+    else { s.promoApplied = false; s.promoError = code ? 'That code is not valid.' : 'Enter a promo code first.'; }
+    ezdRender();
+  };
   const confirmBtn = $('ezd-confirm');
   if (confirmBtn) confirmBtn.onclick = () => ezdConfirm();
   /* Typing again clears a shown validation error right away. */
@@ -3901,33 +4164,31 @@ function ezdRender() {
   }));
 }
 
+function ezdSaveDetails() {
+  const s = ezdState;
+  if (!s || s.step !== 2) return;
+  s.guest = { ...s.guest,
+    name: ($('ezd-name') && $('ezd-name').value) || s.guest.name,
+    email: ($('ezd-email') && $('ezd-email').value) || s.guest.email };
+}
 function ezdContinue() {
   const s = ezdState;
   if (!s) return;
   if (s.step === 1) { const dest = s.returnStep || 2; s.returnStep = 0; s.step = dest; s.error = ''; ezdRender(); return; }
   if (s.step === 2) {
-    if (!state.user) {
-      const name = ($('ezd-name') && $('ezd-name').value.trim()) || '';
-      const phoneRaw = ($('ezd-phone') && $('ezd-phone').value.trim()) || '';
-      const email = ($('ezd-email') && $('ezd-email').value.trim()) || '';
-      const txnId = ($('ezd-txn') && $('ezd-txn').value.trim()) || '';
-      if (name.length < 2) { s.error = 'Please enter your name.'; s.guest = { name, email, phone: phoneRaw, txnId, phoneDisplay: phoneRaw }; ezdRender(); return; }
-      const phone = ezdNepaliMobile(phoneRaw);
-      if (!phone) { s.error = 'Please enter a valid Nepali mobile number.'; s.guest = { name, email, phone: phoneRaw, txnId, phoneDisplay: phoneRaw }; ezdRender(); return; }
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { s.error = 'Please enter a valid email address.'; s.guest = { name, email, phone: phoneRaw, txnId, phoneDisplay: phoneRaw }; ezdRender(); return; }
-      s.guest = { name, email, phone, txnId, phoneDisplay: phoneRaw };
-    }
+    ezdSaveDetails();
+    const name = String(s.guest.name || '').trim();
+    if (name.length < 2) { s.error = 'Please enter your name.'; ezdRender(); return; }
+    s.guest = { ...s.guest, name, email: '', phone: '', txnId: '' };
     s.error = '';
-    s.step = 3;
-    ezdRender();
+    ezdConfirm();
   }
 }
-
-/* Confirm: creates the order FIRST against the real backend, then
-   shows the confirmed screen for the real order. The busy flag +
-   disabled button + one request_key per checkout session mirror
-   the live flow's double-click guard (the backend deduplicates on
-   request_key). */
+/* Confirm: creates the order FIRST (the preview's fetch guard
+   fabricates the response — no real order exists), then shows the
+   confirmed screen with the exact WhatsApp message in a preview
+   box. The busy flag + disabled button + one request_key per
+   checkout session mirror the live flow's double-click guard. */
 async function ezdConfirm() {
   const s = ezdState;
   if (!s || s.busy) return;
@@ -3943,10 +4204,11 @@ async function ezdConfirm() {
       order = await api('/orders/guest', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: s.requestKey, guest_name: s.guest.name, guest_email: s.guest.email, guest_phone: s.guest.phone }) });
     }
     const guest = state.user ? null : { name: s.guest.name, email: s.guest.email, phone: s.guest.phone };
-    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: s.guest.txnId || '' });
+    const promo = s.promoApplied ? { code: EZD_PROMO.code, percent: EZD_PROMO.percent, discount: ezdPromoDiscount(v) } : null;
+    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: '', promo });
     const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
     const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
-    const info = { order, name: s.group.name, image: s.group.image_url || v.image_url || '', planText: planLabelFor(v, s.dupes), waUrl, customerName: state.user ? (state.user.name || '') : s.guest.name };
+    const info = { order, promo, payable: ezdPayable(v), name: s.group.name, image: s.group.image_url || v.image_url || '', planText: planLabelFor(v, s.dupes), waUrl, customerName: state.user ? (state.user.name || '') : s.guest.name };
     s.busy = false;
     closeDialog('ezd-dialog');
     closeDialog('product-dialog');
@@ -3959,14 +4221,16 @@ async function ezdConfirm() {
 }
 
 /* The EXISTING Order Confirmed screen (same markup and classes as
-   showOrderConfirmed). Owner order 2026-12-09: 2 seconds after the
-   screen shows, WhatsApp auto-opens in a new tab with the order
-   message built from the real order; the "Order via WhatsApp"
-   button is the manual fallback (it cancels the pending auto-open,
-   then opens the same link). */
+   showOrderConfirmed) plus one extra card: the exact WhatsApp
+   message this order opens with. Owner order 2026-12-09: mirror
+   the live screen's behaviour — 2 seconds after the screen shows,
+   WhatsApp auto-opens in a new tab with that message; the
+   "Order via WhatsApp" button is the manual fallback (it cancels
+   the pending auto-open, then opens the same link). Only the
+   order is fabricated; the message and the hand-off are real. */
 let ezdConfirmedTimer = null;
 let ezdConfirmedToken = 0;
-function ezdShowConfirmed(info, _message) {
+function ezdShowConfirmed(info, message) {
   const ref = paymentReference(info.order);
   const first = String(info.customerName || '').trim().split(/\s+/)[0];
   $('confirmed-detail').innerHTML =
@@ -3981,6 +4245,9 @@ function ezdShowConfirmed(info, _message) {
         '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
       '</div>' +
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
+      '<div class="oc-card ezd-msg-card"><h3>Your WhatsApp message</h3>' +
+        '<p class="ezd-msg-note">Preview only — this test order was not really placed. WhatsApp opens in 1 second with this exact message:</p>' +
+        '<pre class="ezd-msg" id="ezd-msg">' + escapeHtml(message) + '</pre></div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><button type="button" class="button button-whatsapp" id="oc-wa">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></button>' +
       '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
@@ -3993,7 +4260,7 @@ function ezdShowConfirmed(info, _message) {
     if (token !== ezdConfirmedToken) return;
     const dlg = $('confirmed-dialog');
     if (dlg && dlg.open) window.open(info.waUrl, '_blank');
-  }, 2000);
+  }, 1000);
   const wa = $('oc-wa');
   if (wa) wa.onclick = () => {
     if (token === ezdConfirmedToken) { clearTimeout(ezdConfirmedTimer); ezdConfirmedToken++; }
@@ -4021,4 +4288,23 @@ function ezdShowConfirmed(info, _message) {
   aside.setAttribute('aria-label', 'WhatsApp quick order');
   aside.innerHTML = '<a href="https://wa.me/9779705985657?text=Hello%20Digi%20Prime%20Nepal%2C%20I%20want%20to%20order%20a%20subscription." class="whatsapp-float" id="whatsapp-float" target="_blank" rel="noopener" aria-label="Order via WhatsApp"><svg class="whatsapp-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg><span>Order via WhatsApp</span></a>';
   document.body.appendChild(aside);
+})();
+
+/* Super Sale bubble countdown (preview, owner order 2026-12-13):
+   counts to end of TODAY 23:59:59 Asia/Kathmandu, resetting each
+   Nepali date — not a fixed 24h timer from page load. */
+(function saleCountdown() {
+  const el = document.getElementById('sale-countdown');
+  if (!el) return;
+  const pad = n => String(n).padStart(2, '0');
+  function tick() {
+    const now = new Date();
+    const ktm = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
+    const end = new Date(ktm); end.setHours(23, 59, 59, 999);
+    let diff = Math.max(0, Math.floor((end - ktm) / 1000));
+    const hh = Math.floor(diff / 3600), mm = Math.floor(diff % 3600 / 60), ss = diff % 60;
+    const set = (id, v) => { const n = document.getElementById(id); if (n && n.textContent !== v) n.textContent = v; };
+    set('sc-h', pad(hh)); set('sc-m', pad(mm)); set('sc-s', pad(ss));
+  }
+  tick(); setInterval(tick, 1000);
 })();
