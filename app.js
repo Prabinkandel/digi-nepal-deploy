@@ -2100,6 +2100,7 @@ async function initAccount() {
     state.csrf = '';
   }
   renderAccount();
+  if (typeof ezdHidePromoStrip === 'function') ezdHidePromoStrip();
 }
 
 /* ── Pending purchase summary for the auth dialog ─────────────────────
@@ -4025,6 +4026,35 @@ function ezdProgress(step) {
    code DIGI5 = 5% off new user. Frontend preview implementation — real
    first-time-only enforcement needs backend validation before live. */
 const EZD_PROMO = { code: 'DIGI5', percent: 5 };
+/* Owner 2026-12-13: once a user uses DIGI5, never show them the
+   5% first-order strip again. Flag is per signed-in user
+   (id/email) in localStorage, plus a device flag so it stays
+   hidden even before auth resolves / after sign-out. */
+function ezdPromoUsedKey() {
+  const u = state.user || {};
+  const who = String(u.id || u.email || '').trim().toLowerCase();
+  return who ? 'dg_digi5_used_' + who : '';
+}
+function ezdPromoUsed() {
+  try {
+    if (localStorage.getItem('dg_digi5_used') === '1') return true;
+    const k = ezdPromoUsedKey();
+    return !!(k && localStorage.getItem(k) === '1');
+  } catch { return false; }
+}
+function ezdHidePromoStrip() {
+  if (!ezdPromoUsed()) return;
+  document.querySelectorAll('.promo-strip').forEach(el => { el.style.display = 'none'; el.setAttribute('aria-hidden', 'true'); });
+}
+function ezdMarkPromoUsed() {
+  try {
+    localStorage.setItem('dg_digi5_used', '1');
+    const k = ezdPromoUsedKey();
+    if (k) localStorage.setItem(k, '1');
+  } catch { /* storage unavailable */ }
+  ezdHidePromoStrip();
+}
+ezdHidePromoStrip();
 function ezdPromoDiscount(v) {
   return (state.user && ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
 }
@@ -4155,7 +4185,7 @@ function ezdRender() {
     if (!state.user) { s.promoApplied=false; s.promoError='Sign in required to use a promo code.'; ezdRender(); openAuth('login'); return; }
     const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
     s.promo = code;
-    if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; }
+    if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; ezdMarkPromoUsed(); }
     else { s.promoApplied = false; s.promoError = code ? 'That code is not valid.' : 'Enter a promo code first.'; }
     ezdRender();
   };
