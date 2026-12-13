@@ -1043,8 +1043,8 @@ function renderDeals(products) {
   // scanning the whole catalog for discounts. The server already decorates
   // prices via offers, so savings still flow through savingsOf().
   const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
-  /* Preview-only owner price: Netflix 1 Month NPR 350, Spotify NPR 250 in Featured deals. Live catalog unchanged. */
-  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:350,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
+  /* Preview-only owner price: Netflix 1 Month NPR 299, Spotify NPR 250 in Featured deals. Live catalog unchanged. */
+  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:299,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
   /* Preview Featured order (owner): CapCut Pro 2 Devices front, then
      Prime/Netflix/Spotify, Canva Edu behind. CapCut/Canva come from
      catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
@@ -1670,7 +1670,7 @@ const SEO_DESCRIPTIONS = {
       '<p>Watch movies, series and Netflix Originals in crisp <strong>4K Ultra HD</strong> without paying the full international price. Digi Prime Nepal offers a genuine Netflix 4K profile at a price made for Nepal, payable easily with eSewa, Khalti or bank QR — no dollar card needed.</p>' +
       '<h3>Netflix 4K Price in Nepal</h3>' +
       '<ul class="pd-desc-prices">' +
-        '<li><span>1 Month</span><b>Rs 350</b></li>' +
+        '<li><span>1 Month</span><b>Rs 299</b></li>' +
         '<li><span>3 Months</span><b>Rs 1,000</b></li>' +
         '<li><span>6 Months</span><b>Rs 1,975</b></li>' +
         '<li><span>1 Year</span><b>Rs 3,950</b></li>' +
@@ -1686,7 +1686,7 @@ const SEO_DESCRIPTIONS = {
       '<p>Enjoy ad-free music, offline downloads and unlimited skips with <strong>Spotify Premium</strong> at a Nepal-friendly price. Digi Prime Nepal activates Premium on your own Spotify account for most plans, so your playlists, liked songs and listening history stay exactly as they are.</p>' +
       '<h3>Spotify Premium Price in Nepal</h3>' +
       '<ul class="pd-desc-prices">' +
-        '<li><span>1 Month</span><b>Rs 300</b></li>' +
+        '<li><span>1 Month</span><b>Rs 250</b></li>' +
         '<li><span>3 Months (Pre-activated)</span><b>Rs 399</b></li>' +
         '<li><span>3 Months (Readymade)</span><b>Rs 900</b></li>' +
         '<li><span>6 Months</span><b>Rs 1,600</b></li>' +
