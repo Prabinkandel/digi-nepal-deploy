@@ -8326,3 +8326,93 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
  .flash-deal-card.fdc-rich.fdc-v4{flex-basis:62vw!important;width:62vw!important;min-width:62vw!important}
  .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{height:96px!important;min-height:96px!important}
 }
+
+/* §50 EXACT-FIT reference top (owner photo 2026-12-13) */
+.brand-text{display:flex;flex-direction:column;line-height:1.05}
+.brand-name{font-weight:850;letter-spacing:-.02em}.brand-name em{font-style:normal;color:#e50914}
+.brand-text small{font-size:.58rem;color:#b9b9be;font-weight:600;margin-top:.18rem;white-space:nowrap}
+.header .brand .brand-d-logo{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important}
+.ref-top{display:none}
+@media(max-width:700px){
+ body{background:#050505!important}
+ .header{position:static!important;background:#050505!important;border:0!important;box-shadow:none!important;padding:.65rem 0 .35rem!important}
+ .nav-shell{display:flex!important;align-items:center;gap:.5rem;padding:0 1rem!important;max-width:none!important}
+ .header .brand{gap:.55rem!important;margin-right:auto}
+ .header .brand span.brand-name{font-size:1.08rem!important;color:#fff!important}
+ .nav-links,.theme-toggle,.nav-browse,.menu-button{display:none!important}
+ .nav-actions{display:flex!important;align-items:center;gap:.45rem;margin:0!important}
+ .nav-actions .icon-button,.nav-actions #account-actions button,.nav-actions #account-actions a{width:42px!important;height:42px!important;border-radius:50%!important;background:#171719!important;border:1px solid rgba(255,255,255,.09)!important;color:#fff!important;display:grid!important;place-items:center;padding:0!important}
+ .nav-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+ .nav-actions .cart-help svg{fill:currentColor;stroke:none}
+ #account-actions:empty{display:none}
+ main{display:flex;flex-direction:column}
+ .ref-top{display:block;order:1;padding:.55rem 0 0}
+ .hero{display:none!important}
+ .flash-sale-section{order:2;margin:1.15rem 0 .2rem!important}
+ .catalog-section{order:3}
+ .ga-banner-section{order:4;margin:1.4rem 0!important}
+ main>*{order:5}
+ .ref-top .container,.flash-sale-section .container,.catalog-section>.container{padding-left:1rem!important;padding-right:1rem!important;max-width:none!important}
+ .ref-search{display:flex;align-items:center;gap:.65rem;background:#171719;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:.82rem 1rem}
+ .ref-search svg{width:20px;height:20px;fill:none;stroke:#d7d7da;stroke-width:2;flex:0 0 auto}
+ .ref-search input{flex:1;background:none;border:0;outline:0;color:#fff;font-size:.95rem;min-width:0}
+ .ref-search input::placeholder{color:#9a9aa0}
+ .ref-trust{list-style:none;display:flex;gap:.5rem;padding:0;margin:.75rem 0 0;overflow-x:auto;scrollbar-width:none}
+ .ref-trust::-webkit-scrollbar{display:none}
+ .ref-trust li{flex:0 0 auto;display:flex;align-items:center;gap:.45rem;background:#101012;border:1px solid rgba(255,255,255,.11);border-radius:999px;padding:.58rem .8rem;color:#f2f2f3;font-size:.76rem;font-weight:700;white-space:nowrap}
+ .ref-trust svg{width:17px;height:17px;fill:#e50914;stroke:#e50914;stroke-width:1.4}
+ .ref-trust svg .cut{fill:none;stroke:#fff;stroke-width:2}
+ .flash-label{font-size:.72rem}.flash-label-dash{width:2.3rem}
+ .flash-title{font-size:1.72rem!important}
+ .flash-viewall{font-size:.86rem}
+ .flash-carousel{padding:.85rem 0 .5rem!important;gap:.7rem!important;margin-right:-1rem;padding-right:1rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4{flex-basis:64vw!important;width:64vw!important;min-width:64vw!important;border-radius:1.05rem!important;padding:.85rem .9rem .95rem!important;background:linear-gradient(180deg,#141416,#0b0b0c)!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{height:118px!important;min-height:118px!important;margin-top:1.5rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{max-height:112px!important;max-width:88%!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{font-size:1rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:1.12rem!important}
+ .catalog-section{padding-top:1.15rem!important}
+ .catalog-heading{display:flex!important;align-items:flex-end;justify-content:space-between;gap:1rem}
+ .ref-eyebrow{display:flex;align-items:center;gap:.6rem;color:#ff2b36!important;font-size:.72rem!important;font-weight:850;letter-spacing:.14em;margin:0 0 .4rem!important}
+ .ref-eyebrow span{display:block;width:2.3rem;height:4px;border-radius:99px;background:#e50914}
+ .catalog-heading h2{font-size:1.72rem!important;line-height:1.05!important;letter-spacing:-.03em;margin:0!important;color:#fff!important;white-space:nowrap}
+ .catalog-viewall{flex:0 0 auto;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:.55rem .85rem;color:#fff;text-decoration:none;font-size:.82rem;font-weight:750}
+ .catalog-viewall span{color:#ff2b36}
+ .catalog-toolbar{display:none!important}
+ .categories-section .container{padding:0!important}
+ .category-tabs{display:flex!important;gap:.55rem;overflow-x:auto;padding:.95rem 1rem .35rem 0!important;scrollbar-width:none;flex-wrap:nowrap!important}
+ .category-tabs::-webkit-scrollbar{display:none}
+ .category-tabs .category{flex:0 0 auto!important;display:flex!important;align-items:center;gap:.45rem;border-radius:999px!important;padding:.72rem 1rem!important;background:#101012!important;border:1px solid rgba(255,255,255,.13)!important;color:#eee!important;font-size:.84rem!important;font-weight:750!important;white-space:nowrap}
+ .category-tabs .category.active{background:#e50914!important;border-color:#e50914!important;color:#fff!important;box-shadow:0 6px 22px rgba(229,9,20,.35)}
+}
+/* §50b exact-fit size corrections */
+@media(max-width:700px){
+ html,body{overflow-x:hidden!important;max-width:100vw}
+ .container{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}
+ .brand-text small{display:block!important;font-size:.55rem!important}
+ .header .brand .brand-d-logo{width:38px!important;height:38px!important;max-width:38px!important;max-height:38px!important}
+ .header .brand span.brand-name{font-size:.98rem!important;white-space:nowrap}
+ .nav-actions .icon-button,.nav-actions #account-actions button,.nav-actions #account-actions a{width:38px!important;height:38px!important}
+ .ref-search{padding:.68rem .9rem}
+ .ref-search input{font-size:.88rem}
+ .ref-trust li{padding:.5rem .7rem;font-size:.72rem}
+ .flash-title,.catalog-heading h2{font-size:1.5rem!important}
+ .flash-carousel{margin-right:0!important;padding-right:1rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4{flex-basis:54vw!important;width:54vw!important;min-width:54vw!important;padding:.75rem .8rem .85rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{height:92px!important;min-height:92px!important;margin-top:1.35rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{max-height:88px!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{font-size:.94rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-plan{font-size:.76rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:1.02rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy{padding:.58rem .8rem!important;font-size:.86rem!important}
+ .catalog-heading{text-align:left!important;align-items:center!important}
+ .catalog-heading .eyebrow::after,.catalog-heading h2::after{display:none!important;content:none!important}
+ .category-tabs .category{padding:.6rem .85rem!important;font-size:.8rem!important}
+}
+@media(max-width:700px){
+ .catalog-heading{flex-direction:row!important;justify-content:space-between!important;width:100%!important}
+ .catalog-heading>div{text-align:left!important}
+ .ref-eyebrow{justify-content:flex-start!important}
+ .nav-actions #account-actions button,.nav-actions #account-actions a{width:auto!important;border-radius:999px!important;padding:0 .7rem!important;font-size:.78rem!important}
+}
+@media(max-width:700px){.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{transform:scale(1.55);max-width:72%!important}}

@@ -2431,6 +2431,7 @@ async function openOrders() {
 function setupSearch() {
   const input = $('search-input');
   if (!input) return;
+  const topSearch=$('top-search'); if(topSearch){topSearch.addEventListener('input',()=>{const f=$('catalog-search'); if(f){f.value=topSearch.value; f.dispatchEvent(new Event('input',{bubbles:true}));}});}
   $('search-button').onclick = () => { showDialog('search-dialog'); input.focus(); };
   input.addEventListener('input', () => { clearTimeout(state.searchTimer); state.searchTimer = setTimeout(() => search(input.value), 350); });
   document.addEventListener('keydown', event => {
