@@ -977,15 +977,9 @@ function applyCampaignSection(campaign) {
   const badge = document.querySelector('.flash-badge-text');
   if (badge) badge.textContent = campaign.short_label || 'ON SALE';
   const title = document.querySelector('.flash-title');
-  if (title && campaign.name) {
-    /* §33 two-tone title: the campaign name's last word renders in the
-       red accent span, matching the owner's reference header (e.g.
-       "Super" in white + "Sale" in red). */
-    const words = String(campaign.name).trim().split(/\s+/).filter(Boolean);
-    const last = words.length ? words.pop() : '';
-    title.innerHTML = (words.length ? escapeHtml(words.join(' ')) + ' ' : '') +
-      '<span class="flash-title-accent">' + escapeHtml(last) + '</span>';
-  }
+  if (title) title.textContent = 'Featured deals';
+  const label = document.querySelector('.flash-label');
+  if (label && campaign.name) label.textContent = String(campaign.name).toUpperCase();
   const sub = document.querySelector('.flash-subtitle');
   if (sub && campaign.subtitle) sub.textContent = campaign.subtitle;
   const cta = document.querySelector('.flash-see-all');
@@ -1077,6 +1071,7 @@ function renderFlashCards(deals) {
   const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
   const cartSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C5.09 14.32 5 14.65 5 15c0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>';
 
+  const heartSvg = '<button class="fdc-wish" type="button" aria-label="Add to wishlist" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
   carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
     const inStock = Number(product.stock_out) !== 1 &&
       (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
@@ -1090,16 +1085,13 @@ function renderFlashCards(deals) {
     const badge = !inStock
       ? '<span class="fdc-disc fdc-disc-out">Sold Out</span>'
       : (saving && saving.percent
-          ? '<span class="fdc-disc">-' + saving.percent + '% OFF</span>'
+          ? '<span class="fdc-disc">-' + saving.percent + '%</span>'
           : '');
-    const bestDeal = inStock && dealIdx === 0 && saving && saving.percent
-      ? '<span class="fdc-best">BEST DEAL</span>' : '';
-    const saveLine = saving && saving.amount
-      ? '<p class="fdc-save">Save ' + formatMoney(saving.amount) + '</p>'
-      : '<p class="fdc-save fdc-save-none" aria-hidden="true">&nbsp;</p>';
+    const bestDeal = '';
+    const saveLine = '';
     const img = dealImageUrl(product);
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
-      badge + bestDeal +
+      badge + heartSvg +
       (img
         ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
         : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
@@ -1110,10 +1102,7 @@ function renderFlashCards(deals) {
         (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
       '</div>' + saveLine +
       '<div class="fdc-buy-row">' +
-        (rating > 0
-          ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">' + starSvg + '<span>' + rating.toFixed(1) + '</span></span>'
-          : '<span class="fdc-rating fdc-rating-none"></span>') +
-        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy Now' : 'Sold Out') + '</span></button>' +
+        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy now' : 'Sold Out') + '</span></button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -1123,6 +1112,8 @@ function renderFlashCards(deals) {
   carousel.querySelectorAll('[data-flash-id]').forEach(card => {
     const id = card.dataset.flashId;
     const buyBtn = card.querySelector('.fdc-btn-buy');
+    const wishBtn = card.querySelector('.fdc-wish');
+    if (wishBtn) wishBtn.onclick = e => { e.stopPropagation(); const on = wishBtn.classList.toggle('active'); wishBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     if (buyBtn) buyBtn.onclick = e => { e.stopPropagation(); startOrder(id); };
     card.onclick = () => openProduct(id);
   });
