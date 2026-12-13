@@ -8098,3 +8098,81 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 }
 .category .cat-ico svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .category.active .cat-ico { color: #fff; }
+
+
+/* ============================================================
+   §44. SUPER SALE ROUND 3 (owner 2026-12-13, preview ezd).
+   Yellow removed — red/black/white only. Competitor patterns
+   (Daraz/Shopee/Lazada/Amazon flash rails): headline "UP TO
+   x% OFF" chip, big -% OFF badge, struck was-price anchoring,
+   real Save amount, best deal first + ribbon, swipe rail with
+   next-card peek. Honest: no countdown, no stock/sold claims.
+   ============================================================ */
+.flash-sale-section {
+  background:
+    radial-gradient(80% 130% at 0% 0%, rgba(229, 9, 20, .16), transparent 52%),
+    linear-gradient(180deg, #121214 0%, #09090b 100%);
+  border-top: 2px solid #e50914;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.flash-sale-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.flash-head-left { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.flash-bolt-tile {
+  background: #e50914; color: #fff; border: none;
+  box-shadow: 0 6px 18px rgba(229, 9, 20, .45);
+}
+.flash-title { text-transform: uppercase; letter-spacing: .02em; font-weight: 900; }
+.flash-upto {
+  flex: 0 0 auto;
+  background: #e50914; color: #fff;
+  font-size: .72rem; font-weight: 900; letter-spacing: .04em;
+  padding: .38rem .65rem; border-radius: .5rem;
+  box-shadow: 0 6px 18px rgba(229, 9, 20, .4);
+  white-space: nowrap;
+}
+.flash-carousel {
+  scroll-snap-type: x mandatory;
+  mask-image: linear-gradient(90deg, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent 100%);
+}
+.flash-deal-card.fdc-rich.fdc-v4 {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: linear-gradient(180deg, #1a1a1e 0%, #101012 100%);
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc {
+  background: #e50914; color: #fff;
+  font-size: .8rem; font-weight: 900; letter-spacing: .02em;
+  padding: .32rem .6rem; border-radius: .45rem;
+  box-shadow: 0 8px 20px rgba(229, 9, 20, .45);
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-best {
+  position: absolute; top: .55rem; right: .55rem; z-index: 3;
+  background: #fff; color: #c00711;
+  font-size: .6rem; font-weight: 900; letter-spacing: .07em;
+  padding: .26rem .5rem; border-radius: 999px;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-price { color: #ff2b36; font-size: 1.28rem; font-weight: 900; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-was { text-decoration: line-through; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-save {
+  margin: .3rem 0 0; color: #fff; font-size: .78rem; font-weight: 800;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-save::before {
+  content: ""; display: inline-block; width: .42rem; height: .42rem;
+  border-radius: 50%; background: #e50914; margin-right: .4rem;
+  vertical-align: .08em;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-save-none::before { display: none; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-rating svg { color: #fff; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy {
+  background: #e50914 !important; color: #fff !important; font-weight: 850;
+  box-shadow: 0 8px 20px rgba(229, 9, 20, .35);
+}
+@media (max-width: 640px) {
+  .flash-upto { font-size: .66rem; padding: .34rem .55rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 { width: min(168px, 47vw); max-width: 168px; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-price { font-size: 1.18rem; }
+  .flash-deal-card.fdc-rich.fdc-v4 .fdc-disc { font-size: .74rem; }
+}
+/* Promo box yellow -> red theme consistency */
+.ezd-promo { border-color: rgba(229, 9, 20, .55); background: rgba(229, 9, 20, .06); }

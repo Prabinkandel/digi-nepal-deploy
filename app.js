@@ -1027,6 +1027,15 @@ function renderDeals(products) {
   const limit = state.campaign ? (state.campaign.max_products || 8) : 8;
   const top = deals.slice(0, limit);
 
+  /* §44 round 3: header "UP TO x% OFF" chip = real max discount in
+     the rail (competitor pattern: headline saving in one glance). */
+  const upto = document.querySelector('.flash-upto');
+  if (upto) {
+    const maxPct = top.reduce((m, e) => Math.max(m, e.saving ? e.saving.percent : 0), 0);
+    upto.hidden = !maxPct;
+    if (maxPct) upto.textContent = 'UP TO ' + maxPct + '% OFF';
+  }
+
   const sub = document.querySelector('.flash-subtitle');
   if (sub) {
     sub.textContent = state.campaign && state.campaign.subtitle
@@ -1068,20 +1077,29 @@ function renderFlashCards(deals) {
   const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
   const cartSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C5.09 14.32 5 14.65 5 15c0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>';
 
-  carousel.innerHTML = deals.map(({ product, saving }) => {
+  carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
     const inStock = Number(product.stock_out) !== 1 &&
       (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
     const rating = Number(product.rating) || 0;
     const was = saving ? Number(product.original_price || 0) : 0;
     const plan = durationOf(product);
+    /* §44: badge reads "-67% OFF" (Daraz/Shopee framing); deals are
+       sorted by discount desc, so the first discounted card is the
+       real best deal and carries the ribbon. Save amount is the real
+       original_price minus price. No countdown/stock claims. */
     const badge = !inStock
       ? '<span class="fdc-disc fdc-disc-out">Sold Out</span>'
       : (saving && saving.percent
-          ? '<span class="fdc-disc">' + starSvg + '<span>-' + saving.percent + '%</span></span>'
+          ? '<span class="fdc-disc">-' + saving.percent + '% OFF</span>'
           : '');
+    const bestDeal = inStock && dealIdx === 0 && saving && saving.percent
+      ? '<span class="fdc-best">BEST DEAL</span>' : '';
+    const saveLine = saving && saving.amount
+      ? '<p class="fdc-save">Save ' + formatMoney(saving.amount) + '</p>'
+      : '<p class="fdc-save fdc-save-none" aria-hidden="true">&nbsp;</p>';
     const img = dealImageUrl(product);
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
-      badge +
+      badge + bestDeal +
       (img
         ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
         : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
@@ -1090,7 +1108,7 @@ function renderFlashCards(deals) {
       '<div class="fdc-price-row">' +
         '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
         (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
-      '</div>' +
+      '</div>' + saveLine +
       '<div class="fdc-buy-row">' +
         (rating > 0
           ? '<span class="fdc-rating" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5">' + starSvg + '<span>' + rating.toFixed(1) + '</span></span>'
