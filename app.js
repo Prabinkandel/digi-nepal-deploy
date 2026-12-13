@@ -1948,10 +1948,11 @@ async function startOrder(productId) {
   }
   if (!product) { toast('This product could not be loaded. Please try again.', 'error'); return; }
   if (product.name && product.name.toLowerCase().includes('free fire')) { openFreeFireProduct(); return; }
-  const group = (state.groupByKey && state.groupByKey.get(baseKey(product.name))) ||
-    { key: baseKey(product.name), name: product.name, category_name: product.category_name, image_url: product.image_url || '', durationLabel: durationOf(product) || '', rep: product, variants: [product], stockOut: Number(product.stock_out) === 1 };
-  closeDialog('product-dialog');
-  openEzdCheckout(group, productId);
+  /* Buy Now always opens the clean product detail (single Order Now),
+     never the stacked checkout plan list (owner bug report 2026-12-13). */
+  const group = state.groupByKey && state.groupByKey.get(baseKey(product.name));
+  if (group && group.variants.length > 1) { openGroupWithPlan(group.key, productId); return; }
+  openProduct(productId);
 }
 
 function paymentReference(order) {
@@ -4062,7 +4063,7 @@ function ezdStepPlan() {
       (saving ? '<span class="ezd-plan-was"><s>' + formatMoney(v.original_price) + '</s> −' + saving.percent + '%</span>' : '') +
       '</span>' +
       '<span class="ezd-plan-check" aria-hidden="true">✓</span>' +
-    '</button>' + (out ? '' : '<button type="button" class="button ezd-primary ezd-plan-order" data-ezd-order="' + escapeHtml(v.id) + '">Order Now</button>');
+    '</button>';
   }).join('');
   return '<div class="ezd-scroll">' +
       '<p class="ezd-product">' + escapeHtml(s.group.name) + '</p>' +
@@ -4070,7 +4071,9 @@ function ezdStepPlan() {
       '<div class="ezd-plans" role="group" aria-label="Available plans">' + rows + '</div>' +
       ezdSummaryRows(s.variant) +
     '</div>' +
-    (s.returnStep ? '<div class="ezd-foot"><button type="button" class="ezd-back" id="ezd-back">← Back</button></div>' : '');
+    '<div class="ezd-foot' + (s.returnStep ? ' ezd-foot-split' : '') + '">' +
+      (s.returnStep ? '<button type="button" class="ezd-back" id="ezd-back">← Back</button>' : '') +
+      '<button type="button" class="button ezd-primary ezd-plan-order" data-ezd-order="' + escapeHtml(s.variant.id) + '"' + (ezdInStock(s.variant) ? '' : ' disabled') + '>Order Now — ' + formatMoney(s.variant.price) + '</button></div>';
 }
 
 /* Compact selected-plan line shown on Steps 2 and 3: the plan the
