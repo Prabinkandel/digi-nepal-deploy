@@ -8203,3 +8203,21 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .flash-dots{position:relative;z-index:1}
 @media(max-width:640px){.flash-title{font-size:1.72rem!important}.flash-subtitle{font-size:.72rem!important}.flash-bolt-tile{width:38px!important;height:38px!important}.flash-upto{font-size:.68rem!important;padding:.45rem .55rem!important}.flash-deal-card.fdc-rich.fdc-v4{width:min(176px,49vw)!important;max-width:176px!important}.flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:1.3rem!important}}
 @media(prefers-reduced-motion:reduce){.flash-sale-section::after{animation:none}}
+
+/* §46 spacing + shorter cards */
+.ga-banner-section{margin-bottom:1.25rem!important}
+.flash-sale-section{margin-top:1.25rem!important;margin-bottom:1.25rem!important;border-radius:1.1rem}
+@media(max-width:640px){
+ .ga-banner-section{margin-bottom:1rem!important}
+ .flash-sale-section{margin:1rem .55rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4{padding:.55rem .6rem .65rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{margin-top:1.15rem!important;aspect-ratio:16/10!important;min-height:0!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{margin-top:.4rem!important;font-size:.86rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-plan{margin:.08rem 0!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price-row{margin-top:.25rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-buy-row{margin-top:.45rem!important}
+ .product-grid .product-card .card-visual{aspect-ratio:16/10!important;min-height:0!important}
+ .product-grid .product-card .card-body{padding:.55rem .65rem .65rem!important}
+ .product-grid .product-card .card-title{margin:.15rem 0!important}
+ .product-grid .product-card .card-action{margin-top:.45rem!important;padding:.55rem .7rem!important}
+}
