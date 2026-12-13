@@ -7940,3 +7940,16 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .ezd-promo-row input { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
 .ezd-promo-apply { flex: 0 0 auto; padding: .55rem 1rem; }
 .ezd-promo-ok { margin: .5rem 0 0; color: #22c55e; font-size: .85rem; font-weight: 700; }
+
+/* §40. Compact header -> tagline gap (owner order 2026-12-13, preview) */
+.header { top: .45rem; }
+.hero { padding-top: 1.1rem; min-height: 0; }
+.hero .eyebrow { margin-bottom: .55rem; }
+@media (max-width: 900px) {
+  .hero { padding-top: .9rem; }
+}
+@media (max-width: 640px) {
+  .header { top: .35rem; }
+  .hero { padding-top: .7rem; }
+  .hero .eyebrow { margin-bottom: .45rem; }
+}
