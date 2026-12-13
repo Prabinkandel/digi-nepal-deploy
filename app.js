@@ -4025,7 +4025,7 @@ function ezdProgress(step) {
    first-time-only enforcement needs backend validation before live. */
 const EZD_PROMO = { code: 'DIGI10', percent: 10 };
 function ezdPromoDiscount(v) {
-  return (ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
+  return (state.user && ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
 }
 function ezdPayable(v) { return Number(v.price) - ezdPromoDiscount(v); }
 
@@ -4128,7 +4128,7 @@ function ezdRender() {
   const shot = $('ezd-shot');
   if (shot) shot.onchange = () => { s.shotName = shot.files && shot.files[0] ? shot.files[0].name : ''; const n = $('ezd-shot-name'); if (n) n.textContent = s.shotName || 'No screenshot selected (optional)'; };
   const pt = $('ezd-promo-toggle');
-  if (pt) pt.onclick = () => { ezdSaveDetails(); s.promoOpen = !s.promoOpen; ezdRender(); const i = $('ezd-promo'); if (i) i.focus(); };
+  if (pt) pt.onclick = () => { if (!state.user) { s.promoApplied=false; s.promoError='Sign in required to use a promo code.'; s.promoOpen=true; ezdRender(); openAuth('login'); return; } ezdSaveDetails(); s.promoOpen = !s.promoOpen; ezdRender(); const i = $('ezd-promo'); if (i) i.focus(); };
   const cont = $('ezd-continue');
   if (cont) cont.onclick = () => ezdContinue();
   const back = $('ezd-back');
@@ -4149,6 +4149,7 @@ function ezdRender() {
   };
   const promoBtn = $('ezd-promo-apply');
   if (promoBtn) promoBtn.onclick = () => {
+    if (!state.user) { s.promoApplied=false; s.promoError='Sign in required to use a promo code.'; ezdRender(); openAuth('login'); return; }
     const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
     s.promo = code;
     if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; }
