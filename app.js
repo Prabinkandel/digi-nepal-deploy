@@ -2232,6 +2232,13 @@ async function restoreCheckoutSession() {
 
 function resumePendingAction() {
   authPurchaseContext = false;
+  try {
+    const ret = sessionStorage.getItem('dg_arena_return');
+    if (ret && !sessionStorage.getItem('dn_checkout_return')) {
+      sessionStorage.removeItem('dg_arena_return');
+      if (/^https:\/\/(www\.)?diginepalnp\.com\/arena\//.test(ret) || /^https:\/\/digi-game-arena[^/]*\.vercel\.app\//.test(ret)) { window.location.href = ret; return; }
+    }
+  } catch { void 0; }
   if (state.pendingAction) {
     const a = state.pendingAction;
     state.pendingAction = null;
@@ -3837,6 +3844,13 @@ async function init() {
     loadProducts();
     const catSection = $('catalog');
     if (catSection) catSection.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (urlParams.get('signin') === '1') {
+    const ret = urlParams.get('return') || '';
+    try { if (ret) sessionStorage.setItem('dg_arena_return', ret); } catch { void 0; }
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (!state.user) openAuth('login');
+    else resumePendingAction();
   }
   const authQuery = urlParams.get('auth');
   if (authQuery === 'google') {
