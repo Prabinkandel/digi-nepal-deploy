@@ -3932,10 +3932,53 @@ function openEzdCheckout(group, preselectVariantId, opts) {
     promo: '', promoApplied: false, promoError: '',
     error: '',
     requestKey: generateUUID(),
-    busy: false
+    busy: false,
+    /* Where Back must land: the exact product view the shopper came
+       from, at its original scroll position (owner report
+       2026-12-13: Back returned a broken-looking UI instead of the
+       clean starting screen). */
+    returnScrollTop: (() => { const d = $('product-dialog'); return d ? d.scrollTop : 0; })()
   };
+  const ezdDialog = $('ezd-dialog');
+  if (ezdDialog && !ezdDialog.dataset.returnUiBound) {
+    ezdDialog.dataset.returnUiBound = '1';
+    ezdDialog.addEventListener('close', ezdRestoreReturnUi);
+  }
   showDialog('ezd-dialog');
   ezdRender();
+}
+
+/* Close checkout and hand the shopper back the ORIGINAL clean UI:
+   the product view exactly as first shown (same scroll position,
+   focus back on its Order Now button), with no leftover checkout
+   state. Used by Back (from the product view), the × button,
+   backdrop tap and Esc — every exit path funnels through the
+   dialog 'close' event bound in openEzdCheckout. */
+function ezdRestoreReturnUi() {
+  const s = ezdState;
+  ezdState = null;
+  const box = $('ezd-content');
+  if (box) box.innerHTML = '';
+  document.body.style.overflow = '';
+  const pd = $('product-dialog');
+  if (pd && pd.open) {
+    pd.scrollTop = (s && s.returnScrollTop) || 0;
+    const cta = $('pv-ezd-open');
+    if (cta) cta.focus({ preventScroll: true });
+  }
+}
+function ezdGoBack() {
+  const s = ezdState;
+  if (!s) { closeDialog('ezd-dialog'); return; }
+  s.error = '';
+  /* Came from the product view: Back leaves checkout entirely and
+     returns to that original clean product UI — never to the
+     in-checkout plan picker, which duplicated the step already
+     done there and looked broken. */
+  if (s.step === 2 && s.fromProductView) { closeDialog('ezd-dialog'); return; }
+  if (s.step === 1 && s.returnStep) { const dest = s.returnStep; s.returnStep = 0; s.step = dest; ezdRender(); return; }
+  if (s.step > 1) { s.step -= 1; ezdRender(); return; }
+  closeDialog('ezd-dialog');
 }
 
 function ezdProgress(step) {
@@ -4005,7 +4048,8 @@ function ezdStepPlan() {
       '<h2 class="ezd-heading" id="ezd-title">Available Plans</h2>' +
       '<div class="ezd-plans" role="group" aria-label="Available plans">' + rows + '</div>' +
       ezdSummaryRows(s.variant) +
-    '</div>';
+    '</div>' +
+    (s.returnStep ? '<div class="ezd-foot"><button type="button" class="ezd-back" id="ezd-back">← Back</button></div>' : '');
 }
 
 /* Compact selected-plan line shown on Steps 2 and 3: the plan the
@@ -4067,7 +4111,7 @@ function ezdRender() {
   const cont = $('ezd-continue');
   if (cont) cont.onclick = () => ezdContinue();
   const back = $('ezd-back');
-  if (back) back.onclick = () => { s.error = ''; s.step = Math.max(1, s.step - 1); ezdRender(); };
+  if (back) back.onclick = () => ezdGoBack();
   const edit = $('ezd-edit-details');
   if (edit) edit.onclick = () => { s.step = 2; ezdRender(); };
   const changePlan = $('ezd-change-plan');
