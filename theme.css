@@ -8267,3 +8267,10 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
  .flash-title{font-size:1rem!important}
  .flash-deal-card.fdc-rich.fdc-v4{width:140px!important;min-width:140px!important;max-width:140px!important}
 }
+
+/* Header round D logo + wordmark (preview, owner 2026-12-13) */
+.header .brand{gap:.5rem!important;align-items:center}
+.header .brand .brand-d-logo{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;border-radius:50%;object-fit:cover;flex:0 0 auto;display:block}
+.header .brand span{display:inline-block!important;font-size:1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1}
+@media(max-width:560px){.header .brand{gap:.42rem!important}.header .brand .brand-d-logo{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important}.header .brand span{font-size:.9rem}}
+@media(max-width:380px){.header .brand span{font-size:.82rem}}
