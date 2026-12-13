@@ -8466,7 +8466,7 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 @keyframes ssSweep{0%{left:-80%}55%,100%{left:130%}}
 .flash-label-dash{transform-origin:left;animation:ssDash 2.6s ease-in-out infinite;background:linear-gradient(90deg,#e50914,#ff5a5f,#e50914)!important}
 .flash-label{background:linear-gradient(100deg,#ff2b36 20%,#fff 50%,#ff2b36 80%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:ssShine 3.2s linear infinite}
-.flash-label::before{content:"⚡";display:inline-block;margin-right:.35rem;-webkit-text-fill-color:#e50914;color:#e50914;animation:ssBolt 1.8s ease-in-out infinite}
+.flash-label::before{content:"ϟ";display:inline-block;margin-right:.35rem;-webkit-text-fill-color:#e50914;color:#e50914;animation:ssBolt 1.8s ease-in-out infinite}
 .flash-title{position:relative;display:inline-block}
 .flash-title::after{content:"";position:absolute;left:0;bottom:-4px;height:3px;width:42%;border-radius:99px;background:linear-gradient(90deg,#e50914,transparent);animation:ssDash 3s ease-in-out infinite;transform-origin:left}
 .flash-deal-card.fdc-rich.fdc-v4{animation:ssIn .65s cubic-bezier(.22,1,.36,1) both;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease!important;position:relative;overflow:hidden}
