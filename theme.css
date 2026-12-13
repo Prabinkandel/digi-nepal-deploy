@@ -8484,3 +8484,18 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .flash-viewall span{display:inline-block;transition:transform .25s ease}
 .flash-viewall:hover span{transform:translateX(4px)}
 @media(prefers-reduced-motion:reduce){.flash-label,.flash-label-dash,.flash-label::before,.flash-title::after,.flash-deal-card.fdc-rich.fdc-v4,.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc,.flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy::after,.flash-dot.active{animation:none!important}}
+
+/* §53 Arena minimal + no mode toggle */
+.theme-toggle{display:none!important}
+.ga-mini{padding:.35rem 0}
+.ga-mini-box{border:1px solid rgba(255,255,255,.14);border-radius:16px;background:#0b0b0f;padding:.75rem .8rem;overflow:visible}
+.ga-mini-head{display:flex;align-items:center;gap:.6rem}
+.ga-mini-ico{font-size:1.25rem}
+.ga-mini-head strong{display:block;color:#fff;font-size:.95rem;line-height:1.15}
+.ga-mini-head small{display:block;color:rgba(255,255,255,.6);font-size:.72rem}
+.ga-mini-cta{margin-left:auto;background:#e50914;color:#fff;text-decoration:none;font-weight:800;font-size:.78rem;padding:.5rem .7rem;border-radius:99px;white-space:nowrap}
+.ga-mini-games{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-top:.65rem}
+.ga-mini-game{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:.55rem .45rem;text-decoration:none;background:rgba(255,255,255,.03);min-width:0}
+.ga-mini-game strong{display:block;color:#fff;font-size:.72rem;line-height:1.2;white-space:normal}
+.ga-mini-game small{display:block;color:#ff6b72;font-size:.66rem;margin-top:.2rem;line-height:1.25}
+@media(max-width:480px){.ga-mini-games{grid-template-columns:repeat(2,1fr)}}
