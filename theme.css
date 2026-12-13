@@ -7953,3 +7953,29 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   .hero { padding-top: .7rem; }
   .hero .eyebrow { margin-bottom: .45rem; }
 }
+
+/* §41. Recently Viewed removed (owner order 2026-12-13, preview) */
+.rv-section { display: none !important; }
+
+/* §42. Footer copyright bar — own neat line (owner order 2026-12-13, preview) */
+.f2-bottom {
+  margin-top: 1.15rem;
+  padding-top: .85rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  align-items: center;
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+.f2-bottom > span:first-child {
+  flex: 1 1 100%;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: .01em;
+  padding-bottom: .15rem;
+}
+.f2-bottom > span:not(:first-child) { flex: 1 1 auto; text-align: center; }
+@media (min-width: 900px) {
+  .f2-bottom > span:first-child { flex: 1 1 auto; text-align: left; padding-bottom: 0; }
+  .f2-bottom > span:not(:first-child) { flex: 0 1 auto; }
+}
