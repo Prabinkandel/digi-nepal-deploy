@@ -8416,3 +8416,42 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
  .nav-actions #account-actions button,.nav-actions #account-actions a{width:auto!important;border-radius:999px!important;padding:0 .7rem!important;font-size:.78rem!important}
 }
 @media(max-width:700px){.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{transform:scale(1.55);max-width:72%!important}}
+
+/* §51 owner correction: original top/hero back, Super Sale below, compact cards */
+.ref-top{display:none!important}
+@media(max-width:700px){
+ main{display:block!important}
+ main>*{order:initial!important}
+ .hero{display:block!important}
+ .header{position:sticky!important}
+ .nav-links{display:none!important}
+ .theme-toggle{display:grid!important}
+ .menu-button{display:block!important}
+ .nav-browse{display:none!important}
+ .brand-text small{display:none!important}
+ .header .brand .brand-d-logo{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important}
+ .flash-sale-section{margin:1.15rem 0!important}
+ .flash-title{font-size:1.45rem!important}
+ .flash-carousel{padding:.7rem 0 .45rem!important;gap:.55rem!important;margin-right:0!important}
+ .flash-deal-card.fdc-rich.fdc-v4{flex:0 0 36vw!important;width:36vw!important;min-width:36vw!important;max-width:150px!important;padding:.55rem .6rem .65rem!important;border-radius:.9rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-disc{top:.45rem;left:.45rem;font-size:.62rem!important;padding:.22rem .4rem!important;border-radius:.4rem}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-wish{top:.35rem;right:.35rem;width:26px;height:26px}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-wish svg{width:16px;height:16px}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{height:62px!important;min-height:62px!important;margin-top:1.15rem!important;padding:.2rem}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{max-height:58px!important;max-width:86%!important;transform:none!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{font-size:.8rem!important;margin-top:.15rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-plan{font-size:.68rem!important;margin-top:.15rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price-row{gap:.35rem;margin-top:.35rem!important;flex-wrap:nowrap!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:.88rem!important;white-space:nowrap}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-was{font-size:.64rem!important;white-space:nowrap}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-buy-row{margin-top:.5rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy{padding:.48rem .5rem!important;font-size:.76rem!important;gap:.35rem}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-btn-buy svg{width:14px;height:14px}
+}
+@media(min-width:701px){
+ .flash-deal-card.fdc-rich.fdc-v4{flex-basis:190px!important;width:190px!important;min-width:190px!important;max-width:190px!important;padding:.7rem .75rem .8rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile{height:76px!important;min-height:76px!important;margin-top:1.2rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-tile-img{max-height:72px!important;transform:none!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-name{font-size:.9rem!important}
+ .flash-deal-card.fdc-rich.fdc-v4 .fdc-price{font-size:1rem!important}
+}
