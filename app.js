@@ -1619,7 +1619,7 @@ function showOrderConfirmed(info) {
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><a class="button button-whatsapp" id="oc-wa" href="' + info.waUrl + '" target="_blank" rel="noopener">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></a>' +
-      '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
+      '<button type="button" class="button" id="oc-home">← Back / Go to Home</button></div>' +
       '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
     '</div>';
   showDialog('confirmed-dialog');
@@ -1633,7 +1633,7 @@ function showOrderConfirmed(info) {
   const wa = $('oc-wa');
   if (wa) wa.addEventListener('click', () => { if (token === confirmedToken) { clearTimeout(confirmedTimer); confirmedToken++; } });
   const home = $('oc-home');
-  if (home) home.onclick = () => { confirmedToken++; clearTimeout(confirmedTimer); closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  if (home) home.onclick = () => { confirmedToken++; clearTimeout(confirmedTimer); closeDialog('confirmed-dialog'); window.location.href = '/'; };
 }
 
 /* ── Product view (item 11, owner order 2026-12-04) ────────────────
@@ -4344,12 +4344,9 @@ function ezdShowConfirmed(info, message) {
         '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
       '</div>' +
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
-      '<div class="oc-card ezd-msg-card"><h3>Your WhatsApp message</h3>' +
-        '<p class="ezd-msg-note">Preview only — this test order was not really placed. WhatsApp opens in 1 second with this exact message:</p>' +
-        '<pre class="ezd-msg" id="ezd-msg">' + escapeHtml(message) + '</pre></div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
       '<div class="oc-actions"><button type="button" class="button button-whatsapp" id="oc-wa">' + WHATSAPP_ICON_SVG + '<span>Order via WhatsApp</span></button>' +
-      '<button type="button" class="button" id="oc-home">Go to Home</button></div>' +
+      '<button type="button" class="button" id="oc-home">← Back / Go to Home</button></div>' +
       '<div class="pv-trust oc-trust"><span>🛡️ Secure Payments</span><span>🎧 24/7 Support</span><span>⚡ Instant Delivery</span></div>' +
     '</div>';
   showDialog('confirmed-dialog');
@@ -4366,7 +4363,7 @@ function ezdShowConfirmed(info, message) {
     window.open(info.waUrl, '_blank', 'noopener');
   };
   const home = $('oc-home');
-  if (home) home.onclick = () => { ezdConfirmedToken++; clearTimeout(ezdConfirmedTimer); closeDialog('confirmed-dialog'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  if (home) home.onclick = () => { ezdConfirmedToken++; clearTimeout(ezdConfirmedTimer); closeDialog('confirmed-dialog'); window.location.href = '/'; };
 }
 
 /* =========================================================
