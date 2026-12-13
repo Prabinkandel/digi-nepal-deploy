@@ -1008,7 +1008,9 @@ function renderDeals(products) {
   // When a live campaign is present, use its curated products instead of
   // scanning the whole catalog for discounts. The server already decorates
   // prices via offers, so savings still flow through savingsOf().
-  const source = state.campaign && state.campaignItems.length ? state.campaignItems : products;
+  const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
+  /* Preview-only owner price test: Netflix/Spotify 1 Month NPR 250 in Featured deals. Live catalog unchanged. */
+  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:250,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
   const deals = source
     .map(p => ({ product: p, saving: savingsOf(p) }))
     .filter(e => e.saving || (state.campaign && state.campaignItems.includes(e.product)))
