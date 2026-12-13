@@ -7933,3 +7933,10 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   .flash-deal-card.fdc-rich.fdc-v4 .fdc-name { font-size: .88rem; margin-top: .55rem; }
   .flash-deal-card.fdc-rich.fdc-v4 .fdc-price { font-size: 1.05rem; }
 }
+
+/* §39. Promo code (preview) */
+.ezd-promo { margin: .8rem 0; padding: .75rem .85rem; border: 1px dashed rgba(255, 214, 10, .55); border-radius: .85rem; background: rgba(255, 214, 10, .06); }
+.ezd-promo-row { display: flex; gap: .5rem; }
+.ezd-promo-row input { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
+.ezd-promo-apply { flex: 0 0 auto; padding: .55rem 1rem; }
+.ezd-promo-ok { margin: .5rem 0 0; color: #22c55e; font-size: .85rem; font-weight: 700; }

@@ -1537,7 +1537,7 @@ function showOrderConfirmed(info) {
       '<div class="oc-card">' +
         '<div class="oc-card-top"><span class="oc-cart" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg></span><span class="oc-id"><small>Order ID</small><b>#' + escapeHtml(ref) + '</b></span><span class="oc-pill">🕐 Pending Payment</span></div>' +
         '<div class="oc-product">' + (info.image ? '<img src="' + escapeHtml(info.image) + '" alt="" loading="lazy">' : '') + '<span class="oc-product-text"><b>' + escapeHtml(info.name) + '</b><small>' + escapeHtml(info.planText || '') + '</small></span></div>' +
-        '<div class="oc-total-row"><span>Total Amount</span><b>' + formatMoney(info.order.price) + '</b></div>' +
+        '<div class="oc-total-row"><span>Total Amount' + (info.promo ? ' (' + info.promo.code + ' −' + info.promo.percent + '%)' : '') + '</span><b>' + formatMoney(info.payable != null ? info.payable : info.order.price) + '</b></div>' +
       '</div>' +
       '<div class="oc-card oc-pay-card"><h3>Payment Methods</h3>' + pvPayLogos() + '</div>' +
       '<p class="oc-note"><span class="oc-note-ico" aria-hidden="true">ⓘ</span><span>Please complete your payment and share your <b>Transaction ID</b> here for verification.</span></p>' +
@@ -2860,7 +2860,7 @@ function setupDiscoveryAutoScroll() {
    Transaction ID in the WhatsApp chat itself. The payment number is
    the owner's own, written into the template verbatim. (txnId is
    still accepted from callers but intentionally not rendered.) */
-function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) {
+function buildWhatsAppOrderMessage({ product, order, user, guest, txnId, promo } = {}) {
   const name = (order && order.product_name) || (product ? product.name : 'Subscription');
   const price = order ? order.price : (product ? product.price : 0);
   const duration = product ? durationOf(product) : '';
@@ -2885,7 +2885,12 @@ function buildWhatsAppOrderMessage({ product, order, user, guest, txnId } = {}) 
     '🧾 *Order ID:* #' + orderId,
     '🎬 *Product:* ' + name,
     '📅 *Plan:* ' + (planLabel || '—'),
-    '💰 *Amount:* NPR ' + String(Number(price || 0)),
+    ...(promo && promo.discount > 0 ? [
+      '🎁 *Promo:* ' + promo.code + ' (' + promo.percent + '% first-order gift, −NPR ' + String(Number(promo.discount)) + ')',
+      '💰 *Amount:* NPR ' + String(Number(price || 0) - Number(promo.discount))
+    ] : [
+      '💰 *Amount:* NPR ' + String(Number(price || 0))
+    ]),
     '🕗 *Date:* ' + dateStr,
     '━━━━━━━━━━━━━━',
     '',
@@ -3858,6 +3863,7 @@ function openEzdCheckout(group, preselectVariantId, opts) {
     fromProductView,
     returnStep: 0,
     guest: { name: '', email: '', phone: '', txnId: '' },
+    promo: '', promoApplied: false, promoError: '',
     error: '',
     requestKey: generateUUID(),
     busy: false
@@ -3884,6 +3890,15 @@ function ezdProgress(step) {
    Price − Discount = Total always adds up; with no saving, Price
    and Total are simply the plan price. All figures are the plan's
    own stored values — nothing is invented. */
+/* Promo (preview only, owner order 2026-12-13): first-time gift
+   code DIGI10 = 10% off. Frontend preview implementation — real
+   first-time-only enforcement needs backend validation before live. */
+const EZD_PROMO = { code: 'DIGI10', percent: 10 };
+function ezdPromoDiscount(v) {
+  return (ezdState && ezdState.promoApplied) ? Math.round(Number(v.price) * EZD_PROMO.percent / 100) : 0;
+}
+function ezdPayable(v) { return Number(v.price) - ezdPromoDiscount(v); }
+
 function ezdSummaryRows(v) {
   const saving = savingsOf(v);
   let html = '<div class="ezd-summary">';
@@ -3893,7 +3908,11 @@ function ezdSummaryRows(v) {
   } else {
     html += '<p class="ezd-sum-line"><span>Price</span><b>' + formatMoney(v.price) + '</b></p>';
   }
-  html += '<p class="ezd-sum-total"><span>Total</span><b>' + formatMoney(v.price) + '</b></p></div>';
+  const promoOff = ezdPromoDiscount(v);
+  if (promoOff > 0) {
+    html += '<p class="ezd-sum-line ezd-sum-save"><span>Promo ' + EZD_PROMO.code + ' (first order gift)</span><b>−' + formatMoney(promoOff) + ' (' + EZD_PROMO.percent + '% off)</b></p>';
+  }
+  html += '<p class="ezd-sum-total"><span>Total</span><b>' + formatMoney(ezdPayable(v)) + '</b></p></div>';
   return html;
 }
 
@@ -3975,6 +3994,12 @@ function ezdStepConfirm() {
         ezdSummaryRows(v) +
       '</div>' +
       who +
+      '<div class="ezd-promo"><label class="ezd-field"><span>🎁 First order gift — promo code</span>' +
+        '<span class="ezd-promo-row"><input id="ezd-promo" type="text" autocomplete="off" placeholder="Enter code (try DIGI10)" value="' + escapeHtml(s.promo || '') + '">' +
+        '<button type="button" class="button ezd-promo-apply" id="ezd-promo-apply">Apply</button></span></label>' +
+        (s.promoApplied ? '<p class="ezd-promo-ok">✓ ' + EZD_PROMO.code + ' applied — ' + EZD_PROMO.percent + '% off your first order.</p>' : '') +
+        (s.promoError ? '<p class="ezd-error" role="alert">' + escapeHtml(s.promoError) + '</p>' : '') +
+      '</div>' +
       '<div class="ezd-pay"><h3>Payment Methods</h3>' + pvPayLogos() +
         '<p class="ezd-pay-note">Pay after ordering — share your Transaction ID on WhatsApp.</p></div>' +
       (s.error ? '<p class="ezd-error" role="alert">' + escapeHtml(s.error) + '</p>' : '') +
@@ -4014,6 +4039,14 @@ function ezdRender() {
         txnId: ($('ezd-txn') && $('ezd-txn').value) || s.guest.txnId };
     }
     s.returnStep = s.step; s.step = 1; s.error = ''; ezdRender();
+  };
+  const promoBtn = $('ezd-promo-apply');
+  if (promoBtn) promoBtn.onclick = () => {
+    const code = (($('ezd-promo') && $('ezd-promo').value) || '').trim().toUpperCase();
+    s.promo = code;
+    if (code === EZD_PROMO.code) { s.promoApplied = true; s.promoError = ''; }
+    else { s.promoApplied = false; s.promoError = code ? 'That code is not valid.' : 'Enter a promo code first.'; }
+    ezdRender();
   };
   const confirmBtn = $('ezd-confirm');
   if (confirmBtn) confirmBtn.onclick = () => ezdConfirm();
@@ -4066,10 +4099,11 @@ async function ezdConfirm() {
       order = await api('/orders/guest', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: s.requestKey, guest_name: s.guest.name, guest_email: s.guest.email, guest_phone: s.guest.phone }) });
     }
     const guest = state.user ? null : { name: s.guest.name, email: s.guest.email, phone: s.guest.phone };
-    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: s.guest.txnId || '' });
+    const promo = s.promoApplied ? { code: EZD_PROMO.code, percent: EZD_PROMO.percent, discount: ezdPromoDiscount(v) } : null;
+    const message = buildWhatsAppOrderMessage({ product: v, order, user: state.user, guest, txnId: s.guest.txnId || '', promo });
     const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
     const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(message);
-    const info = { order, name: s.group.name, image: s.group.image_url || v.image_url || '', planText: planLabelFor(v, s.dupes), waUrl, customerName: state.user ? (state.user.name || '') : s.guest.name };
+    const info = { order, promo, payable: ezdPayable(v), name: s.group.name, image: s.group.image_url || v.image_url || '', planText: planLabelFor(v, s.dupes), waUrl, customerName: state.user ? (state.user.name || '') : s.guest.name };
     s.busy = false;
     closeDialog('ezd-dialog');
     closeDialog('product-dialog');
