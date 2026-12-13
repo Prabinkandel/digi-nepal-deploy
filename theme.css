@@ -7979,3 +7979,122 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   .f2-bottom > span:first-child { flex: 1 1 auto; text-align: left; padding-bottom: 0; }
   .f2-bottom > span:not(:first-child) { flex: 0 1 auto; }
 }
+
+/* ============================================================
+   §43. SUPER SALE PREMIUM REDO + catalog tidy (owner round 2,
+   2026-12-13, preview ezd). He did not like §38's loud saturated
+   red band: elegant dark section, thin red accent, clean type,
+   compact swipe cards. Real discount badges only, NO countdown,
+   NO fake stock bar. Header non-clickable, cards open normally.
+   Also: Filter/Default/Grid row removed (markup gone, CSS guard
+   below), category chips now sit below the search bar inside
+   the catalog, chip icons are clean SVG (app.js categoryIconSvg).
+   ============================================================ */
+.flash-sale-section {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(229, 9, 20, .10), transparent 55%),
+    linear-gradient(180deg, #101013 0%, #0a0a0c 100%);
+  border-block: 1px solid rgba(255, 255, 255, .08);
+  padding-top: 0;
+  padding-bottom: .45rem;
+}
+.flash-sale-header {
+  padding: .8rem 0 .15rem;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+.flash-bolt-tile {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: rgba(229, 9, 20, .14);
+  color: #ff3b47;
+  border: 1px solid rgba(229, 9, 20, .35);
+  box-shadow: none;
+}
+.flash-bolt-tile svg { width: 17px; height: 17px; }
+.flash-title {
+  color: #fff;
+  font-size: clamp(1.05rem, 2.6vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+.flash-title-accent { color: #ff3b47; }
+.flash-subtitle { color: rgba(255, 255, 255, .62); font-size: .76rem; font-weight: 550; }
+
+.flash-carousel {
+  gap: .7rem;
+  padding: .65rem 1rem .7rem;
+  scroll-snap-type: x proximity;
+}
+.flash-deal-card.fdc-rich.fdc-v4 {
+  background: linear-gradient(180deg, #17171b 0%, #111114 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 1.05rem;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.flash-deal-card.fdc-rich.fdc-v4:active { transform: scale(.985); }
+@media (hover: hover) {
+  .flash-deal-card.fdc-rich.fdc-v4:hover {
+    border-color: rgba(229, 9, 20, .55);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
+    transform: translateY(-3px);
+  }
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc {
+  background: #e50914;
+  color: #fff;
+  border-radius: 999px;
+  padding: .26rem .55rem;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+  box-shadow: 0 6px 16px rgba(229, 9, 20, .35);
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc svg { display: none; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-disc-out { background: #2c2c31; color: #d7d7dc; box-shadow: none; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-tile {
+  background: #0b0b0d;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: .9rem;
+}
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-name { color: #fff; font-weight: 750; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-plan { color: rgba(255, 255, 255, .55); }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-price { color: #fff; font-weight: 850; }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-was { color: rgba(255, 255, 255, .42); }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-rating { color: rgba(255, 255, 255, .75); }
+.flash-deal-card.fdc-rich.fdc-v4 .fdc-rating svg { color: #f5b50a; }
+.flash-dots .flash-dot { background: rgba(255, 255, 255, .22); }
+.flash-dots .flash-dot.active { background: #e50914; }
+@media (max-width: 640px) {
+  .flash-sale-header { padding: .65rem 0 .1rem; }
+  .flash-bolt-tile { width: 29px; height: 29px; border-radius: 8px; }
+  .flash-title { font-size: 1rem; }
+  .flash-subtitle { font-size: .72rem; }
+  .flash-carousel { padding: .55rem .8rem .6rem; }
+}
+
+/* Catalog tidy: controls row gone, search full width */
+.catalog-controls { display: none !important; }
+.catalog-toolbar .catalog-search { flex: 1 1 100%; }
+
+/* Category chips below search (moved inside catalog) */
+.catalog-section .categories-section {
+  padding-top: .65rem;
+  padding-bottom: .15rem;
+}
+.catalog-section .categories-section .container {
+  max-width: none;
+  padding-inline: 0;
+  margin-inline: 0;
+}
+.category .cat-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+.category .cat-ico svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.category.active .cat-ico { color: #fff; }

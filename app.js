@@ -1250,16 +1250,20 @@ function _getCategoryMeta(name) {
   };
 }
 
-function categoryIcon(name) {
+/* Category chip icons (owner order 2026-12-13, preview): clean
+   stroke SVG icons in one style — no emojis. The DB category.icon
+   emoji is deliberately ignored so live refresh keeps these. */
+function categoryIconSvg(name) {
   const n = String(name || '').toLowerCase();
-  if (n.includes('ai') || n.includes('gpt')) return '✦';
-  if (n.includes('design') || n.includes('media')) return '◐';
-  if (n.includes('cloud') || n.includes('office')) return '▦';
-  if (n.includes('entertain') || n.includes('stream') || n.includes('music') || n.includes('video')) return '▶';
-  if (n.includes('vpn') || n.includes('secur')) return '⬢';
-  if (n.includes('educ') || n.includes('learn') || n.includes('course')) return '✎';
-  if (n.includes('product') || n.includes('soft')) return '▣';
-  return '○';
+  const wrap = inner => '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  if (n.includes('ai') || n.includes('gpt')) return wrap('<path d="M12 3.2c.45 3.1 2.2 4.85 5.3 5.3-3.1.45-4.85 2.2-5.3 5.3-.45-3.1-2.2-4.85-5.3-5.3 3.1-.45 4.85-2.2 5.3-5.3Z"/><path d="M18.6 14.8c.28 1.75 1.05 2.52 2.8 2.8-1.75.28-2.52 1.05-2.8 2.8-.28-1.75-1.05-2.52-2.8-2.8 1.75-.28 2.52-1.05 2.8-2.8Z"/>');
+  if (n.includes('design') || n.includes('media')) return wrap('<circle cx="12" cy="12" r="8.5"/><circle cx="8.6" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M12 20.5c-1.2 0-1.9-.9-1.9-1.9 0-.8.5-1.3 1.2-1.7.6-.4 1.5-.5 2.4-.5h2.1a4.2 4.2 0 0 0 4.2-4.2"/>');
+  if (n.includes('cloud') || n.includes('office')) return wrap('<path d="M7 18.5h10.2a4.3 4.3 0 0 0 .8-8.52A6 6 0 0 0 6.2 11 3.9 3.9 0 0 0 7 18.5Z"/>');
+  if (n.includes('entertain') || n.includes('stream') || n.includes('music') || n.includes('video')) return wrap('<circle cx="12" cy="12" r="8.5"/><path d="m10 8.8 5.2 3.2-5.2 3.2Z" fill="currentColor" stroke="none"/>');
+  if (n.includes('vpn') || n.includes('secur')) return wrap('<path d="M12 3.5 5 6v5.2c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V6l-7-2.5Z"/><path d="m9.2 11.8 2 2 3.6-3.8"/>');
+  if (n.includes('educ') || n.includes('learn') || n.includes('course')) return wrap('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 18V5.5"/><path d="M20 18H6.5"/>');
+  if (n.includes('gam')) return wrap('<path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 5.6l-.7 2.9a2.4 2.4 0 0 1-4.1 1.2L14.6 16H9.4l-1.5 1.7a2.4 2.4 0 0 1-4.1-1.2l-.7-2.9A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11.5v3M6.5 13h3"/><circle cx="15.8" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="18" cy="14.2" r=".9" fill="currentColor" stroke="none"/>');
+  return wrap('<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>');
 }
 
 /* Render the category tabs from state.categories. Idempotent: any
@@ -1281,7 +1285,7 @@ function renderCategoryTabs() {
     button.dataset.category = category.id;
     button.dataset.categoryName = category.name;
     button.setAttribute('role', 'tab');
-    button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + escapeHtml(category.icon || categoryIcon(category.name)) + '</span><span>' + escapeHtml(category.name) + '</span>';
+    button.innerHTML = '<span class="cat-ico" aria-hidden="true">' + categoryIconSvg(category.name) + '</span><span>' + escapeHtml(category.name) + '</span>';
     button.onclick = () => selectCategory(category.id);
     holder.append(button);
   });
