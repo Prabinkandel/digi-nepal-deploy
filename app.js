@@ -754,7 +754,6 @@ function productCard(group) {
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      '<p class="card-meta-line">' + metaBits.join(' · ') + '</p>' +
       '<div class="card-foot">' +
         '<div class="price-main"><span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
         '<div class="product-actions">' +
@@ -856,6 +855,9 @@ function seedFastPaint() {
     state.allCatalog = products;
     if ($('product-grid')) paintBrowse(products);
     renderDeals(products);
+  } else if (Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+    /* Featured deals paint from frontend data alone — no API wait. */
+    renderDeals(window.DG_FEATURED);
   }
 }
 
@@ -1021,6 +1023,14 @@ function renderDeals(products) {
   if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
   ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
   if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
+  /* Frontend Featured snapshot fallback: if campaign/catalog data has
+     not arrived (or a pick is missing), paint the exact preview
+     Featured set from window.DG_FEATURED instead of waiting. Live
+     refresh still re-renders with real data; orders live-validate. */
+  if (featured.length < 5 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+    featured.length = 0;
+    window.DG_FEATURED.forEach(p => featured.push({...p}));
+  }
   const deals = featured
     .map(p => ({ product: p, saving: savingsOf(p) }));
 
@@ -1082,7 +1092,17 @@ function renderFlashCards(deals) {
   const cartSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C5.09 14.32 5 14.65 5 15c0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>';
 
   const heartSvg = '<button class="fdc-wish" type="button" aria-label="Add to wishlist" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></button>';
-  carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
+  /* Instant paint: baked Featured cards are already in the HTML.
+     When they match the deals to render (same ids, same order, same
+     prices), keep that DOM — replacing innerHTML would reload the
+     logos and make Featured look slow. Only re-render on change. */
+  const bakedCards = [...carousel.querySelectorAll('[data-flash-id]')];
+  const bakedMatches = bakedCards.length === deals.length && bakedCards.every((card, i) => {
+    const priceEl = card.querySelector('.fdc-price');
+    return card.dataset.flashId === deals[i].product.id &&
+      priceEl && priceEl.textContent.replace(/\s+/g, ' ').trim() === formatMoney(deals[i].product.price).replace(/\s+/g, ' ').trim();
+  });
+  if (!bakedMatches) carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
     const inStock = Number(product.stock_out) !== 1 &&
       (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
     const rating = Number(product.rating) || 0;
@@ -1103,10 +1123,9 @@ function renderFlashCards(deals) {
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
       badge + heartSvg +
       (img
-        ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()"></div>'
+        ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></div>'
         : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
       '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
-      (plan ? '<p class="fdc-plan">' + escapeHtml(plan) + '</p>' : '') +
       '<div class="fdc-price-row">' +
         '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
         (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
@@ -3422,7 +3441,6 @@ function browseCard(group) {
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
-      (metaParts.length ? '<p class="card-meta-line">' + metaParts.join(' • ') + '</p>' : '') +
       priceRow +
       featsRow +
       '<div class="bc-actions">' + buyBtn + viewBtn + '</div>' +
