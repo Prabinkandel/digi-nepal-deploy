@@ -1019,7 +1019,7 @@ function renderDeals(products) {
   const canva = findProd(p => /canva edu/i.test(p.name||''));
   const featured = [];
   if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
-  featured.push(...source);
+  ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
   if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
   const deals = featured
     .map(p => ({ product: p, saving: savingsOf(p) }));
