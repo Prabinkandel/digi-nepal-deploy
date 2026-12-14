@@ -1,0 +1,101 @@
+/* Digi Nepal — calm preview (frontend-design skill)
+   Plan: warm evening charcoal-brown, not near-black; muted clay instead of
+   bright red; warm paper text instead of pure white. One quiet accent,
+   no glow/3D/gradient. Cards: name, large image, price, rating, Buy/View. */
+:root{
+  --black:#211e1c; --surface:#262220; --surface-raised:#2e2a27; --card:#2a2623;
+  --card-hover:#322d29; --white:#f3ede3; --text:#ede6da; --text-muted:#b3a898;
+  --text-faint:#94897a; --line:rgba(237,230,218,.10); --line-strong:rgba(237,230,218,.18);
+  --red:#b4655e; --red-bright:#c0736a; --red-wash:rgba(180,101,94,.14);
+  --shadow:none; --elevation-1:none; --elevation-2:none; --elevation-3:none;
+  --elevation-brand:none; --ring:0 0 0 3px rgba(192,115,106,.35);
+  --save-green:#8fb996; --info-blue:#93a7bb; --warn-amber:#c9a86a;
+  color-scheme:dark;
+}
+html,body{background:#211e1c!important;color:#ede6da!important}
+body{font-weight:400}
+h1,h2,h3{font-weight:600!important;letter-spacing:-.01em}
+*{box-shadow:none!important;text-shadow:none!important}
+[class*="glow"],.card-ambient{display:none!important}
+
+/* header / nav / sections: same calm surface everywhere */
+header,.site-header,.topbar,.bottom-nav,.mobile-nav,footer,.footer{
+  background:#242120!important;border-color:rgba(237,230,218,.10)!important}
+section,.section{background:transparent!important}
+a{color:#ede6da}
+:focus-visible{outline:2px solid #c0736a;outline-offset:2px}
+
+/* promo strip + countdown: quiet, not bright red */
+[class*="promo"],[class*="digi5"],[class*="countdown"] [class*="bubble"],
+[class*="countdown"] span{
+  background:#33291f!important;color:#e6d9c4!important;border:1px solid rgba(237,230,218,.14)!important}
+
+/* ---- product cards (All Subscriptions) ---- */
+.product-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:12px!important}
+@media(min-width:760px){.product-grid{grid-template-columns:repeat(3,1fr)!important}}
+@media(min-width:1100px){.product-grid{grid-template-columns:repeat(4,1fr)!important}}
+.product-card.browse-card{
+  display:flex!important;flex-direction:column!important;height:100%!important;
+  background:#2a2623!important;border:1px solid rgba(237,230,218,.11)!important;
+  border-radius:14px!important;padding:12px!important;overflow:hidden}
+.product-card .card-body{display:contents!important}
+.product-card .card-body h3{
+  order:1;margin:0 34px 10px 0!important;font-size:.95rem!important;line-height:1.25!important;
+  color:#ede6da!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.product-card .card-visual{
+  order:2;position:relative!important;width:100%!important;aspect-ratio:4/3!important;
+  height:auto!important;border-radius:10px!important;overflow:hidden;background:#211e1c!important}
+.product-card .product-image,.product-card .product-image img{
+  width:100%!important;height:100%!important;object-fit:cover!important;display:block}
+.product-card .bc-price{order:3;margin-top:10px!important;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.product-card .price{color:#ede6da!important;font-weight:600!important;font-size:1rem!important}
+.product-card .was-price{color:#94897a!important;text-decoration:line-through;font-size:.82rem!important}
+.product-card .bc-rate{
+  order:4;margin-top:6px!important;display:flex!important;align-items:center;gap:6px;
+  flex-wrap:nowrap!important;white-space:nowrap;font-size:.78rem!important;color:#b3a898!important}
+.product-card .bc-rate b{color:#ede6da;font-weight:500}
+.product-card .bc-rate-star{color:#c9a86a!important;display:inline-flex;align-items:center;gap:3px}
+.product-card .bc-actions{
+  order:5;margin-top:auto!important;padding-top:12px!important;
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+.product-card .bc-buy,.product-card .bc-view{
+  min-width:0!important;width:100%!important;height:40px!important;padding:0 6px!important;
+  display:inline-flex!important;align-items:center;justify-content:center;gap:5px;
+  border-radius:9px!important;font-size:.85rem!important;font-weight:500!important;white-space:nowrap}
+.product-card .bc-buy{background:#a85a54!important;color:#f7f1e6!important;border:1px solid #a85a54!important}
+.product-card .bc-view{background:transparent!important;color:#d8cfbf!important;border:1px solid rgba(237,230,218,.22)!important}
+.product-card .bc-disc,.fdc-disc{
+  background:#a85a54!important;color:#f7f1e6!important;border-radius:999px!important;
+  padding:3px 8px!important;font-size:.72rem!important;font-weight:500!important;width:auto!important}
+.product-card .fav-btn,.fdc-wish{
+  background:rgba(33,30,28,.72)!important;color:#d8cfbf!important;border:1px solid rgba(237,230,218,.16)!important;
+  width:30px!important;height:30px!important;border-radius:50%!important}
+
+/* ---- Featured deals ---- */
+.flash-deal-card{
+  display:flex!important;flex-direction:column!important;height:100%!important;position:relative;
+  background:#2a2623!important;border:1px solid rgba(237,230,218,.11)!important;
+  border-radius:14px!important;padding:12px!important;overflow:hidden}
+.fdc-name{order:1;margin:0 34px 10px 0!important;font-size:.95rem!important;font-weight:600!important;
+  color:#ede6da!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdc-tile{order:2;width:100%!important;aspect-ratio:4/3!important;height:auto!important;
+  border-radius:10px!important;overflow:hidden;background:#211e1c!important}
+.fdc-tile-img{width:100%!important;height:100%!important;object-fit:cover!important;display:block}
+.fdc-disc{position:absolute!important;top:12px;left:12px;z-index:2}
+.fdc-wish{position:absolute!important;top:10px;right:10px;z-index:2}
+.fdc-price-row{order:3;margin-top:10px!important;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fdc-price{color:#ede6da!important;font-weight:600!important}
+.fdc-was{color:#94897a!important;text-decoration:line-through}
+.fdc-buy-row{order:4;margin-top:auto!important;padding-top:12px!important}
+.fdc-btn-buy{width:100%!important;height:40px!important;border-radius:9px!important;
+  background:#a85a54!important;color:#f7f1e6!important;border:1px solid #a85a54!important;
+  font-weight:500!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+/* buttons / inputs / modals elsewhere: same muted accent */
+button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] button[type="submit"]{
+  background:#a85a54!important;color:#f7f1e6!important;border-color:#a85a54!important}
+input,select,textarea{background:#2a2623!important;color:#ede6da!important;
+  border:1px solid rgba(237,230,218,.18)!important}
+[class*="modal"],[class*="sheet"],[class*="dialog"]{background:#2a2623!important;color:#ede6da!important}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
