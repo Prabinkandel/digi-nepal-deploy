@@ -1134,6 +1134,7 @@ function renderFlashCards(deals) {
   const bakedMatches = bakedCards.length === deals.length && bakedCards.every((card, i) => {
     const priceEl = card.querySelector('.fdc-price');
     return card.dataset.flashId === deals[i].product.id &&
+      card.querySelector('.fdc-tile-flat') &&
       priceEl && priceEl.textContent.replace(/\s+/g, ' ').trim() === formatMoney(deals[i].product.price).replace(/\s+/g, ' ').trim();
   });
   if (!bakedMatches) carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
@@ -1153,12 +1154,10 @@ function renderFlashCards(deals) {
           : '');
     const bestDeal = '';
     const saveLine = '';
-    const img = dealImageUrl(product);
+    /* Flat normal logo only (owner 2026-12-14): no 3D/glow photo
+       tiles in Flash Sale — big flat brand emblem instead. */
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
-      
-      (img
-        ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></div>'
-        : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
+      '<div class="fdc-tile fdc-tile-flat">' + getBrandEmblem(product.name) + '</div>' +
       '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
       '<div class="fdc-price-row">' +
         '<span class="fdc-price">' + formatMoney(product.price) + (plan ? ' <small class="card-plan">/ ' + escapeHtml(plan) + '</small>' : '') + '</span>' +

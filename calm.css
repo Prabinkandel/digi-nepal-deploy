@@ -72,3 +72,13 @@ button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] b
 #product-grid .browse-card .bc-price,#flash-carousel .fdc-price-row{flex-wrap:wrap!important;white-space:normal!important}
 #product-grid .browse-card .bc-actions .bc-buy,#flash-carousel .fdc-btn-buy{border-radius:9px!important;box-shadow:none!important}
 #product-grid .browse-card,#flash-carousel .flash-deal-card{box-shadow:none!important;background:#111!important}
+
+/* Flash Sale / Featured: much larger flat logo, no 3D photo (2026-12-14) */
+#flash-carousel .fdc-tile{height:148px!important;background:transparent!important}
+#flash-carousel .fdc-tile-flat .brand-badge{display:flex!important;align-items:center;justify-content:center;width:118px!important;height:118px!important;background:transparent!important}
+#flash-carousel .fdc-tile-flat svg{width:118px!important;height:118px!important;display:block}
+#flash-carousel .fdc-tile-flat .product-monogram{font-size:3.2rem!important;font-weight:700;color:#fff}
+@media(min-width:1024px){
+  #flash-carousel .fdc-tile{height:178px!important}
+  #flash-carousel .fdc-tile-flat .brand-badge,#flash-carousel .fdc-tile-flat svg{width:142px!important;height:142px!important}
+}
