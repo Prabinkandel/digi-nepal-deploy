@@ -258,7 +258,7 @@
     var out = isOut(product);
     /* Reference card: flat centered logo, name, larger price, Add to cart. */
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (out ? ' is-out' : '') + '" role="listitem" data-ss-id="' + escapeHtml(product.id) + '"' + (out ? '' : ' tabindex="0"') + '>' +
-      '<div class="fdc-tile fdc-tile-flat">' + getBrandEmblem(product.name) + '</div>' +
+      '<div class="fdc-tile fdc-tile-flat">' + (function(){ var logo = brandLogoFor(product.name) || product.image_url || ''; return logo ? '<div class="product-image card-logo card-full-logo"><img src="' + escapeHtml(logo) + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';"><span class="brand-fallback-wrap" style="display:none">' + getBrandEmblem(product.name) + '</span></div>' : getBrandEmblem(product.name); })() + '</div>' +
       '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
       '<div class="fdc-price-row"><span class="fdc-price">' + formatMoney(product.price) + '</span></div>' +
       '<div class="fdc-buy-row"><button class="fdc-btn-buy" type="button"' + (out ? ' disabled' : '') + ' aria-label="Add to cart ' + escapeHtml(product.name) + '">' + (out ? 'Sold out' : 'Add to cart') + '</button></div>' +

@@ -1,4 +1,4 @@
-/* Digi Nepal preview v109 — original theme cleanup (brief 2026-12-14)
+/* Digi Nepal preview v500 — original theme cleanup (brief 2026-12-14)
    Black / near-black, gray outlines, white text, bright red buttons.
    No glow/pulse/overlay. Shared card: centered logo, name once,
    price line, one full-width Add to cart / Sold out. */
@@ -116,4 +116,24 @@ button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] b
 .flash-nav,.flash-dots{display:none!important}
 @media(min-width:1024px){
   .flash-carousel{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+}
+
+/* v500 (owner 2026-12-14): name LARGER, price SMALLER, original
+   full logo big on every card (Featured + All + Super Sale),
+   plan options always visible after Add to cart. */
+.product-card .card-visual,.fdc-tile,.fdc-media{height:86px!important}
+.card-full-logo{width:100%!important;height:86px!important}
+.card-full-logo img{width:100%!important;height:86px!important;max-width:100%!important;max-height:86px!important;object-fit:contain!important;display:block;margin:auto}
+.product-card .card-body h3,.fdc-name,.fdc-info-text h3{font-size:1.14rem!important;font-weight:700!important;margin-top:12px!important}
+.product-card .price,.fdc-price{font-size:1rem!important;font-weight:600!important}
+.card-from{font-size:.78rem}
+.pd-plans{display:block!important}
+.plan-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.plan-option{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important}
+@media(min-width:1024px){
+  .product-card .card-visual,.fdc-tile,.fdc-media{height:110px!important}
+  .card-full-logo,.card-full-logo img{height:110px!important;max-height:110px!important}
+  .product-card .card-body h3,.fdc-name,.fdc-info-text h3{font-size:1.38rem!important}
+  .product-card .price,.fdc-price{font-size:1.14rem!important}
+  .plan-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }

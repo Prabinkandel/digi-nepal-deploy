@@ -496,6 +496,11 @@ function productVisual(product, compact = false) {
 /* Reference card (owner photo 2026-12-14): flat centered brand logo only,
    no 3D/glow product photo on any storefront grid card. */
 function cardVisual(product) {
+  /* Owner 2026-12-14: original FULL logo on every card (bundled full
+     banner first, then the product's own image), emblem only as
+     fallback when neither exists. */
+  const logo = brandLogoFor(product.name) || product.image_url || '';
+  if (logo) return '<div class="product-image card-logo card-full-logo"><img src="' + escapeHtml(logo) + '" alt="' + escapeHtml(product.name || '') + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';"><span class="brand-fallback-wrap" style="display:none">' + getBrandEmblem(product.name) + '</span></div>';
   return '<div class="product-image card-logo">' + getBrandEmblem(product.name) + '</div>';
 }
 
@@ -1140,7 +1145,7 @@ function renderFlashCards(deals) {
   const bakedMatches = bakedCards.length === deals.length && bakedCards.every((card, i) => {
     const priceEl = card.querySelector('.fdc-price');
     return card.dataset.flashId === deals[i].product.id &&
-      card.querySelector('.fdc-tile-flat') &&
+      card.querySelector('.card-full-logo img') &&
       priceEl && priceEl.textContent.replace(/\s+/g, ' ').trim() === formatMoney(deals[i].product.price).replace(/\s+/g, ' ').trim();
   });
   if (!bakedMatches) carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
@@ -1163,7 +1168,7 @@ function renderFlashCards(deals) {
     /* Flat normal logo only (owner 2026-12-14): no 3D/glow photo
        tiles in Flash Sale — big flat brand emblem instead. */
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
-      '<div class="fdc-tile fdc-tile-flat">' + getBrandEmblem(product.name) + '</div>' +
+      '<div class="fdc-tile fdc-tile-flat">' + cardVisual(product) + '</div>' +
       '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
       '<div class="fdc-price-row">' +
         '<span class="fdc-price">' + formatMoney(product.price) + (plan ? ' <small class="card-plan">/ ' + escapeHtml(plan) + '</small>' : '') + '</span>' +
@@ -1858,7 +1863,7 @@ function openGroup(key) {
     openFreeFireProduct();
     return;
   }
-  const group = state.groupByKey?.get(key);
+  const group = state.groupByKey?.get(key) || (browseGroupsAll || []).find(g => g.key === key);
   if (!group) return;
   if (group.variants.length > 1) trackRecentlyViewed({ key: 'g:' + group.key, groupKey: group.key, name: group.name, image: group.image_url || '', price: Math.min(...group.variants.map(v => Number(v.price) || 0)) });
   showDialog('product-dialog');
@@ -1867,7 +1872,7 @@ function openGroup(key) {
 }
 
 function openGroupWithPlan(key, variantId) {
-  const group = state.groupByKey?.get(key);
+  const group = state.groupByKey?.get(key) || (browseGroupsAll || []).find(g => g.key === key);
   if (!group) return;
   if (group.variants.length === 1) { openProduct(group.variants[0].id); return; }
   trackRecentlyViewed({ key: 'g:' + group.key, groupKey: group.key, name: group.name, image: group.image_url || '', price: Math.min(...group.variants.map(v => Number(v.price) || 0)) });
@@ -1947,17 +1952,28 @@ async function openProduct(id) {
    untouched top-up flow, exactly as openProduct routes it. */
 async function startOrder(productId) {
   if (!productId) return;
-  let product = (state.catalog || []).find(p => p.id === productId);
+  let product = (state.catalog || []).find(p => p.id === productId)
+    || (browseGroupsAll || []).flatMap(g => g.variants || []).find(p => p.id === productId)
+    || EZD_PREVIEW_PRODUCTS.find(p => p.id === productId);
   if (!product) {
     try { product = await api('/products/' + encodeURIComponent(productId)); } catch { product = null; }
   }
   if (!product) { toast('This product could not be loaded. Please try again.', 'error'); return; }
   if (product.name && product.name.toLowerCase().includes('free fire')) { openFreeFireProduct(); return; }
-  /* Buy Now always opens the clean product detail (single Order Now),
-     never the stacked checkout plan list (owner bug report 2026-12-13). */
-  const group = state.groupByKey && state.groupByKey.get(baseKey(product.name));
-  if (group && group.variants.length > 1) { openGroupWithPlan(group.key, productId); return; }
-  openProduct(productId);
+  /* Add to cart ALWAYS opens the product view with its plan options
+     visible (owner 2026-12-14: plan option missing after Add to
+     cart). Render from the already-loaded group — including
+     single-plan and preview products — instead of an API fetch
+     that can fail and leave no plans on screen. */
+  const group = (state.groupByKey && state.groupByKey.get(baseKey(product.name)))
+    || (browseGroupsAll || []).find(g => g.key === baseKey(product.name));
+  if (group && group.variants.length) {
+    showDialog('product-dialog');
+    renderGroupDetail(group, productId);
+    return;
+  }
+  showDialog('product-dialog');
+  renderGroupDetail({ key: baseKey(product.name), name: familyNameOf(product.name), category_name: product.category_name, image_url: product.image_url || '', durationLabel: durationOf(product) || '', rep: product, variants: [product], stockOut: Number(product.stock_out) === 1 }, productId);
 }
 
 function paymentReference(order) {
@@ -2954,7 +2970,7 @@ function bindUI() {
       const viewBtn = event.target.closest('[data-product]');
       if (viewBtn) {
         event.preventDefault();
-        openProduct(viewBtn.dataset.product);
+        startOrder(viewBtn.dataset.product);
         return;
       }
       const card = event.target.closest('.product-card[data-group-key]');
