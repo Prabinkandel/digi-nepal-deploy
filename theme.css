@@ -8636,3 +8636,19 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 [data-theme="light"] .gaming-trust-grid .gt-item{background:#fff!important;border-color:#e5e5e5!important}
 [data-theme="light"] .gaming-trust-grid .gt-item h3{color:#111!important}
 [data-theme="light"] .gaming-trust-grid .gt-item p{color:#555!important}
+
+/* Reduce glare only on dark storefront cards. Keep focus rings and brand colors. */
+html[data-theme="dark"] body .flash-deal-card.fdc-rich.fdc-v4 .fdc-price,
+html[data-theme="dark"] body .product-card.browse-card .bc-price .price {
+  text-shadow: none !important;
+}
+
+html[data-theme="dark"] body .flash-deal-card.fdc-rich.fdc-v4 .fdc-disc,
+html[data-theme="dark"] body .product-card.browse-card .bc-disc,
+html[data-theme="dark"] #product-grid .browse-card .bc-actions .bc-buy:not(:focus-visible) {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] body .product-card.browse-card .bc-buy .card-buy-text {
+  text-shadow: none !important;
+}
