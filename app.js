@@ -733,10 +733,10 @@ function productCard(group) {
     : (group.stockOut
         // Round 7 (owner spec §V): a sold-out family carries exactly one
         // action — a grayed Sold Out marker in place of View Details.
-        ? '<button type="button" class="card-view card-action is-soldout" disabled aria-disabled="true">Sold Out</button>'
+        ? '<button type="button" class="card-view card-action is-soldout" disabled aria-disabled="true">Sold out</button>'
         : (multi
-            ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">View Details</button>'
-            : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">View Details</button>'));
+            ? '<button type="button" class="card-view card-action" data-group-view="' + escapeHtml(group.key) + '">Add to cart</button>'
+            : '<button type="button" class="card-view card-action" data-product="' + escapeHtml(group.variants[0].id) + '">Add to cart</button>'));
 
   // Round 3 text block: the rating condenses to a single-star badge
   // riding the ONE meta row — "★ 4.8 · 6 Months – 1 Year · 2 plans"
@@ -766,12 +766,12 @@ function productCard(group) {
     : '';
 
   return '<article class="product-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
-    '<div class="card-glow" aria-hidden="true"></div>' +
-    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
+    
+    '<div class="card-visual">' + visual + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
       '<div class="card-foot">' +
-        '<div class="price-main"><span class="price" data-card-price>' + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
+        '<div class="price-main"><span class="price" data-card-price>' + (multi ? '<small class="card-from">From</small> ' : '') + formatMoney(group.minPrice) + '</span>' + priceExtra + '</div>' +
         '<div class="product-actions">' +
           viewAction +
         '</div>' +
@@ -1155,17 +1155,17 @@ function renderFlashCards(deals) {
     const saveLine = '';
     const img = dealImageUrl(product);
     return '<div class="flash-deal-card fdc-rich fdc-v4' + (inStock ? '' : ' fdc-out') + '" role="listitem" data-flash-id="' + escapeHtml(product.id) + '">' +
-      badge + heartSvg +
+      
       (img
         ? '<div class="fdc-tile"><img class="fdc-tile-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(product.name || '') + '" width="200" height="200" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></div>'
         : '<div class="fdc-tile fdc-tile-mono"><span class="fdc-mono">' + escapeHtml((product.name || '?').trim().charAt(0).toUpperCase()) + '</span></div>') +
       '<h3 class="fdc-name">' + escapeHtml(product.name) + '</h3>' +
       '<div class="fdc-price-row">' +
-        '<span class="fdc-price">' + formatMoney(product.price) + '</span>' +
+        '<span class="fdc-price">' + formatMoney(product.price) + (plan ? ' <small class="card-plan">/ ' + escapeHtml(plan) + '</small>' : '') + '</span>' +
         (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
       '</div>' + saveLine +
       '<div class="fdc-buy-row">' +
-        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy now' : 'Sold Out') + '</span></button>' +
+        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Add to cart ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Add to cart' : 'Sold out') + '</span></button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -3503,22 +3503,22 @@ function browseCard(group) {
   /* Price row (reference card): the family minimum price + the
      representative plan's struck-through was-price. The −% moved
      to the badge over the artwork — it no longer rides here. */
-  const priceRow = '<div class="bc-price"><span class="price">' + formatMoney(group.minPrice) + '</span>' +
+  const priceRow = '<div class="bc-price"><span class="price">' + (multi ? '<small class="card-from">From</small> ' : '') + formatMoney(group.minPrice) + (!multi && repDuration ? ' <small class="card-plan">/ ' + escapeHtml(repDuration) + '</small>' : '') + '</span>' +
     (repSaving ? '<span class="was-price">' + formatMoney(group.rep.original_price) + '</span>' : '') + '</div>';
   let buyBtn, viewBtn;
   if (isFreeFire) {
     buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-freefire="true"><span class="card-buy-text">Top Up</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-freefire="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else if (group.stockOut) {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy is-soldout" disabled aria-disabled="true">Sold Out</button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy is-soldout" disabled aria-disabled="true">Sold out</button>';
     viewBtn = multi
       ? '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>'
       : '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else if (multi) {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Add to cart</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Add to cart</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   }
   /* Meta row (reference card): the plan's real rating — gold star +
@@ -3532,12 +3532,11 @@ function browseCard(group) {
     (rating > 0 ? '<span class="bc-rate-star">' + starSvg + '<b>' + rating.toFixed(1) + '</b></span><span class="bc-rate-sep" aria-hidden="true"></span>' : '') +
     '<span class="bc-rate-del">' + boltSvg + 'Instant Delivery</span></div>';
   return '<article class="product-card browse-card' + (group.stockOut ? ' is-out' : '') + '" data-group-key="' + escapeHtml(group.key) + '" style="' + tvars + '">' +
-    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + favBtn + '</div>' +
+    '<div class="card-visual">' + visual + '</div>' +
     '<div class="card-body">' +
       '<h3>' + escapeHtml(group.name) + '</h3>' +
       priceRow +
-      featsRow +
-      '<div class="bc-actions">' + buyBtn + viewBtn + '</div>' +
+      '<div class="bc-actions">' + buyBtn + '</div>' +
     '</div>' +
   '</article>';
 }
@@ -3877,52 +3876,6 @@ async function init() {
 
 init();
 
-/* ── Interactive card spotlight (mouse-following brand-colored glow) ──── */
-(function cardSpotlight() {
-  if (window.matchMedia('(pointer: coarse)').matches) return;
-  const grid = document.getElementById('product-grid');
-  const carousel = document.getElementById('flash-carousel');
-
-  const SPOTLIGHT_CSS = `
-    .product-card, .flash-deal-card { --mx: 50%; --my: 50%; }
-    .product-card .card-spotlight, .flash-deal-card .card-spotlight {
-      position: absolute; inset: 0; border-radius: inherit;
-      background: radial-gradient(
-        380px circle at var(--mx) var(--my),
-        hsla(var(--bh, 0), var(--bs, 80%), var(--bl, 50%), .15) 0%,
-        transparent 65%
-      );
-      pointer-events: none; z-index: 1;
-      opacity: 0;
-      transition: opacity .35s ease;
-    }
-    .product-card:hover .card-spotlight, .flash-deal-card:hover .card-spotlight { opacity: 1; }
-  `;
-  const style = document.createElement('style');
-  style.textContent = SPOTLIGHT_CSS;
-  document.head.appendChild(style);
-
-  function ensureSpotlight(card) {
-    if (!card.querySelector('.card-spotlight')) {
-      const el = document.createElement('div');
-      el.className = 'card-spotlight';
-      el.setAttribute('aria-hidden', 'true');
-      card.insertBefore(el, card.firstChild);
-    }
-  }
-
-  function handleMove(e) {
-    const card = e.target.closest('.product-card, .flash-deal-card');
-    if (!card || card.classList.contains('skeleton')) return;
-    ensureSpotlight(card);
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
-    card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
-  }
-
-  if (grid) grid.addEventListener('mousemove', handleMove);
-  if (carousel) carousel.addEventListener('mousemove', handleMove);
-})();
 
 
 /* ══ §26. EASY CHECKOUT — VERSION B (PREVIEW ONLY, branch ezd) ══════
