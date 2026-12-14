@@ -438,7 +438,7 @@ function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
    these cards; the previous uploads were a square app icon and a clipped
    low-res crop that CSS cannot fix). All other families keep
    admin-image-first. */
-const BRAND_LOGO_OVERRIDE = new Set(['chatgpt plus', 'capcut pro', 'prime video']);
+const BRAND_LOGO_OVERRIDE = new Set(Object.keys(BRAND_LOGOS)); /* preview: original flat 2D logo wins over 3D uploads */
 function brandLogoOverrideFor(name) {
   const key = baseKey(name || '');
   return BRAND_LOGO_OVERRIDE.has(key) ? (BRAND_LOGOS[key] || '') : '';
@@ -1165,7 +1165,7 @@ function renderFlashCards(deals) {
         (was > Number(product.price || 0) ? '<span class="fdc-was">' + formatMoney(was) + '</span>' : '') +
       '</div>' + saveLine +
       '<div class="fdc-buy-row">' +
-        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Buy now' : 'Sold Out') + '</span></button>' +
+        '<button class="fdc-btn-buy" type="button"' + (inStock ? '' : ' disabled') + ' aria-label="Buy ' + escapeHtml(product.name) + '">' + cartSvg + '<span>' + (inStock ? 'Add to cart' : 'Sold Out') + '</span></button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -3515,10 +3515,10 @@ function browseCard(group) {
       ? '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>'
       : '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else if (multi) {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-group-view="' + escapeHtml(group.key) + '" data-selected-variant="' + escapeHtml(group.rep.id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Add to cart</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-group-view="' + escapeHtml(group.key) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   } else {
-    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></button>';
+    buyBtn = '<button type="button" class="card-buy card-action bc-buy" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Add to cart</span></button>';
     viewBtn = '<button type="button" class="card-view card-action bc-view" data-product="' + escapeHtml(group.variants[0].id) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>View</button>';
   }
   /* Meta row (reference card): the plan's real rating — gold star +
