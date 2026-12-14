@@ -419,17 +419,15 @@ function themeVarsString(theme) {
    fallback: it is used only when a product has no image of its own — an image
    uploaded in the admin otherwise wins. */
 const BRAND_LOGOS = {
-  'netflix 4k': '/logos/sq4/netflix-4k.webp',
-  'spotify premium': '/logos/sq5/spotify-premium-v2.webp',
-  'canva pro': '/logos/sq4/canva-pro.webp',
-  'chatgpt plus': '/logos/sq4/chatgpt-plus.webp',
-  'gemini ai pro': '/logos/sq5/gemini.webp',
-  'gemini plus': '/logos/sq5/gemini.webp',
-  'capcut pro': '/logos/sq4/capcut-pro.webp',
-  'prime video': '/logos/sq4/prime-video.webp',
-  'disney+': 'https://sastosubsnepal.tech/assets/cards/disney-plus.webp',
-  'crunchyroll': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp',
-  'crunchyroll fan premium': 'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp'
+  'netflix 4k': '/logos/netflix.svg',
+  'spotify premium': '/logos/spotify.svg',
+  'canva pro': '/logos/canva.svg',
+  'canva edu': '/logos/canva.svg',
+  'chatgpt plus': '/logos/chatgpt.svg',
+  'gemini ai pro': '/logos/gemini.svg',
+  'gemini plus': '/logos/gemini.svg',
+  'capcut pro': '/logos/capcut.svg',
+  'prime video': '/logos/prime-video.svg'
 };
 function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
 
@@ -472,13 +470,11 @@ function _productImageUrlFor(product) {
    '' when the product resolves to the generic emblem (no bitmap). */
 function cardBackdropUrlFor(product) {
   if (!product) return '';
-  const override = brandLogoOverrideFor(product.name);
-  if (override) return override;
-  if (product.image_url) return product.image_url;
   return brandLogoFor(product.name) || '';
 }
 
-function productVisual(product, compact = false) {
+function productVisual(product, compact = false, flatCard = false) {
+  if (flatCard) { const flat = brandLogoFor(product.name); const fcls = 'product-image' + (compact ? ' compact-product-image' : ''); if (flat) return '<div class="' + fcls + '"><img src="' + flat + '" alt="' + escapeHtml(product.name || '') + '" width="320" height="160" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')"></div>'; return '<div class="' + fcls + '"><div class="banner-logo-wrap">' + getBrandEmblem(product.name) + '</div></div>'; }
   const brandVisual = getBrandEmblem(product.name);
   const cls = 'product-image' + (compact ? ' compact-product-image' : '');
   const overrideLogo = brandLogoOverrideFor(product.name);
@@ -706,7 +702,7 @@ function productCard(group) {
   const visualProduct = group.image_url
     ? { name: group.name, image_url: group.image_url }
     : group.rep;
-  const visual = productVisual(visualProduct);
+  const visual = productVisual(visualProduct, false, true);
   // Ambient backdrop: the SAME image the card already loads, painted
   // cover + blurred behind the contained logo (theme.css §3w), so the
   // square stage fills with the brand's own colours. Emblem-fallback
@@ -1099,11 +1095,6 @@ function renderDeals(products) {
 }
 
 function dealImageUrl(product) {
-  /* Same resolution order as productVisual, URL only: override-family
-     bundled logo, then the product's own image, then the bundled logo. */
-  const override = brandLogoOverrideFor(product.name);
-  if (override) return override;
-  if (product.image_url) return product.image_url;
   return brandLogoFor(product.name) || '';
 }
 

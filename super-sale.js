@@ -119,14 +119,14 @@
   }
 
   var BRAND_LOGOS = {
-    'netflix 4k': '/logos/sq4/netflix-4k.webp',
-    'spotify premium': '/logos/sq5/spotify-premium-v2.webp',
-    'canva pro': '/logos/sq4/canva-pro.webp',
-    'chatgpt plus': '/logos/sq4/chatgpt-plus.webp',
-    'gemini ai pro': '/logos/sq5/gemini.webp',
-    'gemini plus': '/logos/sq5/gemini.webp',
-    'capcut pro': '/logos/sq4/capcut-pro.webp',
-    'prime video': '/logos/sq4/prime-video.webp'
+    'netflix 4k': '/logos/netflix.svg',
+    'spotify premium': '/logos/spotify.svg',
+    'canva pro': '/logos/canva.svg',
+    'chatgpt plus': '/logos/chatgpt.svg',
+    'gemini ai pro': '/logos/gemini.svg',
+    'gemini plus': '/logos/gemini.svg',
+    'capcut pro': '/logos/capcut.svg',
+    'prime video': '/logos/prime-video.svg'
   };
   function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
 
@@ -138,9 +138,6 @@
 
   /* Same resolution order as app.js dealImageUrl(). */
   function dealImageUrl(product) {
-    var override = brandLogoOverrideFor(product.name);
-    if (override) return override;
-    if (product.image_url) return product.image_url;
     return brandLogoFor(product.name) || '';
   }
 

@@ -1,0 +1,23 @@
+/* card2 preview: product cards only — flat 2D original logo, name center, price smaller */
+.product-card .card-ambient,.product-card .card-glow,.product-card .card-spotlight,.flash-deal-card .card-spotlight,.flash-deal-card .fdc-bg{display:none!important}
+.product-card .card-visual,.flash-deal-card .fdc-tile,.flash-deal-card .fdc-media{box-shadow:none!important;filter:none!important}
+.product-card .product-image{display:flex!important;align-items:center;justify-content:center}
+.product-card .product-image>img{object-fit:contain!important;filter:none!important;transform:none!important;box-shadow:none!important;border-radius:10px}
+.product-card .product-image>img[src*="/logos/sq"],.product-card .product-image>img[src*="/api/media/"],.product-card .product-image>img[src^="data:image"]{display:none!important}
+.product-card .brand-fallback-wrap{display:flex!important;align-items:center;justify-content:center;width:100%;height:100%}
+.product-card .brand-fallback-wrap .brand-badge svg{width:88px;height:88px}
+.product-card .banner-logo-wrap{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.product-card .banner-logo-wrap .brand-badge svg{width:88px;height:88px}
+.product-card .product-monogram{font-size:2rem}
+.flash-deal-card .fdc-tile-img{object-fit:contain!important;filter:none!important;transform:none!important;box-shadow:none!important;border-radius:10px}
+.product-card .card-body{text-align:center!important}
+.product-card .card-body h3{text-align:center!important}
+.product-card .bc-price,.product-card .price-row{justify-content:center!important;text-align:center!important}
+.product-card .bc-price .price,.product-card .price{font-size:.95rem!important}
+.product-card .was-price{font-size:.78rem!important}
+.product-card .bc-rate,.product-card .card-meta{justify-content:center!important;text-align:center!important}
+.flash-deal-card .fdc-name{text-align:center!important}
+.flash-deal-card .fdc-price-row{justify-content:center!important;text-align:center!important}
+.flash-deal-card .fdc-price{font-size:.95rem!important}
+.flash-deal-card .fdc-was{font-size:.78rem!important}
+.flash-deal-card .fdc-info-text{text-align:center!important}
