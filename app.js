@@ -259,7 +259,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge brand-steam" style="background:#0a1728" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#0a1728"/><circle cx="20" cy="20" r="11" stroke="#38bdf8" stroke-width="2"/><circle cx="16" cy="18" r="3.5" fill="#38bdf8"/></svg></span>';
   }
   if (n.includes('netflix')) {
-    return '<span class="brand-badge brand-netflix" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#080808"/><path d="M13 10V30M27 10V30" stroke="#B81D24" stroke-width="4" stroke-linecap="round"/><path d="M13 10L27 30" stroke="#E50914" stroke-width="4.2" stroke-linecap="round"/></svg></span>';
+    return '<span class="brand-badge brand-netflix" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><path d="M13 6V34M27 6V34" stroke="#B81D24" stroke-width="5" stroke-linecap="round"/><path d="M13 6L27 34" stroke="#E50914" stroke-width="5.2" stroke-linecap="round"/></svg></span>';
   }
   if (n.includes('chatgpt') || n.includes('openai') || n.includes('gpt')) {
     return '<span class="brand-badge brand-chatgpt" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#0c1d18"/><circle cx="20" cy="20" r="16" fill="#10A37F" opacity=".18"/><path d="M20 12C18.2 12 16.8 13 16.2 14.4L14.5 17.5C13.6 17.5 12.3 18.4 12.3 20.2C12.3 21.6 13.2 23 14.5 23.4L16.2 26.6C16.8 28 18.2 29 20 29C21.4 29 22.8 28 23.3 27L25.6 23.7C27 23.2 27.9 21.8 27.9 20C27.9 18.2 27 16.8 25.6 16.3L23.8 13C23.2 12.1 21.8 12 20 12Z" stroke="#10A37F" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="3.2" fill="#10A37F"/></svg></span>';
@@ -289,7 +289,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge brand-gemini" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><defs><linearGradient id="gemini-grad" x1="20" y1="5" x2="20" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#4B9BE8"/><stop offset="0.35" stop-color="#8E5CE6"/><stop offset="0.7" stop-color="#E44FA0"/><stop offset="1" stop-color="#FFB000"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#0d0b1e"/><path d="M20 5C21.5 13.5 24.5 17.5 32 20C24.5 22.5 21.5 26.5 20 35C18.5 26.5 15.5 22.5 8 20C15.5 17.5 18.5 13.5 20 5Z" fill="url(#gemini-grad)"/></svg></span>';
   }
   if (n.includes('capcut')) {
-    return '<span class="brand-badge brand-capcut" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#000"/><rect x="10" y="10" width="20" height="20" rx="2.5" fill="none" stroke="#fff" stroke-width="3.4"/><rect x="10" y="10" width="10" height="10" fill="#000" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M25 14L27.5 16.5M14 25L11.5 27.5" stroke="#E44FA0" stroke-width="2" stroke-linecap="round"/></svg></span>';
+    return '<span class="brand-badge brand-capcut" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M27 7H16a9 9 0 0 0-9 9v8a9 9 0 0 0 9 9h11"/><path d="M13 33h11a9 9 0 0 0 9-9v-8a9 9 0 0 0-9-9H13"/></svg></span>';
   }
   if (n.includes('google')) {
     return '<span class="brand-badge" style="background:#fff" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#fff"/><path d="M30 20.2C30 19.5 29.9 18.8 29.8 18.2H20V22H25.6C25.3 23.4 24.5 24.5 23.4 25.3V27.6H26.8C28.8 25.8 30 23.2 30 20.2Z" fill="#4285F4"/><path d="M20 30C22.7 30 25 29.1 26.8 27.6L23.4 25.3C22.5 25.9 21.4 26.3 20 26.3C17.4 26.3 15.2 24.5 14.4 22H10.9V24.4C12.7 27.9 16.1 30 20 30Z" fill="#34A853"/><path d="M14.4 22C14.2 21.4 14.1 20.7 14.1 20C14.1 19.3 14.2 18.6 14.4 18V15.6H10.9C10.3 16.8 10 18.4 10 20C10 21.6 10.3 23.2 10.9 24.4L14.4 22Z" fill="#FBBC04"/><path d="M20 13.7C21.5 13.7 22.9 14.2 24 15.3L26.9 12.4C25 10.6 22.7 9.5 20 9.5C16.1 9.5 12.7 11.6 10.9 15.1L14.4 17.5C15.2 15 17.4 13.7 20 13.7Z" fill="#EA4335"/></svg></span>';
@@ -301,7 +301,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge" style="background:#00348d" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#00348d"/><path d="M8 26C10 18 14 13 20 13C26 13 30 18 32 26" stroke="#29b6f6" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M14 22C15.5 19 17.5 17 20 17C22.5 17 24.5 19 26 22" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>';
   }
   if (n.includes('spotify')) {
-    return '<span class="brand-badge brand-spotify" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#121212"/><circle cx="20" cy="20" r="13" fill="#1ED760"/><path d="M14 16C17.5 15 22.5 15.5 26 17" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/><path d="M14.5 19.5C17.5 18.5 21.5 19 24.8 20.5" stroke="#121212" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 23C18 22.2 21 22.6 23.5 23.8" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/></svg></span>';
+    return '<span class="brand-badge brand-spotify" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><circle cx="20" cy="20" r="16" fill="#1ED760"/><path d="M12 15.5C17 14 23.5 14.6 28 16.8" stroke="#121212" stroke-width="2.6" stroke-linecap="round"/><path d="M13 20.2C17.2 19 22.2 19.5 26.5 21.4" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/><path d="M14.2 24.6C17.6 23.7 21.4 24.1 24.8 25.6" stroke="#121212" stroke-width="1.9" stroke-linecap="round"/></svg></span>';
   }
   if (n.includes('youtube')) {
     return '<span class="brand-badge brand-youtube" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#171717"/><rect x="9" y="13" width="22" height="14" rx="4" fill="#FF0000"/><polygon points="18,16.5 24,20 18,23.5" fill="#FFF"/></svg></span>';
@@ -328,7 +328,7 @@ function getBrandEmblem(name) {
     return '<span class="brand-badge" style="background:#0077b5" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#0077b5"/><rect x="11" y="16" width="4" height="13" rx="1" fill="#fff"/><circle cx="13" cy="12" r="2.5" fill="#fff"/><rect x="19" y="16" width="4" height="13" rx="1" fill="#fff"/><path d="M23 20C23 18 24.5 16.5 26.5 16.5C28.5 16.5 29 18 29 20V29H25V20.5C25 19.5 24.5 19 23.5 19" fill="#fff"/></svg></span>';
   }
   if (n.includes('prime') || n.includes('amazon')) {
-    return '<span class="brand-badge brand-prime" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><rect width="40" height="40" rx="9" fill="#00A8E1"/><path d="M11 20H15M25 20H29" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/><path d="M13 24C16 27 24 27 27 24" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/></svg></span>';
+    return '<span class="brand-badge brand-prime" aria-hidden="true"><svg viewBox="0 0 40 40" width="48" height="48" fill="none"><path d="M3 13C10 26 30 26 37 11" stroke="#00A8E1" stroke-width="3.4" stroke-linecap="round"/><path d="M32 7.5L37.5 10.5L34 16" stroke="#00A8E1" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
   }
   const initials = (name || '?').trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   return '<span class="product-monogram brand-monogram" aria-hidden="true">' + escapeHtml(initials || '?') + '</span>';
@@ -491,6 +491,12 @@ function productVisual(product, compact = false) {
   const img = '<img src="' + escapeHtml(product.image_url) + '" alt="' + escapeHtml(product.name || '') + '" width="320" height="320" loading="lazy" decoding="async" onload="this.classList.add(\'loaded\')" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\';">';
   const fallback = '<div style="display:none" class="brand-fallback-wrap">' + brandVisual + '</div>';
   return '<div class="' + cls + '">' + img + fallback + '</div>';
+}
+
+/* Reference card (owner photo 2026-12-14): flat centered brand logo only,
+   no 3D/glow product photo on any storefront grid card. */
+function cardVisual(product) {
+  return '<div class="product-image card-logo">' + getBrandEmblem(product.name) + '</div>';
 }
 
 /* ── Reusable festive sale & status badge ─────────────────────────────────
@@ -706,7 +712,7 @@ function productCard(group) {
   const visualProduct = group.image_url
     ? { name: group.name, image_url: group.image_url }
     : group.rep;
-  const visual = productVisual(visualProduct);
+  const visual = cardVisual(visualProduct);
   // Ambient backdrop: the SAME image the card already loads, painted
   // cover + blurred behind the contained logo (theme.css §3w), so the
   // square stage fills with the brand's own colours. Emblem-fallback
@@ -3464,7 +3470,7 @@ function browseCard(group) {
   const theme = getBrandTheme(group.name, group.category_name, group.brand_color);
   const tvars = themeVarsString(theme);
   const visualProduct = group.image_url ? { name: group.name, image_url: group.image_url } : group.rep;
-  const visual = productVisual(visualProduct);
+  const visual = cardVisual(visualProduct);
   const backdropUrl = cardBackdropUrlFor(visualProduct);
   const backdropHtml = backdropUrl
     ? '<span class="card-ambient" style="background-image:url(\'' + escapeHtml(backdropUrl) + '\')" aria-hidden="true"></span>'
