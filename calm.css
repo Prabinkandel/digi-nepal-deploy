@@ -67,3 +67,8 @@ button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] b
 .flash-carousel{display:flex!important;gap:12px!important;overflow-x:auto}
 .flash-carousel .flash-deal-card{flex:0 0 calc(50% - 6px)!important;min-width:0}
 @media(min-width:1024px){.flash-carousel .flash-deal-card{flex-basis:calc(25% - 9px)!important}}
+#product-grid .browse-card .bc-actions .bc-buy,#flash-carousel .fdc-btn-buy{min-height:44px!important;height:44px!important}
+#product-grid .browse-card h3,#flash-carousel .fdc-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+#product-grid .browse-card .bc-price,#flash-carousel .fdc-price-row{flex-wrap:wrap!important;white-space:normal!important}
+#product-grid .browse-card .bc-actions .bc-buy,#flash-carousel .fdc-btn-buy{border-radius:9px!important;box-shadow:none!important}
+#product-grid .browse-card,#flash-carousel .flash-deal-card{box-shadow:none!important;background:#111!important}
