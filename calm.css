@@ -99,3 +99,23 @@ input,select,textarea{background:#2a2623!important;color:#ede6da!important;
 [class*="modal"],[class*="sheet"],[class*="dialog"]{background:#2a2623!important;color:#ede6da!important}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- v102: no glow, softer red, flat 2D, bigger price ---- */
+:root{--red:#9e5f59;--red-bright:#a86a63;--ring:0 0 0 2px rgba(168,106,99,.28)}
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important}
+[class*="glow"],[class*="shine"],[class*="ambient"],[class*="orb"]{display:none!important}
+img,.product-image,.fdc-tile-img,.card-visual,.fdc-tile{transform:none!important;filter:none!important}
+.product-card:hover,.flash-deal-card:hover,.product-card:active,.flash-deal-card:active{transform:none!important}
+.product-card .bc-buy,.fdc-btn-buy,.product-card .bc-disc,.fdc-disc,
+button[class*="primary"],.btn-primary,[class*="order-now"]{background:#9e5f59!important;border-color:#9e5f59!important}
+:focus-visible{outline:2px solid rgba(168,106,99,.55);outline-offset:2px}
+/* clicked / selected product: soft neutral outline, no bright red ring */
+.product-card:focus,.product-card:active,.product-card.selected,.product-card[aria-selected="true"],
+.flash-deal-card:focus,.flash-deal-card:active,.flash-deal-card.selected,
+[class*="plan"].selected,[class*="plan"][aria-checked="true"],[class*="option"].selected{
+  outline:1px solid rgba(237,230,218,.35)!important;outline-offset:0!important;
+  border-color:rgba(237,230,218,.35)!important;box-shadow:none!important}
+/* name first (calm), price below image clearly larger */
+.product-card .card-body h3,.fdc-name{font-size:.92rem!important;font-weight:500!important}
+.product-card .price,.fdc-price{font-size:1.28rem!important;line-height:1.15!important;font-weight:600!important;letter-spacing:-.01em}
+.product-card .was-price,.fdc-was{font-size:.85rem!important}
