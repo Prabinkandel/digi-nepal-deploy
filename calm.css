@@ -1,4 +1,4 @@
-/* Digi Nepal preview v107 — original theme cleanup (brief 2026-12-14)
+/* Digi Nepal preview v108 — original theme cleanup (brief 2026-12-14)
    Black / near-black, gray outlines, white text, bright red buttons.
    No glow/pulse/overlay. Shared card: centered logo, name once,
    price line, one full-width Add to cart / Sold out. */
@@ -91,3 +91,13 @@ button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] b
   .product-card .bc-actions,.fdc-buy-row,.product-card .product-actions{padding-top:16px!important}
   .product-card .bc-buy,.fdc-btn-buy,.product-card .card-action{min-height:52px!important;height:52px!important;font-size:1.05rem!important;border-radius:9px!important}
 }
+
+/* v108: original logo mark only — no coloured tile/background box behind
+   it; the area around every logo is the same clean card surface. */
+.product-card .card-visual,.fdc-tile,.fdc-media,.fdc-tile-flat{background:#121212!important}
+.product-card .card-logo,.product-card .brand-badge,.fdc-tile-flat .brand-badge,.fdc-media .brand-badge,
+.product-card .product-image,.fdc-tile-img,.fdc-photo{background:transparent!important;border:none!important;border-radius:0!important}
+.product-card .brand-badge svg>rect[width="40"][height="40"],
+.fdc-tile-flat .brand-badge svg>rect[width="40"][height="40"],
+.fdc-media .brand-badge svg>rect[width="40"][height="40"]{fill:transparent!important}
+.product-card .brand-badge svg,.fdc-tile-flat svg,.fdc-media .brand-badge svg{background:transparent!important}
