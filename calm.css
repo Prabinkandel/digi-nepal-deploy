@@ -1,4 +1,4 @@
-/* Digi Nepal preview v108 — original theme cleanup (brief 2026-12-14)
+/* Digi Nepal preview v109 — original theme cleanup (brief 2026-12-14)
    Black / near-black, gray outlines, white text, bright red buttons.
    No glow/pulse/overlay. Shared card: centered logo, name once,
    price line, one full-width Add to cart / Sold out. */
@@ -101,3 +101,19 @@ button[class*="primary"],.btn-primary,[class*="order-now"],[class*="checkout"] b
 .fdc-tile-flat .brand-badge svg>rect[width="40"][height="40"],
 .fdc-media .brand-badge svg>rect[width="40"][height="40"]{fill:transparent!important}
 .product-card .brand-badge svg,.fdc-tile-flat svg,.fdc-media .brand-badge svg{background:transparent!important}
+
+/* v109: Featured Deals = same card design AND same grid as All
+   Subscriptions (owner 2026-12-14: sabai Featured ma ni tyastai).
+   No carousel fade/mask, no arrows/dots, no red section gradient —
+   the Featured card is indistinguishable from an All card. */
+.flash-sale-section{background:#000!important;border:none!important;box-shadow:none!important}
+.flash-carousel-wrap{padding:0!important;margin:0!important}
+.flash-carousel{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+  padding:0!important;margin:0!important;overflow:visible!important;
+  scroll-snap-type:none!important;mask-image:none!important;-webkit-mask-image:none!important}
+.flash-carousel .flash-deal-card{flex:none!important;width:auto!important;min-width:0}
+.flash-nav,.flash-dots{display:none!important}
+@media(min-width:1024px){
+  .flash-carousel{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+}
