@@ -1050,9 +1050,11 @@ function renderDeals(products) {
      catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
   const findProd = (test) => (products||[]).find(test);
   const capcut = findProd(p => /capcut/i.test(p.name||'') && Number(p.price)===350 && /2 Devices/i.test(p.name||''));
+  const capcut1 = findProd(p => /capcut/i.test(p.name||'') && Number(p.price)===250 && /1 Device/i.test(p.name||'') && /1 Month/i.test(p.duration||''));
   const canva = findProd(p => /canva edu/i.test(p.name||''));
   const featured = [];
-  if (capcut) featured.push({...capcut, name:'CapCut Pro', duration:'1 Month · 2 Devices'});
+  if (capcut) featured.push({...capcut, name:'CapCut Pro (2 Devices)', duration:'1 Month · 2 Devices'});
+  if (capcut1) featured.push({...capcut1, name:'CapCut Pro (1 Device)', duration:'1 Month · 1 Device'});
   ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
   const disney = findProd(p => /disney/i.test(p.name || '')) || EZD_PREVIEW_PRODUCTS[0];
   if (disney) featured.push({...disney, name:'Disney+', duration:'1 Month', price:429});
@@ -1061,7 +1063,7 @@ function renderDeals(products) {
      not arrived (or a pick is missing), paint the exact preview
      Featured set from window.DG_FEATURED instead of waiting. Live
      refresh still re-renders with real data; orders live-validate. */
-  if (featured.length < 6 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
+  if (featured.length < 7 && Array.isArray(window.DG_FEATURED) && window.DG_FEATURED.length) {
     featured.length = 0;
     window.DG_FEATURED.forEach(p => featured.push({...p}));
   }
