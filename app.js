@@ -2656,8 +2656,9 @@ function bindFreeFireOrder(waNumber) {
   // Diamond tiers based on OLLASTORE's Free Fire top-up product (NP region pricing) + 5%
   const ffPackages = [
     { label: '25 Diamond 💎', price: 30 },
-    { label: '50 Diamond 💎', price: 65 },
-    { label: '115 Diamond 💎', price: 120 },
+    { label: '35 Diamond 💎', price: 30 },
+    { label: '50 Diamond 💎', price: 55 },
+    { label: '115 Diamond 💎', price: 115 },
     { label: '240 Diamond 💎', price: 230 },
     { label: '355 Diamond 💎', price: 360 },
     { label: '480 Diamond 💎', price: 485 },
