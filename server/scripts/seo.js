@@ -63,6 +63,7 @@ function familyNameOf(name) {
   return stripDurationSuffix(noParen) || noParen || raw;
 }
 const GROUP_DISPLAY_NAMES = { 'capcut pro': 'CapCut Pro', 'muse ai': 'Muse AI', 'claude ai api': 'Claude AI API' };
+const GROUP_SLUG_OVERRIDES = { 'claude pro': 'claude-pro' };
 
 function groupProducts(products) {
   const map = new Map();
@@ -1620,7 +1621,7 @@ async function generateSeo(outputDir) {
   const groups = groupProducts(products);
   if (!groups.length) throw new Error('SEO build: catalogue produced no product families.');
   const taken = new Set();
-  for (const g of groups) g.slug = slugify(g.name, taken);
+  for (const g of groups) { const override = GROUP_SLUG_OVERRIDES[g.key]; if (override && !taken.has(override)) { taken.add(override); g.slug = override; } else g.slug = slugify(g.name, taken); }
   groups.sort((a, b) => String(a.category_name || '').localeCompare(String(b.category_name || '')) || a.name.localeCompare(b.name));
 
   // Build deterministic category list from active product families
