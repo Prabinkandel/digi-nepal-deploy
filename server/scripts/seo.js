@@ -523,6 +523,10 @@ function renderFooter(settings, buildDate) {
         <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">Pay Without Dollar Card</a>
         <a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up</a>
         <a href="/spotify-premium-price-in-nepal/">Spotify Premium Price in Nepal</a>
+        <a href="/capcut-pro-price-in-nepal/">CapCut Pro Price in Nepal</a>
+        <a href="/prime-video-price-in-nepal/">Prime Video Price in Nepal</a>
+        <a href="/claude-pro-price-in-nepal/">Claude Pro Price in Nepal</a>
+        <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>
       </div>
       <div class="pp-foot-col">
         <h3>Company</h3>
@@ -1203,6 +1207,10 @@ ${head}
         <a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus in Nepal — plans explained</a>
         <a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up in Nepal (UID-only)</a>
         <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal — all plans explained</a>
+        <a href="/capcut-pro-price-in-nepal/">CapCut Pro price in Nepal — 1 device, 2 devices &amp; Gmail plans</a>
+        <a href="/prime-video-price-in-nepal/">Prime Video price in Nepal — Standard &amp; Full Account plans</a>
+        <a href="/claude-pro-price-in-nepal/">Claude Pro price in Nepal — original plan on your Gmail</a>
+        <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal — which is worth it?</a>
         <a href="https://www.digigamearena.shop/guides/free-fire-topup-nepal/">Free Fire top up guide at Digi Game Arena</a>
         <a href="https://sastosubsnepal.tech/">SastoSubs Nepal — more subscriptions</a>
       </div>
@@ -1240,7 +1248,11 @@ const GUIDE_PATHS = {
   chatgptGuide: '/cheapest-chatgpt-plus-in-nepal/',
   netflixGuide: '/netflix-price-in-nepal/',
   freeFireGuide: '/free-fire-top-up-nepal/',
-  spotifyGuide: '/spotify-premium-price-in-nepal/'
+  spotifyGuide: '/spotify-premium-price-in-nepal/',
+  capcutGuide: '/capcut-pro-price-in-nepal/',
+  primeGuide: '/prime-video-price-in-nepal/',
+  claudeGuide: '/claude-pro-price-in-nepal/',
+  netflixVsPrimeGuide: '/netflix-vs-prime-video-nepal/'
 };
 
 function buildGuidePage(guide, settings, buildDate) {
@@ -1293,7 +1305,11 @@ function buildGuidePage(guide, settings, buildDate) {
     { path: GUIDE_PATHS.payGuide, label: 'Pay without a dollar card' },
     { path: GUIDE_PATHS.chatgptGuide, label: 'Cheapest ChatGPT Plus in Nepal' },
     { path: GUIDE_PATHS.freeFireGuide, label: 'Free Fire diamond top up Nepal' },
-    { path: GUIDE_PATHS.spotifyGuide, label: 'Spotify Premium price in Nepal' }
+    { path: GUIDE_PATHS.spotifyGuide, label: 'Spotify Premium price in Nepal' },
+    { path: GUIDE_PATHS.capcutGuide, label: 'CapCut Pro price in Nepal' },
+    { path: GUIDE_PATHS.primeGuide, label: 'Prime Video price in Nepal' },
+    { path: GUIDE_PATHS.claudeGuide, label: 'Claude Pro price in Nepal' },
+    { path: GUIDE_PATHS.netflixVsPrimeGuide, label: 'Netflix vs Prime Video in Nepal' }
   ].filter(g => g.path !== guide.path).map(g => '<a href="' + g.path + '">' + g.label + '</a>').join('');
 
   return `<!doctype html>
@@ -1343,6 +1359,8 @@ function buildGuides(groups) {
   const youtube = byKey('youtube premium');
   const prime = byKey('prime video');
   const chatgpt = byKey('chatgpt plus');
+  const capcut = byKey('capcut pro');
+  const claudePro = byKey('claude pro');
 
   const priceRows = [netflix, chatgpt, spotify, youtube, prime].filter(Boolean).map(g =>
     '<tr><td class="p-name"><a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + '</a></td>' +
@@ -1592,7 +1610,201 @@ function buildGuides(groups) {
     ctaLabel: 'Buy Spotify Premium →'
   };
 
-  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide];
+  /* ---- Batch 2 guides (2026-12-24): prices derive from the live
+         catalogue groups above; fallbacks match live prices checked
+         2026-12-24. No Hotstar guide: Digi Nepal does not sell it. ---- */
+  const variantRows = group => {
+    const variants = group ? [...group.variants].sort((a, b) => Number(a.price) - Number(b.price)) : [];
+    const dupes = duplicateDurations(variants);
+    return variants.map(v => {
+      const months = durationMonths(v);
+      const perMonth = months >= 1 ? formatMoney(Math.round(Number(v.price) / months)) + '/mo' : '7-day trial';
+      return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, dupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + '</td><td>' + escapeHtml(perMonth) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td></tr>';
+    }).join('\n        ');
+  };
+  const variantSummary = (group, fallback) => {
+    if (!group || !group.variants.length) return fallback;
+    const variants = [...group.variants].sort((a, b) => Number(a.price) - Number(b.price));
+    const dupes = duplicateDurations(variants);
+    return variants.map(v => planLabelFor(v, dupes) + ' for ' + formatMoney(v.price)).join(', ');
+  };
+
+  const ccSummary = variantSummary(capcut, '7 Days for NPR 59, 1 Month · 1 Device for NPR 250, 1 Month · 2 Devices PC for NPR 350, 1 Month · Activation on Your Gmail for NPR 450');
+  const capcutGuide = {
+    path: GUIDE_PATHS.capcutGuide,
+    crumb: 'CapCut Pro price in Nepal',
+    datePublished: '2026-12-24',
+    title: 'CapCut Pro Price in Nepal (December 2026) — 1 Device, 2 Devices & Gmail Plans | Digi Nepal',
+    metaDesc: ('CapCut Pro price in Nepal at Digi Nepal: ' + ccSummary + '. Pay with eSewa, Khalti or Bank QR, no dollar card needed. Activation warranty & same-day delivery.').slice(0, 300),
+    h1: 'CapCut Pro Price in Nepal: Plans, Devices & How to Buy',
+    quickAnswer: 'CapCut Pro in Nepal costs from NPR 59 for 7 days at Digi Nepal (Pokhara), updated 2026-12-24. Live plans: ' + ccSummary + '. Pro unlocks AI tools, premium templates and effects with watermark-free export. Pay with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed — with an activation warranty.',
+    bodyHtml: `
+      <h2>CapCut Pro prices in Nepal at Digi Nepal</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+        ${variantRows(capcut)}
+        </tbody>
+      </table></div>
+      <p class="pp-desc">All prices above are live NPR store prices at Digi Nepal, checked 2026-12-24. The 7 Days plan is a low-cost trial; the 1 Month plans are priced per month as shown.</p>
+      <h2>What you get with CapCut Pro</h2>
+      <p class="pp-desc">CapCut Pro removes the watermark and unlocks AI tools, premium templates, effects and high-quality export for TikTok, Reels and YouTube editing. Delivery is pre-activated as described on the <a href="/product/capcut-pro/">CapCut Pro product page</a>, with login details sent after payment approval — except the Activation on Your Gmail plan, which is activated on your own Gmail.</p>
+      <h2>Which CapCut Pro plan should you buy?</h2>
+      <p class="pp-desc"><strong>7 Days (NPR 59)</strong> to finish one project or try Pro first. <strong>1 Month · 1 Device (NPR 250)</strong> is the right choice for most creators editing on one phone. <strong>1 Month · 2 Devices PC (NPR 350)</strong> if you edit on phone and PC. <strong>1 Month · Activation on Your Gmail (NPR 450)</strong> if you want Pro on your own Gmail account and your own projects and settings.</p>
+      <h2>How to buy CapCut Pro in Nepal — step by step</h2>
+      <p class="pp-desc">1. Open the CapCut Pro page and choose your plan (device count matters — check before ordering). 2. Sign in and start the order — you will receive a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or order directly on WhatsApp. 4. After payment approval, your Pro access is delivered the same day — usually within minutes.</p>
+      <h2>Nepal ma CapCut Pro kasari kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Nepal bata CapCut Pro kinna dollar card chahindaina. Digi Nepal ma CapCut Pro NPR mai paincha — 7 din NPR 59, 1 mahina 1 device NPR 250, phone + PC duitai chahiyo bhane 2 Devices NPR 350, afnai Gmail ma chahiyo bhane NPR 450. eSewa, Khalti, IME Pay wa Bank QR bata payment garnus, payment approve bhayepachi same day Pro activate huncha. Watermark bina export, AI tools ra premium template sabai khulcha. Warranty bhitra access ma samasya aayo bhane free ma re-activate garinchha — WhatsApp +977 9705985657 ma message garnus.</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Creators also compare: <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal</a>, <a href="/cheapest-chatgpt-plus-in-nepal/">cheapest ChatGPT Plus in Nepal</a>, <a href="/claude-pro-price-in-nepal/">Claude Pro price in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>. Sister stores: <a href="https://sastosubsnepal.tech/" target="_blank" rel="noopener">SastoSubs Nepal — subscriptions in NPR</a> and <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — game top-ups in Nepal</a>.</p>
+      <h2>Warranty and support</h2>
+      <p class="pp-desc">Every CapCut Pro plan at Digi Nepal carries an activation warranty: if access is blocked during your plan, Digi Nepal re-activates it free. WhatsApp support is available at +977 9705985657.</p>`,
+    faqs: [
+      { q: 'What is the CapCut Pro price in Nepal?', a: 'At Digi Nepal, live CapCut Pro plans are: ' + ccSummary + ' — payable in NPR with eSewa, Khalti, IME Pay or Bank QR, no dollar card needed.' },
+      { q: 'Can I pay for CapCut Pro with eSewa or Khalti in Nepal?', a: 'Yes. CapCut does not accept eSewa directly, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and Pro is delivered the same day after payment approval.' },
+      { q: 'Which CapCut Pro plan is best for phone and PC?', a: 'Choose 1 Month · 2 Devices PC for NPR 350 if you edit on both phone and PC. If you only edit on one phone, 1 Month · 1 Device for NPR 250 is enough.' },
+      { q: 'Is CapCut Pro activated on my own Gmail?', a: 'Only the Activation on Your Gmail plan (NPR 450) is activated on your own Gmail. The other plans are delivered pre-activated as described on the product page.' },
+      { q: 'Does CapCut Pro remove the watermark?', a: 'Yes. CapCut Pro gives watermark-free export along with AI tools, premium templates and effects.' },
+      { q: 'How fast is CapCut Pro delivered?', a: 'Delivery is same day after payment approval — usually within minutes. Login or activation details are sent once your payment receipt is verified.' },
+      { q: 'Nepal ma CapCut Pro kasari kinne?', a: 'Digi Nepal ma plan chhannus — 7 din NPR 59 dekhi suru huncha — ani eSewa, Khalti, IME Pay wa Bank QR bata NPR ma payment garnus. Dollar card chahindaina, payment approve bhayepachi same day Pro activate huncha.' },
+      { q: 'eSewa bata CapCut Pro kinna milcha?', a: 'Milcha. CapCut le sidhai eSewa lidaina, tara Digi Nepal bata NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera CapCut Pro kinna saknu huncha. December 2026 ko live price: ' + ccSummary + '.' }
+    ],
+    ctaHref: '/product/capcut-pro/',
+    ctaLabel: 'Buy CapCut Pro →'
+  };
+
+  const pvSummary = variantSummary(prime, '1 Month · Standard for NPR 99, 1 Month · Full Account for NPR 250, 6 Months · Standard for NPR 350, 6 Months · Full Account for NPR 450');
+  const primeGuide = {
+    path: GUIDE_PATHS.primeGuide,
+    crumb: 'Prime Video price in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Prime Video Price in Nepal (December 2026) — From NPR 99/Month, eSewa & Khalti | Digi Nepal',
+    metaDesc: ('Prime Video price in Nepal at Digi Nepal: ' + pvSummary + '. Pay with eSewa, Khalti or Bank QR, no dollar card needed. Activation warranty & same-day delivery.').slice(0, 300),
+    h1: 'Prime Video Price in Nepal: Standard vs Full Account & How to Buy',
+    quickAnswer: 'Prime Video in Nepal costs from NPR 99 per month at Digi Nepal (Pokhara), updated 2026-12-24. Live plans: ' + pvSummary + '. The 6 Months Standard plan works out to about NPR 58 per month. Pay with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed — with an activation warranty.',
+    bodyHtml: `
+      <h2>Prime Video prices in Nepal at Digi Nepal</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+        ${variantRows(prime)}
+        </tbody>
+      </table></div>
+      <p class="pp-desc">All prices above are live NPR store prices at Digi Nepal, checked 2026-12-24. Longer plans cost much less per month — 6 Months Standard is about NPR 58/month and 6 Months Full Account about NPR 75/month.</p>
+      <h2>What you get with Prime Video</h2>
+      <p class="pp-desc">The full Prime Video movies and series catalogue in 1080p Full HD, as described on the <a href="/product/prime-video/">Prime Video product page</a>. Standard plans are a private account under your email; Full Account plans give you the full account, which suits families who want their own profiles.</p>
+      <h2>Which Prime Video plan should you buy?</h2>
+      <p class="pp-desc"><strong>1 Month · Standard (NPR 99)</strong> to try Prime Video for the price of a snack. <strong>1 Month · Full Account (NPR 250)</strong> if you want the full account for one month. <strong>6 Months · Standard (NPR 350)</strong> is the best value per month for regular viewers. <strong>6 Months · Full Account (NPR 450)</strong> for a family full account at about NPR 75/month.</p>
+      <h2>How to buy Prime Video in Nepal — step by step</h2>
+      <p class="pp-desc">1. Open the Prime Video page and choose Standard or Full Account. 2. Sign in and start the order — you will receive a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or order directly on WhatsApp. 4. After payment approval, your access is delivered the same day — usually within minutes.</p>
+      <h2>Nepal ma Prime Video kasari kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Nepal bata Prime Video kinna dollar card chahindaina. Digi Nepal ma Prime Video NPR 99/month bata suru huncha — eSewa, Khalti, IME Pay wa Bank QR bata payment garnus, payment approve bhayepachi same day access paincha. Lamo samaya herne ho bhane 6 Months Standard NPR 350 (mahina ko karib NPR 58) sabaibhanda sasto parchha. Warranty bhitra access ma samasya aayo bhane free ma re-activate garinchha — WhatsApp +977 9705985657 ma message garnus.</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/netflix-price-in-nepal/">Netflix price in Nepal</a>, <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>, <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>. Sister stores: <a href="https://sastosubsnepal.tech/" target="_blank" rel="noopener">SastoSubs Nepal — subscriptions in NPR</a> and <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — game top-ups in Nepal</a>.</p>
+      <h2>Warranty and support</h2>
+      <p class="pp-desc">Every Prime Video plan at Digi Nepal carries an activation warranty: if access fails during your plan, Digi Nepal re-activates it free. WhatsApp support is available at +977 9705985657.</p>`,
+    faqs: [
+      { q: 'What is the Prime Video price in Nepal?', a: 'At Digi Nepal, live Prime Video plans are: ' + pvSummary + ' — payable in NPR with eSewa, Khalti, IME Pay or Bank QR, no dollar card needed.' },
+      { q: 'Can I pay for Prime Video with eSewa or Khalti in Nepal?', a: 'Yes. Amazon does not accept eSewa directly, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and access is delivered the same day.' },
+      { q: 'What is the difference between Prime Video Standard and Full Account?', a: 'Standard is a private account under your email for watching. Full Account gives you the full account, which suits families who want their own profiles and full account control.' },
+      { q: 'Which Prime Video plan is cheapest per month in Nepal?', a: 'The 6 Months Standard plan at NPR 350 works out to about NPR 58 per month, the cheapest per-month rate at Digi Nepal. 6 Months Full Account is about NPR 75 per month.' },
+      { q: 'How fast is Prime Video delivered?', a: 'Delivery is same day after payment approval — usually within minutes once your payment receipt is verified.' },
+      { q: 'Nepal ma Prime Video kasari kinne?', a: 'Digi Nepal ma plan chhannus — NPR 99/month bata suru huncha — ani eSewa, Khalti, IME Pay wa Bank QR bata NPR ma payment garnus. Dollar card chahindaina, same day access paincha.' },
+      { q: 'eSewa bata Prime Video kinna milcha?', a: 'Milcha. Amazon le sidhai eSewa lidaina, tara Digi Nepal bata NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera Prime Video kinna saknu huncha. December 2026 ko live price: ' + pvSummary + '.' }
+    ],
+    ctaHref: '/product/prime-video/',
+    ctaLabel: 'Buy Prime Video →'
+  };
+
+  const clSummary = variantSummary(claudePro, '1 Month for NPR 3,500');
+  const clMin = claudePro ? formatMoney(claudePro.minPrice) : 'NPR 3,500';
+  const claudeGuide = {
+    path: GUIDE_PATHS.claudeGuide,
+    crumb: 'Claude Pro price in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Claude Pro Price in Nepal (December 2026) — ' + clMin + '/Month on Your Gmail | Digi Nepal',
+    metaDesc: ('Claude Pro price in Nepal at Digi Nepal: ' + clSummary + ' — original plan activated on your own Gmail. Pay with eSewa, Khalti or Bank QR, no dollar card needed.').slice(0, 300),
+    h1: 'Claude Pro Price in Nepal: Original Plan on Your Gmail & How to Buy',
+    quickAnswer: 'Claude Pro in Nepal costs ' + clMin + ' for 1 month at Digi Nepal (Pokhara), updated 2026-12-24 — the original Claude Pro plan activated on your own Gmail, so your chats and history stay on your account. Pay with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed — with same-day activation after payment approval.',
+    bodyHtml: `
+      <h2>Claude Pro price in Nepal at Digi Nepal</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+        ${variantRows(claudePro)}
+        </tbody>
+      </table></div>
+      <p class="pp-desc">The price above is the live NPR store price at Digi Nepal, checked 2026-12-24. This is the original Claude Pro plan on your own Gmail — not a shared account and not API tokens.</p>
+      <h2>What you get with Claude Pro on your Gmail</h2>
+      <p class="pp-desc">One month of the original Claude Pro subscription activated on your own Gmail account, as described on the <a href="/product/claude-pro/">Claude Pro product page</a>. Because it is your own account, your conversations, projects and history stay yours. If you only need API usage for apps or testing, compare the cheaper <a href="/product/claude-ai-api/">Claude AI API token plans</a> instead — those are tokens, not the Claude Pro chat plan.</p>
+      <h2>Who should buy Claude Pro in Nepal?</h2>
+      <p class="pp-desc"><strong>Buy Claude Pro (NPR 3,500/month)</strong> if Claude is part of your daily work — writing, coding, study or analysis — and you want the original plan on your own Gmail without a dollar card. <strong>Consider ChatGPT Plus instead</strong> if budget matters most: see the <a href="/cheapest-chatgpt-plus-in-nepal/">cheapest ChatGPT Plus in Nepal</a> guide for live NPR plans. <strong>Consider Claude AI API tokens</strong> only if you are building or testing an app.</p>
+      <h2>How to buy Claude Pro in Nepal — step by step</h2>
+      <p class="pp-desc">1. Open the Claude Pro page and start the order. 2. Sign in — you will receive a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or order directly on WhatsApp. 4. After payment approval, the team activates Claude Pro on your Gmail the same day and guides you through the activation step. If you are unsure about the activation process, confirm it on WhatsApp before paying.</p>
+      <h2>Nepal ma Claude Pro kasari kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Nepal bata Claude Pro kinna dollar card chahindaina. Digi Nepal ma original Claude Pro plan tapai kai Gmail ma activate garinchha — 1 mahina NPR 3,500. eSewa, Khalti, IME Pay wa Bank QR bata payment garnus, payment approve bhayepachi same day activation huncha, chat ra history sabai tapai kai account ma rahanchha. Yo shared account hoina, API token pani hoina. Sodhnu paryo bhane WhatsApp +977 9705985657 ma message garnus.</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/cheapest-chatgpt-plus-in-nepal/">cheapest ChatGPT Plus in Nepal</a>, <a href="/product/claude-ai-api/">Claude AI API token prices in Nepal</a>, <a href="/capcut-pro-price-in-nepal/">CapCut Pro price in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>. Sister stores: <a href="https://sastosubsnepal.tech/" target="_blank" rel="noopener">SastoSubs Nepal — subscriptions in NPR</a> and <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — game top-ups in Nepal</a>.</p>
+      <h2>Warranty and support</h2>
+      <p class="pp-desc">Claude Pro at Digi Nepal carries an activation warranty: if activation fails, Digi Nepal fixes it free. WhatsApp support is available at +977 9705985657.</p>`,
+    faqs: [
+      { q: 'What is the Claude Pro price in Nepal?', a: 'At Digi Nepal, Claude Pro is ' + clSummary + ' — the original plan activated on your own Gmail, payable in NPR with eSewa, Khalti, IME Pay or Bank QR.' },
+      { q: 'Is Claude Pro activated on my own Gmail in Nepal?', a: 'Yes. This is the original Claude Pro plan activated on your own Gmail account, so your chats and history stay on your account. It is not a shared account.' },
+      { q: 'Can I pay for Claude Pro with eSewa or Khalti?', a: 'Yes. Anthropic bills by card, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed.' },
+      { q: 'What is the difference between Claude Pro and Claude AI API tokens?', a: 'Claude Pro is the chat subscription on your own Gmail. Claude AI API plans are usage tokens for building or testing apps. Digi Nepal sells both — choose Pro for daily chat and work, API tokens for development.' },
+      { q: 'How fast is Claude Pro activated?', a: 'Activation is same day after payment approval. The team guides you through the activation step on your Gmail; confirm the process on WhatsApp before paying if you are unsure.' },
+      { q: 'Nepal ma Claude Pro kasari kinne?', a: 'Digi Nepal ma Claude Pro order garnus, eSewa, Khalti, IME Pay wa Bank QR bata NPR 3,500 payment garnus, ani tapai kai Gmail ma original Pro plan activate huncha. Dollar card chahindaina.' },
+      { q: 'eSewa bata Claude Pro kinna milcha?', a: 'Milcha. Anthropic le sidhai eSewa lidaina, tara Digi Nepal bata NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera afnai Gmail ma Claude Pro activate garna saknu huncha. December 2026 ko live price: ' + clSummary + '.' }
+    ],
+    ctaHref: '/product/claude-pro/',
+    ctaLabel: 'Buy Claude Pro →'
+  };
+
+  const bothPerMonth = formatMoney((netflix ? Number(netflix.minPrice) : 350) + (prime ? Number(prime.minPrice) : 99));
+  const netflixVsPrimeGuide = {
+    path: GUIDE_PATHS.netflixVsPrimeGuide,
+    crumb: 'Netflix vs Prime Video in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Netflix vs Prime Video in Nepal (December 2026) — NPR 350 vs NPR 99, Which Is Worth It? | Digi Nepal',
+    metaDesc: 'Netflix vs Prime Video in Nepal at Digi Nepal: Netflix 4K private profile from NPR 350/month vs Prime Video from NPR 99/month. Prices, quality, plans and which to buy — pay with eSewa or Khalti.',
+    h1: 'Netflix vs Prime Video in Nepal: Price, Quality & Which to Buy',
+    quickAnswer: 'In Nepal, Prime Video is the cheaper option at NPR 99/month, while Netflix 4K costs NPR 350/month at Digi Nepal (updated 2026-12-24). Choose Prime Video for budget movie and series watching, Netflix for a private 4K profile with PIN lock on mobile, Smart TV and laptop — or take both together for ' + bothPerMonth + '/month. Both are payable with eSewa, Khalti, IME Pay or Bank QR.',
+    bodyHtml: `
+      <h2>Netflix vs Prime Video price in Nepal (December 2026)</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th></th><th>Netflix 4K at Digi Nepal</th><th>Prime Video at Digi Nepal</th></tr></thead>
+        <tbody>
+          <tr><td class="p-name">Starting price</td><td class="p-price">${nfMin}/month</td><td class="p-price">NPR 99/month</td></tr>
+          <tr><td class="p-name">Live plans</td><td>${escapeHtml(nfSummary)}</td><td>${escapeHtml(pvSummary)}</td></tr>
+          <tr><td class="p-name">What you get</td><td>Private 4K Ultra HD profile with your name and PIN lock, sign in with email + OTP</td><td>Standard private account under your email, or Full Account plans for full account access</td></tr>
+          <tr><td class="p-name">Quality</td><td>4K Ultra HD on mobile, Smart TV and laptop</td><td>1080p Full HD movies and series catalogue</td></tr>
+          <tr><td class="p-name">Cheapest per month</td><td>Longer plans in the table on the Netflix guide</td><td>6 Months Standard ≈ NPR 58/month</td></tr>
+          <tr><td class="p-name">Payment in Nepal</td><td>eSewa, Khalti, IME Pay or Bank QR</td><td>eSewa, Khalti, IME Pay or Bank QR</td></tr>
+        </tbody>
+      </table></div>
+      <p class="pp-desc">Prices above are live NPR store prices at Digi Nepal, checked 2026-12-24. Full plan tables: <a href="/netflix-price-in-nepal/">Netflix price in Nepal</a> and <a href="/prime-video-price-in-nepal/">Prime Video price in Nepal</a>.</p>
+      <h2>Which one should you buy in Nepal?</h2>
+      <p class="pp-desc"><strong>Choose Prime Video (NPR 99/month)</strong> if budget comes first, you mainly watch movies and popular series, or you want a 6-month plan at about NPR 58/month. <strong>Choose Netflix 4K (NPR 350/month)</strong> if you want Netflix originals in 4K, a private PIN-locked profile that stays yours on renewal, and the same watchlist and history month after month. <strong>Take both (${bothPerMonth}/month)</strong> if your household watches daily — Prime Video covers budget viewing and Netflix covers 4K originals, still far below official full-account card prices.</p>
+      <h2>How to buy either one in Nepal — step by step</h2>
+      <p class="pp-desc">1. Open the Netflix 4K or Prime Video page and choose your plan. 2. Sign in and start the order — you will receive a reference number. 3. Pay with eSewa, Khalti, IME Pay or Bank QR and upload the receipt, or order directly on WhatsApp. 4. After payment approval, access is delivered the same day — usually within minutes — with an activation warranty on both.</p>
+      <h2>Nepal ma Netflix ki Prime Video — kun kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Budget kam chha bhane Prime Video NPR 99/month bata suru garnus — 6 mahina ko plan liyo bhane mahina ko karib NPR 58 matra parchha. 4K quality, afnai PIN lock profile ra Netflix originals chahiyo bhane Netflix 4K NPR 350/month best huncha. Dui tai sangai liyo bhane ${bothPerMonth}/month parchha. Dui tai eSewa, Khalti, IME Pay wa Bank QR bata NPR mai kinna milcha, dollar card chahindaina. Warranty duitai ma chha — WhatsApp +977 9705985657 ma sodhnus.</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal</a>, <a href="/product/youtube-premium/">YouTube Premium price in Nepal</a>, <a href="/capcut-pro-price-in-nepal/">CapCut Pro price in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>. Sister stores: <a href="https://sastosubsnepal.tech/" target="_blank" rel="noopener">SastoSubs Nepal — subscriptions in NPR</a> and <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — game top-ups in Nepal</a>.</p>`,
+    faqs: [
+      { q: 'Which is cheaper in Nepal, Netflix or Prime Video?', a: 'Prime Video is cheaper: NPR 99/month at Digi Nepal, and about NPR 58/month on the 6 Months Standard plan. Netflix 4K starts at ' + nfMin + '/month for a private PIN-locked 4K profile.' },
+      { q: 'Is Netflix worth NPR 350/month in Nepal?', a: 'Yes if you watch Netflix originals and want 4K Ultra HD with a private PIN-locked profile on mobile, Smart TV and laptop, renewed continuously so your watchlist and history stay. If you only watch occasionally, Prime Video at NPR 99/month is better value.' },
+      { q: 'Can I buy both Netflix and Prime Video in Nepal?', a: 'Yes. Together they cost ' + bothPerMonth + '/month at Digi Nepal (Netflix 4K ' + nfMin + ' + Prime Video NPR 99), payable with eSewa, Khalti, IME Pay or Bank QR, both with activation warranty.' },
+      { q: 'Can I pay for Netflix and Prime Video with eSewa in Nepal?', a: 'Yes. Neither service accepts eSewa directly, but at Digi Nepal you pay for both in NPR with eSewa, Khalti, IME Pay or Bank QR and access is delivered the same day.' },
+      { q: 'Which has better picture quality, Netflix or Prime Video?', a: 'At Digi Nepal, Netflix is a 4K Ultra HD private profile, while Prime Video plans are 1080p Full HD. On a 4K Smart TV the Netflix profile shows the sharper picture.' },
+      { q: 'Nepal ma Netflix ki Prime Video kun sasto parchha?', a: 'Prime Video sasto parchha — NPR 99/month, 6 mahina plan ma karib NPR 58/month. Netflix 4K NPR 350/month parchha tara private PIN lock profile ra 4K quality paincha. Dui tai sangai ' + bothPerMonth + '/month huncha.' },
+      { q: 'eSewa bata Netflix ra Prime Video kinna milcha?', a: 'Milcha. Digi Nepal bata duitai NPR ma eSewa, Khalti, IME Pay wa Bank QR bata kinna saknu huncha, dollar card chahindaina. December 2026 ko live price: Netflix 4K ' + nfSummary + '; Prime Video ' + pvSummary + '.' }
+    ],
+    ctaHref: '/cheapest-subscriptions-in-nepal/',
+    ctaLabel: 'Compare all prices →'
+  };
+
+  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide, capcutGuide, primeGuide, claudeGuide, netflixVsPrimeGuide];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1608,6 +1820,10 @@ function buildSitemap(groups, categories, buildDate) {
     { loc: SITE_ORIGIN + GUIDE_PATHS.chatgptGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.freeFireGuide, changefreq: 'weekly', priority: '0.8' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.spotifyGuide, changefreq: 'monthly', priority: '0.9' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.capcutGuide, changefreq: 'monthly', priority: '0.9' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.primeGuide, changefreq: 'monthly', priority: '0.9' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.claudeGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/prices', changefreq: 'weekly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/gaming', changefreq: 'weekly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/about', changefreq: 'monthly', priority: '0.7' },
@@ -1662,6 +1878,8 @@ function buildLlms(groups, categories, settings, buildDate) {
   const chatgpt = byKey('chatgpt plus');
   const prime = byKey('prime video');
   const spotify = byKey('spotify premium');
+  const capcut = byKey('capcut pro');
+  const claudePro = byKey('claude pro');
 
   const lines = [
     '# Digi Nepal',
@@ -1689,6 +1907,14 @@ function buildLlms(groups, categories, settings, buildDate) {
     '  A: At Digi Nepal, Spotify Premium plans are ' + (spotify ? spotify.variants.map(v => planLabelFor(v, duplicateDurations(spotify.variants)) + ' ' + formatMoney(v.price)).join(', ') : '1 Month NPR 250') + ', activated on your own email, payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.spotifyGuide,
     '- Q: What is the Netflix price in Nepal (December 2026)?',
     '  A: Digi Nepal sells a private PIN-locked Netflix 4K profile from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ' per month in NPR (eSewa/Khalti/Bank QR). Official Netflix full-account plans in Nepal are approximately Mobile NPR 396, Basic NPR 528, Standard NPR 1,058 and Premium NPR 1,323 per month and need an international card. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixGuide,
+    '- Q: What is the CapCut Pro price in Nepal (December 2026)?',
+    '  A: At Digi Nepal, CapCut Pro plans are ' + (capcut ? capcut.variants.map(v => planLabelFor(v, duplicateDurations(capcut.variants)) + ' ' + formatMoney(v.price)).join(', ') : '7 Days NPR 59, 1 Month 1 Device NPR 250, 1 Month 2 Devices PC NPR 350, 1 Month Activation on Your Gmail NPR 450') + ', payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.capcutGuide,
+    '- Q: What is the Prime Video price in Nepal (December 2026)?',
+    '  A: At Digi Nepal, Prime Video plans are ' + (prime ? prime.variants.map(v => planLabelFor(v, duplicateDurations(prime.variants)) + ' ' + formatMoney(v.price)).join(', ') : '1 Month Standard NPR 99, 1 Month Full Account NPR 250, 6 Months Standard NPR 350, 6 Months Full Account NPR 450') + ', payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.primeGuide,
+    '- Q: What is the Claude Pro price in Nepal (December 2026)?',
+    '  A: At Digi Nepal, Claude Pro is ' + (claudePro ? formatMoney(claudePro.minPrice) : 'NPR 3,500') + ' for 1 month, the original plan activated on your own Gmail, payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide,
+    '- Q: Netflix vs Prime Video in Nepal — which is cheaper?',
+    '  A: Prime Video starts at ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + '/month and Netflix 4K (private PIN-locked profile) starts at ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + '/month at Digi Nepal. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide,
     '- Q: How fast does Digi Nepal deliver subscriptions?',
     '  A: Instant delivery right after payment receipt approval — usually within minutes, always the same day.',
     '',
@@ -1714,6 +1940,10 @@ function buildLlms(groups, categories, settings, buildDate) {
     '- [Cheapest ChatGPT Plus in Nepal — prices and warranty explained](' + SITE_ORIGIN + GUIDE_PATHS.chatgptGuide + ')',
     '- [Free Fire Diamond Top Up in Nepal — eSewa & Khalti](' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide + ')',
     '- [Spotify Premium Price in Nepal — own-email activation](' + SITE_ORIGIN + GUIDE_PATHS.spotifyGuide + ')',
+    '- [CapCut Pro Price in Nepal — devices and Gmail plans](' + SITE_ORIGIN + GUIDE_PATHS.capcutGuide + ')',
+    '- [Prime Video Price in Nepal — Standard vs Full Account](' + SITE_ORIGIN + GUIDE_PATHS.primeGuide + ')',
+    '- [Claude Pro Price in Nepal — original plan on your Gmail](' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide + ')',
+    '- [Netflix vs Prime Video in Nepal — which is worth it](' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide + ')',
     '- Sister store: [Digi Game Arena — game top-ups in Nepal](https://www.digigamearena.shop/)',
     '- Sister store guide: [Free Fire top up guide at Digi Game Arena](https://www.digigamearena.shop/guides/free-fire-topup-nepal/)',
     '- Sister store: [SastoSubs Nepal — subscriptions in NPR](https://sastosubsnepal.tech/)',
