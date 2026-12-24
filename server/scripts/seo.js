@@ -78,7 +78,7 @@ function groupProducts(products) {
     g.variants.sort((a, b) => Number(a.price) - Number(b.price));
     g.minPrice = Math.min(...g.variants.map(v => Number(v.price || 0)));
     g.maxPrice = Math.max(...g.variants.map(v => Number(v.price || 0)));
-    g.stockOut = g.variants.every(v => Number(v.stock_out) === 1);
+    g.stockOut = !g.variants.some(v => variantAvailable(v));
     g.inStock = g.variants.some(v => v.stock === undefined || v.stock === null || Number(v.stock) > 0);
     g.rep = g.variants[0];
     if (g.variants.length > 1) g.name = GROUP_DISPLAY_NAMES[g.key] || familyNameOf(g.name);
@@ -527,6 +527,9 @@ function renderFooter(settings, buildDate) {
         <a href="/prime-video-price-in-nepal/">Prime Video Price in Nepal</a>
         <a href="/claude-pro-price-in-nepal/">Claude Pro Price in Nepal</a>
         <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>
+        <a href="/best-ott-in-nepal/">Best OTT in Nepal</a>
+        <a href="/spotify-vs-youtube-premium-nepal/">Spotify vs YouTube Premium in Nepal</a>
+        <a href="/netflix-household-error-nepal/">Netflix Household Error Fix (Nepal)</a>
       </div>
       <div class="pp-foot-col">
         <h3>Company</h3>
@@ -633,7 +636,9 @@ function buildFaqs(group) {
   const faqs = [
     {
       q: 'How much does ' + name + ' cost in Nepal?',
-      a: name + ' at Digi Nepal starts at ' + formatMoney(group.minPrice) + '. Available plans: ' + planList + '. All prices are in Nepali Rupees (NPR).'
+      a: group.stockOut
+        ? name + ' is currently Sold Out at Digi Nepal, so it cannot be ordered right now. Last listed plans (for reference only): ' + planList + '. Message WhatsApp +977 9705985657 to ask about restock.'
+        : name + ' at Digi Nepal starts at ' + formatMoney(group.minPrice) + '. Available plans: ' + planList + '. All prices are in Nepali Rupees (NPR).'
     },
     {
       q: 'How do I pay for ' + name + '?',
@@ -641,11 +646,13 @@ function buildFaqs(group) {
     },
     {
       q: 'How fast will I get my ' + name + '?',
-      a: 'Delivery is instant after your payment is approved — most orders are delivered within minutes, and always the same day. You can track order status in your Digi Nepal account.'
+      a: group.stockOut
+        ? name + ' is Sold Out right now, so there is no delivery until it is restocked. Message WhatsApp +977 9705985657 and we will tell you when it is back.'
+        : 'Delivery is instant after your payment is approved — most orders are delivered within minutes, and always the same day. You can track order status in your Digi Nepal account.'
     },
     {
       q: 'Does ' + name + ' come with a warranty?',
-      a: 'Yes. ' + name + ' includes an activation warranty — if access fails or is blocked, Digi Nepal re-activates or replaces it free of charge. WhatsApp support is available at +977 9705985657.'
+      a: (group.stockOut ? 'When it is back in stock, yes. ' : 'Yes. ') + name + ' includes an activation warranty — if access fails or is blocked, Digi Nepal re-activates or replaces it free of charge. WhatsApp support is available at +977 9705985657.'
     }
   ];
   if (baseKey(name) === '.com domain' && Number(group.rep.original_price) > 0) {
@@ -661,6 +668,9 @@ function whatsappOrderUrl(group, settings) {
   const rep = group.rep;
   const dupes = duplicateDurations(group.variants);
   const plan = planLabelFor(rep, dupes);
+  if (group.stockOut) {
+    return 'https://wa.me/' + settings.whatsapp + '?text=' + encodeURIComponent('Namaste Digi Nepal, ' + rep.name + ' sold out dekhiyo. Restock kahile huncha, jankari dinus na. Dhanyabad!');
+  }
   const lines = [
     '*🛒 New Order — Digi Nepal*',
     '━━━━━━━━━━━━━━━',
@@ -697,7 +707,7 @@ function buildProductPage(group, siblings, settings, buildDate, productReviews) 
 
   const title = name + ' Price in Nepal — Buy ' + name + ' | Digi Nepal';
   const snippet = description.length > 118 ? description.slice(0, 118).replace(/\s+\S*$/, '') + '…' : description;
-  const metaDesc = (name + ' price in Nepal — from ' + formatMoney(group.minPrice) + ' at Digi Nepal. ' + snippet + ' Instant delivery, activation warranty. Pay with eSewa, Khalti, IME Pay or Bank QR.').slice(0, 300);
+  const metaDesc = (group.stockOut ? name + ' price in Nepal — currently Sold Out at Digi Nepal (last listed from ' + formatMoney(group.minPrice) + '). Message WhatsApp for restock. ' + snippet : name + ' price in Nepal — from ' + formatMoney(group.minPrice) + ' at Digi Nepal. ' + snippet + ' Instant delivery, activation warranty. Pay with eSewa, Khalti, IME Pay or Bank QR.').slice(0, 300);
 
   const offerItems = group.variants.map(v => ({
     '@type': 'Offer',
@@ -853,18 +863,18 @@ ${head}
           ${ratingVal > 0 ? '<div class="pp-rating" aria-label="Rated ' + ratingVal.toFixed(1) + ' out of 5"><span class="stars" aria-hidden="true">★★★★★</span><span>' + ratingVal.toFixed(1) + ' / 5</span></div>' : ''}
           <p class="pp-from"><span>${group.variants.length > 1 ? 'Starting from' : 'Price in Nepal'}</span> <strong>${escapeHtml(formatMoney(group.minPrice))}</strong>${repSaving ? ' <span class="was">' + escapeHtml(formatMoney(rep.original_price)) + '</span> <span class="save-pill">Save ' + repSaving.percent + '%</span>' : ''}${group.variants.length > 1 ? ' <span>· ' + group.variants.length + ' plans</span>' : ''}</p>
           <ul class="pp-trust-row" aria-label="Purchase highlights">
-            <li>⚡ Instant delivery</li>
+            <li>${group.stockOut ? '⛔ Sold Out — ask on WhatsApp for restock' : '⚡ Instant delivery'}</li>
             <li>💳 eSewa · Khalti · Bank QR</li>
             <li>🛡️ Activation warranty</li>
           </ul>
           <div class="cta-row">
-            <a class="btn btn-buy" href="${buyUrl}">Buy ${escapeHtml(name)} →</a>
-            <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">Order via WhatsApp</a>
+            ${group.stockOut ? '<span class="btn btn-buy is-disabled" aria-disabled="true">Sold Out</span>' : '<a class="btn btn-buy" href="' + buyUrl + '">Buy ' + escapeHtml(name) + ' →</a>'}
+            <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">${group.stockOut ? 'Ask restock on WhatsApp' : 'Order via WhatsApp'}</a>
           </div>
         </div>
       </section>
 
-      <p class="pp-quick"><strong>Quick answer:</strong> Digi Nepal (Pokhara, Nepal) sells ${escapeHtml(name)} in Nepal from ${escapeHtml(formatMoney(group.minPrice))} — pay in NPR with eSewa, Khalti, IME Pay or Bank QR, activated the same day after payment approval, with an activation warranty.</p>
+      <p class="pp-quick"><strong>Quick answer:</strong> ${group.stockOut ? escapeHtml(name) + ' is currently Sold Out at Digi Nepal (last listed from ' + escapeHtml(formatMoney(group.minPrice)) + ') and cannot be ordered right now — message WhatsApp +977 9705985657 for restock.' : 'Digi Nepal (Pokhara, Nepal) sells ' + escapeHtml(name) + ' in Nepal from ' + escapeHtml(formatMoney(group.minPrice)) + ' — pay in NPR with eSewa, Khalti, IME Pay or Bank QR, activated the same day after payment approval, with an activation warranty.'}</p>
       <p class="pp-desc">${escapeHtml(description)}</p>
 
       <h2>${escapeHtml(name)} plans &amp; prices in Nepal</h2>
@@ -876,7 +886,7 @@ ${head}
 
       <h2>Delivery, payment &amp; warranty</h2>
       <div class="facts">
-        <div class="fact"><b>⚡ Instant delivery</b><span>Delivered right after your payment receipt is approved — usually within minutes.</span></div>
+        ${group.stockOut ? '<div class="fact"><b>⛔ Sold Out</b><span>Currently unavailable — no delivery until restock. Ask on WhatsApp +977 9705985657.</span></div>' : '<div class="fact"><b>⚡ Instant delivery</b><span>Delivered right after your payment receipt is approved — usually within minutes.</span></div>'}
         <div class="fact"><b>💳 Pay in NPR locally</b><span>eSewa, Khalti, IME Pay or any Nepali Bank QR / transfer. No dollar card needed.</span></div>
         <div class="fact"><b>🛡️ Activation warranty</b><span>Free re-activation or replacement if access is blocked during your warranty period.</span></div>
         <div class="fact"><b>💬 Local WhatsApp support</b><span>Real support in Nepal any time at +977 9705985657.</span></div>
@@ -903,8 +913,8 @@ ${head}
   ${renderFooter(settings, buildDate)}
   <div class="pp-mob-bar" aria-label="Quick order actions">
     <div class="pp-mob-price"><small>${group.variants.length > 1 ? 'From' : 'Price'}</small><strong>${escapeHtml(formatMoney(group.minPrice))}</strong></div>
-    <a class="btn btn-buy" href="${buyUrl}">Buy Now →</a>
-    <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">WhatsApp</a>
+    ${group.stockOut ? '<span class="btn btn-buy is-disabled" aria-disabled="true">Sold Out</span>' : '<a class="btn btn-buy" href="' + buyUrl + '">Buy Now →</a>'}
+    <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">${group.stockOut ? 'Restock?' : 'WhatsApp'}</a>
   </div>
   <script src="/theme.js?v=110"></script>
 </body>
@@ -1072,7 +1082,7 @@ const HUB_PATH = '/cheapest-subscriptions-in-nepal/';
 function buildHubPage(groups, categories, settings, buildDate) {
   const pageUrl = SITE_ORIGIN + HUB_PATH;
   const byPrice = [...groups].sort((a, b) => Number(a.minPrice) - Number(b.minPrice));
-  const cheapest = byPrice[0];
+  const cheapest = byPrice.find(g => !g.stockOut) || byPrice[0];
   const netflix = groups.find(g => baseKey(g.name) === 'netflix 4k');
   const prime = groups.find(g => baseKey(g.name) === 'prime video');
 
@@ -1145,7 +1155,7 @@ function buildHubPage(groups, categories, settings, buildDate) {
       '<td class="p-cat">' + (g.category_name ? '<a href="/category/' + slugifySimple(g.category_name) + '/" style="text-decoration:none">' + escapeHtml(g.category_name) + '</a>' : '') + '</td>' +
       '<td>' + (rangeLabel ? escapeHtml(rangeLabel) + ' · ' : '') + g.variants.length + (g.variants.length > 1 ? ' plans' : ' plan') + '</td>' +
       '<td class="p-price">' + escapeHtml(formatMoney(g.minPrice)) + '</td>' +
-      '<td>' + (bestPct ? '<span class="p-save">Save up to ' + bestPct + '%</span>' : '') + '</td>' +
+      '<td>' + (g.stockOut ? '<span class="p-save">Sold Out</span>' : (bestPct ? '<span class="p-save">Save up to ' + bestPct + '%</span>' : '')) + '</td>' +
       '<td><a class="p-view" href="/product/' + g.slug + '/">View →</a></td>' +
       '</tr>';
   }).join('\n        ');
@@ -1155,7 +1165,7 @@ function buildHubPage(groups, categories, settings, buildDate) {
   ).join('');
 
   const faqHtml = faqs.map(f => '<details><summary>' + escapeHtml(f.q) + '</summary><p>' + escapeHtml(f.a) + '</p></details>').join('\n        ');
-  const pillsHtml = groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — from ' + escapeHtml(formatMoney(g.minPrice)) + '</a>').join('');
+  const pillsHtml = groups.map(g => '<a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + ' — from ' + escapeHtml(formatMoney(g.minPrice)) + (g.stockOut ? ' · Sold Out' : '') + '</a>').join('');
 
   const head = renderHead({
     title,
@@ -1198,7 +1208,7 @@ ${head}
           </tbody>
         </table>
       </div>
-      <p class="pp-desc">Prices are the live store prices in Nepali Rupees and update automatically with our catalogue. Tap any subscription to compare every plan, per-month rate, and warranty coverage.</p>
+      <p class="pp-desc">Prices are the live store prices in Nepali Rupees and update automatically with our catalogue. Items marked Sold Out cannot be ordered right now — message WhatsApp for restock. Tap any subscription to compare every plan, per-month rate, and warranty coverage.</p>
 
       <h2>Helpful guides for Nepal buyers</h2>
       <div class="more">
@@ -1211,6 +1221,9 @@ ${head}
         <a href="/prime-video-price-in-nepal/">Prime Video price in Nepal — Standard &amp; Full Account plans</a>
         <a href="/claude-pro-price-in-nepal/">Claude Pro price in Nepal — original plan on your Gmail</a>
         <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal — which is worth it?</a>
+        <a href="/best-ott-in-nepal/">Best OTT in Nepal — Netflix, Prime Video &amp; YouTube Premium compared</a>
+        <a href="/spotify-vs-youtube-premium-nepal/">Spotify vs YouTube Premium in Nepal — NPR 250 vs NPR 150</a>
+        <a href="/netflix-household-error-nepal/">Netflix household error in Nepal — how to fix it</a>
         <a href="https://www.digigamearena.shop/guides/free-fire-topup-nepal/">Free Fire top up guide at Digi Game Arena</a>
         <a href="https://sastosubsnepal.tech/">SastoSubs Nepal — more subscriptions</a>
       </div>
@@ -1252,7 +1265,10 @@ const GUIDE_PATHS = {
   capcutGuide: '/capcut-pro-price-in-nepal/',
   primeGuide: '/prime-video-price-in-nepal/',
   claudeGuide: '/claude-pro-price-in-nepal/',
-  netflixVsPrimeGuide: '/netflix-vs-prime-video-nepal/'
+  netflixVsPrimeGuide: '/netflix-vs-prime-video-nepal/',
+  bestOttGuide: '/best-ott-in-nepal/',
+  spotifyVsYoutubeGuide: '/spotify-vs-youtube-premium-nepal/',
+  netflixHouseholdGuide: '/netflix-household-error-nepal/'
 };
 
 function buildGuidePage(guide, settings, buildDate) {
@@ -1309,7 +1325,10 @@ function buildGuidePage(guide, settings, buildDate) {
     { path: GUIDE_PATHS.capcutGuide, label: 'CapCut Pro price in Nepal' },
     { path: GUIDE_PATHS.primeGuide, label: 'Prime Video price in Nepal' },
     { path: GUIDE_PATHS.claudeGuide, label: 'Claude Pro price in Nepal' },
-    { path: GUIDE_PATHS.netflixVsPrimeGuide, label: 'Netflix vs Prime Video in Nepal' }
+    { path: GUIDE_PATHS.netflixVsPrimeGuide, label: 'Netflix vs Prime Video in Nepal' },
+    { path: GUIDE_PATHS.bestOttGuide, label: 'Best OTT in Nepal' },
+    { path: GUIDE_PATHS.spotifyVsYoutubeGuide, label: 'Spotify vs YouTube Premium in Nepal' },
+    { path: GUIDE_PATHS.netflixHouseholdGuide, label: 'Netflix household error fix (Nepal)' }
   ].filter(g => g.path !== guide.path).map(g => '<a href="' + g.path + '">' + g.label + '</a>').join('');
 
   return `<!doctype html>
@@ -1352,7 +1371,7 @@ ${head}
 `;
 }
 
-function buildGuides(groups) {
+function buildGuides(groups, settings) {
   const byKey = k => groups.find(g => baseKey(g.name) === k);
   const netflix = byKey('netflix 4k');
   const spotify = byKey('spotify premium');
@@ -1362,10 +1381,13 @@ function buildGuides(groups) {
   const capcut = byKey('capcut pro');
   const claudePro = byKey('claude pro');
 
+  const waNumber = (settings && settings.whatsapp) || '9779705985657';
+  const waCell = (name, price) => '<td><a class="p-view" href="https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai ' + name + (price ? ' (' + price + ')' : '') + ' order garna man chha. Payment details pathaidinus na.') + '" target="_blank" rel="noopener">WhatsApp Order</a></td>';
   const priceRows = [netflix, chatgpt, spotify, youtube, prime].filter(Boolean).map(g =>
-    '<tr><td class="p-name"><a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + '</a></td>' +
+    '<tr><td class="p-name"><a href="/product/' + g.slug + '/">' + escapeHtml(g.name) + '</a>' + (g.stockOut ? ' · Sold Out' : '') + '</td>' +
     '<td class="p-price">from ' + escapeHtml(formatMoney(g.minPrice)) + '</td>' +
-    '<td><a class="p-view" href="/product/' + g.slug + '/">See plans →</a></td></tr>').join('\n        ');
+    '<td><a class="p-view" href="/product/' + g.slug + '/">See plans →</a></td>' +
+    (g.stockOut ? '<td>Sold Out</td>' : waCell(g.name, 'from ' + formatMoney(g.minPrice))) + '</tr>').join('\n        ');
 
   const payGuide = {
     path: GUIDE_PATHS.payGuide,
@@ -1384,7 +1406,7 @@ function buildGuides(groups) {
       <p class="pp-desc">A local store like Digi Nepal buys and manages the subscriptions so you pay in NPR using the wallet already on your phone — eSewa, Khalti, IME Pay or Bank QR. No dollar card, no yearly cap problem, and every Digi Nepal order is covered by an activation warranty.</p>
       <h2>Live prices in Nepal when you pay with eSewa or Khalti</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Subscription</th><th>Price (NPR)</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Subscription</th><th>Price (NPR)</th><th>Plans</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${priceRows}
         </tbody>
@@ -1405,7 +1427,7 @@ function buildGuides(groups) {
   const cgRows = cgVariants.map(v => {
     const tail = (String(v.name).match(/\(([^)]+)\)/) || [])[1] || planLabelFor(v, duplicateDurations(cgVariants));
     const note = /without/i.test(tail) ? 'Stable account, sold without warranty — no replacement or refund if access is blocked.' : 'Covered by a 30-day activation warranty — free re-activation or replacement if access fails.';
-    return '<tr><td class="p-name">' + escapeHtml(tail) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + ' / month</td><td>' + escapeHtml(note) + '</td></tr>';
+    return '<tr><td class="p-name">' + escapeHtml(tail) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + ' / month</td><td>' + escapeHtml(note) + '</td>' + waCell('ChatGPT Plus ' + tail, formatMoney(v.price) + '/month') + '</tr>';
   }).join('\n        ');
 
   const chatgptGuide = {
@@ -1419,7 +1441,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>ChatGPT Plus prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price</th><th>What it means</th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price</th><th>What it means</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${cgRows}
         </tbody>
@@ -1446,7 +1468,7 @@ function buildGuides(groups) {
   const nfRows = nfVariants.map(v => {
     const months = durationMonths(v);
     const perMo = months > 1 ? ' (≈ ' + formatMoney(Math.round(Number(v.price) / months)) + '/mo)' : '';
-    return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, nfDupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + escapeHtml(perMo) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td></tr>';
+    return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, nfDupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + escapeHtml(perMo) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td>' + waCell('Netflix 4K ' + planLabelFor(v, nfDupes), formatMoney(v.price)) + '</tr>';
   }).join('\n        ');
   const nfMin = netflix ? formatMoney(netflix.minPrice) : 'NPR 350';
   const nfSummary = nfVariants.length
@@ -1464,7 +1486,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>Netflix 4K prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Order</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${nfRows}
         </tbody>
@@ -1561,7 +1583,7 @@ function buildGuides(groups) {
   const spRows = spVariants.map(v => {
     const months = durationMonths(v);
     const perMo = months > 1 ? ' (≈ ' + formatMoney(Math.round(Number(v.price) / months)) + '/mo)' : '';
-    return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, spDupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + escapeHtml(perMo) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td></tr>';
+    return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, spDupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + escapeHtml(perMo) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td>' + waCell('Spotify Premium ' + planLabelFor(v, spDupes), formatMoney(v.price)) + '</tr>';
   }).join('\n        ');
   const spMin = spotify ? formatMoney(spotify.minPrice) : 'NPR 250';
   const spSummary = spVariants.length
@@ -1579,7 +1601,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>Spotify Premium prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Order</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${spRows}
         </tbody>
@@ -1619,7 +1641,7 @@ function buildGuides(groups) {
     return variants.map(v => {
       const months = durationMonths(v);
       const perMonth = months >= 1 ? formatMoney(Math.round(Number(v.price) / months)) + '/mo' : '7-day trial';
-      return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, dupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + '</td><td>' + escapeHtml(perMonth) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td></tr>';
+      return '<tr><td class="p-name">' + escapeHtml(planLabelFor(v, dupes)) + '</td><td class="p-price">' + escapeHtml(formatMoney(v.price)) + '</td><td>' + escapeHtml(perMonth) + '</td><td><a class="p-view" href="/#product=' + encodeURIComponent(v.id) + '">Order →</a></td>' + waCell((group ? group.name + ' ' : '') + planLabelFor(v, dupes), formatMoney(v.price)) + '</tr>';
     }).join('\n        ');
   };
   const variantSummary = (group, fallback) => {
@@ -1641,7 +1663,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>CapCut Pro prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th>Order</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${variantRows(capcut)}
         </tbody>
@@ -1685,7 +1707,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>Prime Video prices in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th>Order</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${variantRows(prime)}
         </tbody>
@@ -1729,7 +1751,7 @@ function buildGuides(groups) {
     bodyHtml: `
       <h2>Claude Pro price in Nepal at Digi Nepal</h2>
       <div class="table-wrap"><table class="prices">
-        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th>Plan</th><th>Price (NPR)</th><th>Per month</th><th>Order</th><th>WhatsApp Order</th></tr></thead>
         <tbody>
         ${variantRows(claudePro)}
         </tbody>
@@ -1804,7 +1826,135 @@ function buildGuides(groups) {
     ctaLabel: 'Compare all prices →'
   };
 
-  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide, capcutGuide, primeGuide, claudeGuide, netflixVsPrimeGuide];
+  /* ---- Batch 3 guides (2026-12-24): OTT comparison, Spotify vs
+         YouTube Premium, Netflix household error. Prices are the
+         live catalogue minima with checked fallbacks: Netflix
+         NPR 350, Prime Video NPR 99, YouTube Premium NPR 150,
+         Spotify Premium NPR 250. ---- */
+  const ytMin = youtube ? formatMoney(youtube.minPrice) : 'NPR 150';
+  const ottRows = [
+    { name: 'Prime Video', price: (prime ? formatMoney(prime.minPrice) : 'NPR 99') + '/month', best: 'Budget movies & series (1080p)', href: '/prime-video-price-in-nepal/' },
+    { name: 'YouTube Premium', price: ytMin + '/month', best: 'Ad-free YouTube + YouTube Music', href: '/product/youtube-premium/' },
+    { name: 'Netflix 4K (private profile)', price: nfMin + '/month', best: 'Netflix originals in 4K, PIN-locked profile', href: '/netflix-price-in-nepal/' }
+  ].map(r => '<tr><td class="p-name"><a href="' + r.href + '">' + escapeHtml(r.name) + '</a></td><td class="p-price">' + escapeHtml(r.price) + '</td><td>' + escapeHtml(r.best) + '</td>' + waCell(r.name, r.price) + '</tr>').join('\n        ');
+
+  const bestOttGuide = {
+    path: GUIDE_PATHS.bestOttGuide,
+    crumb: 'Best OTT in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Best OTT in Nepal (December 2026) — Netflix NPR 350 vs Prime Video NPR 99 vs YouTube Premium NPR 150 | Digi Nepal',
+    metaDesc: 'Best OTT in Nepal compared at Digi Nepal: Prime Video from NPR 99/month, YouTube Premium NPR 150/month and Netflix 4K private profile NPR 350/month. Pay with eSewa, Khalti or Bank QR.',
+    h1: 'Best OTT in Nepal: Netflix, Prime Video & YouTube Premium Compared',
+    quickAnswer: 'The best OTT in Nepal depends on budget and what you watch (updated 2026-12-24): Prime Video from NPR 99/month is the cheapest for movies and series, YouTube Premium at ' + ytMin + '/month is best if you live on YouTube and music, and Netflix 4K at ' + nfMin + '/month is best for Netflix originals in 4K on a private PIN-locked profile. All three are payable in NPR at Digi Nepal with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed.',
+    bodyHtml: `
+      <h2>Best OTT prices in Nepal (December 2026)</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>OTT</th><th>Price at Digi Nepal</th><th>Best for</th><th>WhatsApp Order</th></tr></thead>
+        <tbody>
+        ${ottRows}
+        </tbody>
+      </table></div>
+      <p class="pp-desc">Prices are live NPR store prices at Digi Nepal. Full plan tables: <a href="/netflix-price-in-nepal/">Netflix price in Nepal</a>, <a href="/prime-video-price-in-nepal/">Prime Video price in Nepal</a> and <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>.</p>
+      <h2>Which OTT should you buy in Nepal?</h2>
+      <p class="pp-desc"><strong>Prime Video (NPR 99/month)</strong> if budget comes first — a large movies and series catalogue in 1080p Full HD, and the 6 Months Standard plan works out to about NPR 58/month. <strong>YouTube Premium (${ytMin}/month)</strong> if most of your screen time is YouTube: no ads, background play, downloads and YouTube Music included. <strong>Netflix 4K (${nfMin}/month)</strong> if you want Netflix originals in 4K Ultra HD with your own PIN-locked profile on mobile, Smart TV and laptop, renewed continuously so your watchlist stays.</p>
+      <h2>Can you combine OTTs cheaply in Nepal?</h2>
+      <p class="pp-desc">Yes. Prime Video + YouTube Premium covers budget series plus ad-free YouTube and music, while Netflix + Prime Video covers originals plus a budget catalogue. Because all are paid in NPR with eSewa or Khalti at Digi Nepal, there is no dollar card or yearly cap problem — see <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">how to pay without a dollar card</a>.</p>
+      <h2>Nepal ma kun OTT kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Budget kam chha bhane Prime Video NPR 99/month bata suru garnus. Dinbhari YouTube herne ra gana sunne ho bhane YouTube Premium ${ytMin}/month best huncha — ad hudaina, background ma pani bajcha. Netflix originals 4K ma, afnai PIN lock profile ma herna chahiyo bhane Netflix 4K ${nfMin}/month kinus. Sabai eSewa, Khalti, IME Pay wa Bank QR bata NPR mai kinna milcha, dollar card chahindaina.</p>
+      <h2>नेपालमा कुन OTT किन्ने? (नेपाली)</h2>
+      <p class="pp-desc">बजेट कम छ भने Prime Video महिनाको NPR 99 बाट सुरु गर्नुहोस्। धेरै YouTube हेर्ने र गाना सुन्ने हो भने YouTube Premium ${ytMin}/महिना राम्रो हुन्छ। Netflix का ओरिजिनल सिरिज 4K मा आफ्नै PIN लक प्रोफाइलमा हेर्न चाहियो भने Netflix 4K ${nfMin}/महिना किन्नुहोस्। सबै eSewa, Khalti वा Bank QR बाट रुपैयाँमै किन्न मिल्छ।</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/spotify-vs-youtube-premium-nepal/">Spotify vs YouTube Premium in Nepal</a>, <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>.</p>`,
+    faqs: [
+      { q: 'What is the best OTT in Nepal?', a: 'For budget viewing, Prime Video from NPR 99/month. For YouTube and music, YouTube Premium at ' + ytMin + '/month. For Netflix originals in 4K, Netflix 4K private profile at ' + nfMin + '/month. All are available at Digi Nepal payable with eSewa, Khalti, IME Pay or Bank QR.' },
+      { q: 'What is the cheapest OTT in Nepal?', a: 'Prime Video at NPR 99/month at Digi Nepal is the cheapest of the three, and its 6 Months Standard plan works out to about NPR 58/month.' },
+      { q: 'Can I pay for OTT subscriptions with eSewa in Nepal?', a: 'Yes. Netflix, Prime Video and YouTube do not accept eSewa directly, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and access is delivered the same day after payment approval.' },
+      { q: 'Nepal ma sabaibhanda sasto OTT kun ho?', a: 'Prime Video sabaibhanda sasto chha — NPR 99/month, 6 mahina plan ma karib NPR 58/month. YouTube Premium ' + ytMin + '/month ra Netflix 4K ' + nfMin + '/month parchha Digi Nepal ma.' },
+      { q: 'नेपालमा सबैभन्दा सस्तो OTT कुन हो?', a: 'Prime Video सबैभन्दा सस्तो छ — महिनाको NPR 99, ६ महिनाको प्लानमा करिब NPR 58/महिना। YouTube Premium ' + ytMin + '/महिना र Netflix 4K ' + nfMin + '/महिना पर्छ Digi Nepal मा।' }
+    ],
+    ctaHref: '/cheapest-subscriptions-in-nepal/',
+    ctaLabel: 'Compare all prices →'
+  };
+
+  const spotifyVsYoutubeGuide = {
+    path: GUIDE_PATHS.spotifyVsYoutubeGuide,
+    crumb: 'Spotify vs YouTube Premium in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Spotify vs YouTube Premium in Nepal (December 2026) — NPR 250 vs NPR 150, Which Is Worth It? | Digi Nepal',
+    metaDesc: 'Spotify Premium NPR 250/month vs YouTube Premium NPR 150/month in Nepal at Digi Nepal. Music, ad-free video, own-email activation and which to buy — pay with eSewa or Khalti.',
+    h1: 'Spotify vs YouTube Premium in Nepal: Price & Which to Buy',
+    quickAnswer: 'In Nepal, YouTube Premium is cheaper at ' + ytMin + '/month and includes ad-free YouTube plus YouTube Music, while Spotify Premium costs ' + spMin + '/month at Digi Nepal and is activated on your own email so your playlists stay yours (updated 2026-12-24). Choose YouTube Premium for video + music value, Spotify for a pure music library and playlists. Both are payable with eSewa, Khalti, IME Pay or Bank QR.',
+    bodyHtml: `
+      <h2>Spotify vs YouTube Premium price in Nepal (December 2026)</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th></th><th>Spotify Premium at Digi Nepal</th><th>YouTube Premium at Digi Nepal</th><th>WhatsApp Order</th></tr></thead>
+        <tbody>
+          <tr><td class="p-name">Starting price</td><td class="p-price">${spMin}/month</td><td class="p-price">${ytMin}/month</td>${waCell('Spotify Premium vs YouTube Premium', spMin + ' vs ' + ytMin)}</tr>
+          <tr><td class="p-name">What you get</td><td>Ad-free music, offline downloads, unlimited skips on your own email</td><td>Ad-free YouTube, background play, downloads + YouTube Music</td><td></td></tr>
+          <tr><td class="p-name">Best for</td><td>Playlists, Liked Songs and a pure music library</td><td>Daily YouTube watchers who also want music</td><td></td></tr>
+          <tr><td class="p-name">Payment in Nepal</td><td>eSewa, Khalti, IME Pay or Bank QR</td><td>eSewa, Khalti, IME Pay or Bank QR</td><td></td></tr>
+        </tbody>
+      </table></div>
+      <p class="pp-desc">Live Spotify plans: ${escapeHtml(spSummary)}. Full details: <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal</a> and <a href="/product/youtube-premium/">YouTube Premium price in Nepal</a>.</p>
+      <h2>Which one should you buy in Nepal?</h2>
+      <p class="pp-desc"><strong>Choose YouTube Premium (${ytMin}/month)</strong> if ads on YouTube bother you daily — you also get YouTube Music, so one payment covers video and music. <strong>Choose Spotify Premium (${spMin}/month)</strong> if your playlists and Liked Songs are on Spotify and you want Premium activated on your own email with nothing moving accounts. Longer Spotify plans work out cheaper per month — see the plan table on the Spotify guide.</p>
+      <h2>Nepal ma Spotify ki YouTube Premium — kun kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Sasto ra video + gana duitai chahiyo bhane YouTube Premium ${ytMin}/month kinus — YouTube ma ad hudaina, YouTube Music pani sangai auchha. Playlist ra Liked Songs Spotify mai chha bhane Spotify Premium ${spMin}/month kinus, tapai kai email ma activate huncha. Dui tai eSewa, Khalti, IME Pay wa Bank QR bata NPR mai kinna milcha.</p>
+      <h2>नेपालमा Spotify कि YouTube Premium किन्ने? (नेपाली)</h2>
+      <p class="pp-desc">सस्तोमा भिडियो र गाना दुवै चाहियो भने YouTube Premium ${ytMin}/महिना किन्नुहोस्। प्लेलिस्ट Spotify मा छ भने Spotify Premium ${spMin}/महिना आफ्नै इमेलमा एक्टिभेट हुन्छ। दुवै eSewa, Khalti वा Bank QR बाट रुपैयाँमै किन्न मिल्छ।</p>
+      <h2>Related prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/best-ott-in-nepal/">best OTT in Nepal</a>, <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>.</p>`,
+    faqs: [
+      { q: 'Which is cheaper in Nepal, Spotify or YouTube Premium?', a: 'YouTube Premium is cheaper at ' + ytMin + '/month at Digi Nepal. Spotify Premium starts at ' + spMin + '/month, activated on your own email.' },
+      { q: 'Does YouTube Premium include music?', a: 'Yes. YouTube Premium includes YouTube Music, plus ad-free YouTube, background play and downloads — which is why it is strong value at ' + ytMin + '/month in Nepal.' },
+      { q: 'Is Spotify Premium activated on my own email in Nepal?', a: 'Yes. At Digi Nepal, Spotify Premium is activated on your own email, so your playlists, Liked Songs and history stay on your account.' },
+      { q: 'Can I pay for Spotify or YouTube Premium with eSewa?', a: 'Yes. Neither accepts eSewa directly in Nepal, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and activation is same day after payment approval.' },
+      { q: 'Nepal ma Spotify ki YouTube Premium kun sasto?', a: 'YouTube Premium sasto chha — ' + ytMin + '/month, gana pani sangai auchha. Spotify Premium ' + spMin + '/month parchha tara afnai email ma activate huncha, playlist haraudaina.' },
+      { q: 'नेपालमा Spotify कि YouTube Premium सस्तो?', a: 'YouTube Premium सस्तो छ — ' + ytMin + '/महिना। Spotify Premium ' + spMin + '/महिना पर्छ तर आफ्नै इमेलमा एक्टिभेट हुन्छ।' }
+    ],
+    ctaHref: '/spotify-premium-price-in-nepal/',
+    ctaLabel: 'See Spotify plans →'
+  };
+
+  const netflixHouseholdGuide = {
+    path: GUIDE_PATHS.netflixHouseholdGuide,
+    crumb: 'Netflix household error in Nepal',
+    datePublished: '2026-12-24',
+    title: 'Netflix Household Error in Nepal (December 2026) — “Your device isn’t part of this Netflix Household” Fix | Digi Nepal',
+    metaDesc: 'Fix the Netflix household error in Nepal: check your profile, turn off VPN, use the temporary access code, and when to message Digi Nepal on WhatsApp. Netflix 4K from NPR 350/month.',
+    h1: 'Netflix Household Error in Nepal: Why It Happens & How to Fix It',
+    quickAnswer: 'The Netflix message “Your device isn’t part of this Netflix Household” appears when Netflix thinks your TV or device is outside the account household. In Nepal, first check you are on your own profile, turn off any VPN, restart the app/TV, and use the temporary access code if Netflix offers it. Digi Nepal Netflix 4K customers (from ' + nfMin + '/month) should message WhatsApp +977 9705985657 before changing household settings, so support can fix it under warranty.',
+    bodyHtml: `
+      <h2>Why does Netflix show the household error?</h2>
+      <p class="pp-desc">Netflix limits one account to one household. A new Smart TV, a changed home Wi-Fi/router, travel, or a VPN can make Netflix think the device is in a different household, so it blocks playback on that TV and offers options like “Watch temporarily” or updating the household. It does not mean your plan has expired.</p>
+      <h2>How to fix it — step by step</h2>
+      <p class="pp-desc">1. Confirm you opened <strong>your own profile</strong> (your name, PIN lock) — not another profile on the account. 2. Turn <strong>VPN off</strong> completely and restart the Netflix app or TV. 3. If Netflix offers a <strong>temporary access code</strong> (“Watch temporarily”), use it — it is sent to the account email/phone. 4. On mobile or laptop the same profile usually keeps working; household checks mainly target TVs. 5. Do <strong>not</strong> update the Netflix Household or change account email/password yourself if the account is not yours — that can lock other profiles. 6. Digi Nepal customers: screenshot the error and message <a href="https://wa.me/${waNumber}" target="_blank" rel="noopener">WhatsApp +977 9705985657</a>; access problems during your plan are fixed free under the activation warranty.</p>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Netflix 4K at Digi Nepal</th><th>Price</th><th>WhatsApp Order</th></tr></thead>
+        <tbody>
+          <tr><td class="p-name">Private PIN-locked 4K profile (1 Month)</td><td class="p-price">${nfMin}/month</td>${waCell('Netflix 4K 1 Month', nfMin)}</tr>
+        </tbody>
+      </table></div>
+      <p class="pp-desc">All live plans: ${escapeHtml(nfSummary)}. See <a href="/netflix-price-in-nepal/">Netflix price in Nepal</a> for the full table.</p>
+      <h2>Netflix household error kasari fix garne? (Roman Nepali)</h2>
+      <p class="pp-desc">TV ma “Your device isn’t part of this Netflix Household” ayo bhane pahila afnai profile khuleko chha ki check garnus, VPN off garnus, ani app/TV restart garnus. Netflix le temporary access code dincha bhane tyo use garnus. Account tapai ko hoina bhane household setting afai change nagarnus — Digi Nepal bata kinneko ho bhane error ko screenshot WhatsApp +977 9705985657 ma pathaidinus, warranty bhitra free ma fix garinchha.</p>
+      <h2>Netflix household error कसरी ठीक गर्ने? (नेपाली)</h2>
+      <p class="pp-desc">TV मा household error आयो भने पहिला आफ्नै प्रोफाइल खुलेको छ कि हेर्नुहोस्, VPN बन्द गर्नुहोस् र app/TV restart गर्नुहोस्। Temporary access code आयो भने त्यो प्रयोग गर्नुहोस्। Digi Nepal बाट किन्नुभएको हो भने error को screenshot WhatsApp +977 9705985657 मा पठाउनुहोस् — warranty भित्र निःशुल्क ठीक गरिन्छ।</p>
+      <h2>Related guides</h2>
+      <p class="pp-desc">Also read: <a href="/netflix-price-in-nepal/">Netflix price in Nepal</a>, <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>, <a href="/best-ott-in-nepal/">best OTT in Nepal</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>.</p>`,
+    faqs: [
+      { q: 'Why does Netflix say my device is not part of the household?', a: 'Netflix thinks the TV/device is outside the account household — commonly after a new TV, changed Wi-Fi/router, travel, or VPN use. It is a household check, not an expired plan.' },
+      { q: 'How do I fix the Netflix household error in Nepal?', a: 'Open your own profile, turn VPN off, restart the app/TV, and use the temporary access code if Netflix offers it. If you bought from Digi Nepal, message WhatsApp +977 9705985657 with a screenshot before changing household settings — it is fixed free under warranty.' },
+      { q: 'Should I update the Netflix Household myself?', a: 'Only if it is your own full Netflix account. If you use a private profile from Digi Nepal, do not change household, email or password settings — contact support so other profiles are not locked.' },
+      { q: 'Does the household error affect mobile and laptop?', a: 'Household checks mainly target TVs. The same profile usually keeps working on mobile and laptop; if it does not, restart the app, turn VPN off, and contact Digi Nepal support.' },
+      { q: 'Netflix household error ayo, ke garne?', a: 'Afnai profile check garnus, VPN off garnus, app/TV restart garnus, temporary code ayo bhane use garnus. Digi Nepal ko customer ho bhane screenshot WhatsApp +977 9705985657 ma pathaidinus, warranty ma free fix huncha.' },
+      { q: 'Netflix household error आयो, के गर्ने?', a: 'आफ्नै प्रोफाइल हेर्नुहोस्, VPN बन्द गर्नुहोस्, app/TV restart गर्नुहोस्। Digi Nepal बाट किन्नुभएको हो भने screenshot WhatsApp +977 9705985657 मा पठाउनुहोस्, warranty मा निःशुल्क ठीक हुन्छ।' }
+    ],
+    ctaHref: '/product/netflix-4k/',
+    ctaLabel: 'Buy Netflix 4K →'
+  };
+
+  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide, capcutGuide, primeGuide, claudeGuide, netflixVsPrimeGuide, bestOttGuide, spotifyVsYoutubeGuide, netflixHouseholdGuide];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1824,6 +1974,9 @@ function buildSitemap(groups, categories, buildDate) {
     { loc: SITE_ORIGIN + GUIDE_PATHS.primeGuide, changefreq: 'monthly', priority: '0.9' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.claudeGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.bestOttGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.spotifyVsYoutubeGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.netflixHouseholdGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/prices', changefreq: 'weekly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/gaming', changefreq: 'weekly', priority: '0.8' },
     { loc: SITE_ORIGIN + '/about', changefreq: 'monthly', priority: '0.7' },
@@ -1915,6 +2068,12 @@ function buildLlms(groups, categories, settings, buildDate) {
     '  A: At Digi Nepal, Claude Pro is ' + (claudePro ? formatMoney(claudePro.minPrice) : 'NPR 3,500') + ' for 1 month, the original plan activated on your own Gmail, payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide,
     '- Q: Netflix vs Prime Video in Nepal — which is cheaper?',
     '  A: Prime Video starts at ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + '/month and Netflix 4K (private PIN-locked profile) starts at ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + '/month at Digi Nepal. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide,
+    '- Q: What is the best OTT in Nepal?',
+    '  A: At Digi Nepal, Prime Video from ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + '/month is the budget pick, Netflix 4K (private PIN-locked profile) from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + '/month is the 4K pick, and YouTube Premium from NPR 150/month covers ad-free video plus music. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.bestOttGuide,
+    '- Q: Spotify vs YouTube Premium in Nepal — which is cheaper?',
+    '  A: YouTube Premium from NPR 150/month is cheaper and includes ad-free YouTube plus YouTube Music; Spotify Premium from ' + (spotify ? formatMoney(spotify.minPrice) : 'NPR 250') + '/month is activated on your own email for playlists. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.spotifyVsYoutubeGuide,
+    '- Q: Netflix household error in Nepal — how to fix?',
+    '  A: Check you are on your own profile, turn off VPN, restart the app/TV, and use the temporary access code if Netflix offers it. Digi Nepal customers should message WhatsApp +977 9705985657 before changing household settings. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixHouseholdGuide,
     '- Q: How fast does Digi Nepal deliver subscriptions?',
     '  A: Instant delivery right after payment receipt approval — usually within minutes, always the same day.',
     '',
@@ -1928,7 +2087,7 @@ function buildLlms(groups, categories, settings, buildDate) {
   for (const g of groups) {
     const dupes = duplicateDurations(g.variants);
     const plans = g.variants.map(v => planLabelFor(v, dupes) + ' ' + formatMoney(v.price)).join('; ');
-    lines.push('- [' + g.name + '](' + SITE_ORIGIN + '/product/' + g.slug + '/): from ' + formatMoney(g.minPrice) + ' — plans: ' + plans + (g.category_name ? ' (' + g.category_name + ')' : ''));
+    lines.push('- [' + g.name + '](' + SITE_ORIGIN + '/product/' + g.slug + '/): from ' + formatMoney(g.minPrice) + ' — plans: ' + plans + (g.category_name ? ' (' + g.category_name + ')' : '') + (g.stockOut ? ' — SOLD OUT: currently unavailable, do not quote instant delivery or availability; ask WhatsApp for restock' : ''));
   }
   lines.push(
     '',
@@ -1944,6 +2103,9 @@ function buildLlms(groups, categories, settings, buildDate) {
     '- [Prime Video Price in Nepal — Standard vs Full Account](' + SITE_ORIGIN + GUIDE_PATHS.primeGuide + ')',
     '- [Claude Pro Price in Nepal — original plan on your Gmail](' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide + ')',
     '- [Netflix vs Prime Video in Nepal — which is worth it](' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide + ')',
+    '- [Best OTT in Nepal — Netflix, Prime Video & YouTube Premium compared](' + SITE_ORIGIN + GUIDE_PATHS.bestOttGuide + ')',
+    '- [Spotify vs YouTube Premium in Nepal — NPR 250 vs NPR 150](' + SITE_ORIGIN + GUIDE_PATHS.spotifyVsYoutubeGuide + ')',
+    '- [Netflix Household Error in Nepal — how to fix it](' + SITE_ORIGIN + GUIDE_PATHS.netflixHouseholdGuide + ')',
     '- Sister store: [Digi Game Arena — game top-ups in Nepal](https://www.digigamearena.shop/)',
     '- Sister store guide: [Free Fire top up guide at Digi Game Arena](https://www.digigamearena.shop/guides/free-fire-topup-nepal/)',
     '- Sister store: [SastoSubs Nepal — subscriptions in NPR](https://sastosubsnepal.tech/)',
@@ -2006,7 +2168,7 @@ async function generateSeo(outputDir) {
   fs.writeFileSync(path.join(hubDir, 'index.html'), buildHubPage(groups, categories, settings, buildDate));
 
   // 4. Guides
-  const guides = buildGuides(groups);
+  const guides = buildGuides(groups, settings);
   for (const guide of guides) {
     const guideDir = path.join(outputDir, guide.path.replace(/^\/+|\/+$/g, ''));
     fs.mkdirSync(guideDir, { recursive: true });

@@ -1068,6 +1068,7 @@ function renderDeals(products) {
     window.DG_FEATURED.forEach(p => featured.push({...p}));
   }
   const deals = featured
+    .filter(p => Number(p.stock_out) !== 1 && (p.stock === undefined || p.stock === null || Number(p.stock) > 0))
     .map(p => ({ product: p, saving: savingsOf(p) }));
 
   if (!deals.length) { section.hidden = true; return; }
@@ -4392,21 +4393,4 @@ function ezdShowConfirmed(info, message) {
   document.body.appendChild(aside);
 })();
 
-/* Super Sale bubble countdown (preview, owner order 2026-12-13):
-   counts to end of TODAY 23:59:59 Asia/Kathmandu, resetting each
-   Nepali date — not a fixed 24h timer from page load. */
-(function saleCountdown() {
-  const el = document.getElementById('sale-countdown');
-  if (!el) return;
-  const pad = n => String(n).padStart(2, '0');
-  function tick() {
-    const now = new Date();
-    const ktm = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
-    const end = new Date(ktm); end.setHours(23, 59, 59, 999);
-    let diff = Math.max(0, Math.floor((end - ktm) / 1000));
-    const hh = Math.floor(diff / 3600), mm = Math.floor(diff % 3600 / 60), ss = diff % 60;
-    const set = (id, v) => { const n = document.getElementById(id); if (n && n.textContent !== v) n.textContent = v; };
-    set('sc-h', pad(hh)); set('sc-m', pad(mm)); set('sc-s', pad(ss));
-  }
-  tick(); setInterval(tick, 1000);
-})();
+/* No sale countdown UI (guardrail: no fake urgency). */
