@@ -151,22 +151,6 @@
       (product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0);
   }
 
-  /* Same daily countdown as the homepage flash section (ends midnight NPT). */
-  function startCountdown() {
-    var el = $('flash-countdown');
-    if (!el) return;
-    var pad = function (n) { return String(n).padStart(2, '0'); };
-    var tick = function () {
-      var npt = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
-      var end = new Date(npt);
-      end.setHours(24, 0, 0, 0);
-      var s = Math.max(0, Math.floor((end - npt) / 1000));
-      el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
-
   function cardHtml(product) {
     var saving = savingsOf(product);
     var out = isOut(product);
@@ -225,6 +209,8 @@
     }
     var limit = campaign && campaign.max_products ? campaign.max_products : items.length;
     var grid = $('ss-grid');
+    items = items.filter(function (p) { return !isOut(p); });
+    if (!items.length) { showStatus('No sale products in stock right now — browse all subscriptions below.'); return; }
     grid.innerHTML = items.slice(0, limit).map(cardHtml).join('');
     grid.querySelectorAll('[data-ss-id]').forEach(function (card) {
       var product = items.find(function (p) { return String(p.id) === card.dataset.ssId; });
@@ -236,8 +222,6 @@
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
   }
-
-  startCountdown();
 
   fetch('/api/campaigns/active', { credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : null; })
