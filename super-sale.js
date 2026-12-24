@@ -170,7 +170,7 @@
   function cardHtml(product) {
     var saving = savingsOf(product);
     var out = isOut(product);
-    var rating = Number(product.rating) || 0;
+    var rating = 0; // owner guardrail: stored default rating is never displayed
     var offBadge = (saving && saving.percent) ? '<span class="fdc-off-badge">-' + saving.percent + '%</span>' : '';
     var theme = getBrandTheme(product.name, product.category_name, product.brand_color || product.brandColor);
     var tvars = themeVarsString(theme);
