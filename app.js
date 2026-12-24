@@ -746,7 +746,7 @@ function productCard(group) {
   // the full description lives in the detail modal). "Available
   // now" stays dropped (the Sold Out pill carries the negative
   // state); "Currently unavailable" (stock count) is kept.
-  const rating = Number(group.rep && group.rep.rating) || 0;
+  const rating = 0; // owner guardrail: stored default rating is never displayed
   const ratingBadge = rating > 0
     ? '<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>'
     : '';
@@ -1141,7 +1141,7 @@ function renderFlashCards(deals) {
   if (!bakedMatches) carousel.innerHTML = deals.map(({ product, saving }, dealIdx) => {
     const inStock = Number(product.stock_out) !== 1 &&
       (product.stock === undefined || product.stock === null || Number(product.stock) > 0);
-    const rating = Number(product.rating) || 0;
+    const rating = 0; // owner guardrail: stored default rating is never displayed
     const was = saving ? Number(product.original_price || 0) : 0;
     const plan = durationOf(product);
     /* §44: badge reads "-67% OFF" (Daraz/Shopee framing); deals are
@@ -1809,7 +1809,7 @@ function renderGroupDetail(group, preselectVariantId) {
   const renderMetaRow = (v) => {
     const box = $('pv-meta-row');
     if (!box) return;
-    const rating = Number((v && v.rating) || (group.rep && group.rep.rating) || 0);
+    const rating = 0; // owner guardrail: stored default rating is never displayed
     const parts = [];
     if (rating > 0) parts.push('<span class="card-rating-badge" role="img" aria-label="Rated ' + rating.toFixed(1) + ' out of 5"><span class="card-rating-star" aria-hidden="true">★</span> <span class="card-rating-num">' + rating.toFixed(1) + '</span></span>');
     parts.push('<span class="pv-meta-item"><svg class="pv-meta-shield" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#22c55e"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" stroke="#0a1409" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Instant Delivery</span>');
@@ -3530,7 +3530,7 @@ function browseCard(group) {
      number — a hairline separator, then the Instant Delivery tick
      with a gold bolt. No rating on record → the tick stands alone
      (ratings are never invented). */
-  const rating = Number(group.rep && group.rep.rating) || 0;
+  const rating = 0; // owner guardrail: stored default rating is never displayed
   const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.83 6.06 6.67.72-4.95 4.55 1.32 6.57L12 17.3l-5.87 3.2 1.32-6.57L2.5 9.38l6.67-.72L12 2.6z"/></svg>';
   const boltSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13 2L4.6 13.4h5.9L9.4 22l8.5-11.5h-6L13 2z"/></svg>';
   const featsRow = '<div class="bc-rate">' +
