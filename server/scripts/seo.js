@@ -533,6 +533,7 @@ function renderFooter(settings, buildDate) {
       <div class="pp-foot-col">
         <h3>Our other stores</h3>
         <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — game top-ups in Nepal</a>
+        <a href="https://www.digigamearena.shop/guides/free-fire-topup-nepal/">Digi Game Arena — Free Fire Top Up Guide</a>
         <a href="https://sastosubsnepal.tech/" target="_blank" rel="noopener">SastoSubs Nepal — subscriptions in NPR</a>
       </div>
       <div class="pp-foot-col">
@@ -1201,6 +1202,9 @@ ${head}
         <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">How to pay without a dollar card (eSewa / Khalti)</a>
         <a href="/cheapest-chatgpt-plus-in-nepal/">Cheapest ChatGPT Plus in Nepal — plans explained</a>
         <a href="/free-fire-top-up-nepal/">Free Fire Diamond Top Up in Nepal (UID-only)</a>
+        <a href="/spotify-premium-price-in-nepal/">Spotify Premium price in Nepal — all plans explained</a>
+        <a href="https://www.digigamearena.shop/guides/free-fire-topup-nepal/">Free Fire top up guide at Digi Game Arena</a>
+        <a href="https://sastosubsnepal.tech/">SastoSubs Nepal — more subscriptions</a>
       </div>
 
       <h2>Why buy from Digi Nepal?</h2>
@@ -1435,7 +1439,7 @@ function buildGuides(groups) {
     path: GUIDE_PATHS.netflixGuide,
     crumb: 'Netflix price in Nepal',
     datePublished: '2026-11-24',
-    title: 'Netflix Price in Nepal (2026) — 4K Plans from ' + nfMin + '/Month | Digi Nepal',
+    title: 'Netflix Price in Nepal (December 2026) — 4K Plans from ' + nfMin + '/Month | Digi Nepal',
     metaDesc: ('Netflix price in Nepal at Digi Nepal: ' + nfSummary + '. Private 4K profile with PIN lock — pay with eSewa, Khalti or Bank QR, no dollar card needed. Full activation warranty & same-day delivery.').slice(0, 300),
     h1: 'Netflix Price in Nepal: 4K Plans, How It Works & How to Buy',
     quickAnswer: 'Netflix 4K in Nepal costs from ' + nfMin + ' per month at Digi Nepal (Pokhara). Live plans: ' + nfSummary + '. You get a private, PIN-locked 4K profile — sign in with email + OTP, renewed continuously on the same account so your watchlist and history stay. Pay with eSewa, Khalti, IME Pay or Bank QR with full warranty.',
@@ -1447,7 +1451,19 @@ function buildGuides(groups) {
         ${nfRows}
         </tbody>
       </table></div>
-      <p class="pp-desc">All prices above are live NPR store prices at Digi Nepal. Multi-month plans save you hassle and keep your profile continuously renewed.</p>
+      <p class="pp-desc">All prices above are live NPR store prices at Digi Nepal, checked on the updated date at the top of this guide (December 2026). Per-month math: 1 Month is ${nfMin}/month; longer plans work out at the per-month rates shown in the table and keep your profile continuously renewed.</p>
+      <h2>Official Netflix Nepal plans vs Digi Nepal (December 2026)</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Approx. price / month</th><th>Quality &amp; screens</th><th>How you pay</th></tr></thead>
+        <tbody>
+          <tr><td class="p-name">Netflix Mobile (official, full account)</td><td class="p-price">≈ NPR 396</td><td>480p · 1 phone/tablet</td><td>International card only</td></tr>
+          <tr><td class="p-name">Netflix Basic (official, full account)</td><td class="p-price">≈ NPR 528</td><td>720p · 1 device</td><td>International card only</td></tr>
+          <tr><td class="p-name">Netflix Standard (official, full account)</td><td class="p-price">≈ NPR 1,058</td><td>1080p · 2 devices</td><td>International card only</td></tr>
+          <tr><td class="p-name">Netflix Premium (official, full account)</td><td class="p-price">≈ NPR 1,323</td><td>4K Ultra HD + HDR · 4 devices</td><td>International card only</td></tr>
+          <tr><td class="p-name">Digi Nepal Netflix 4K (private PIN-locked profile)</td><td class="p-price">from ${nfMin}</td><td>4K Ultra HD · mobile, Smart TV &amp; laptop</td><td>eSewa, Khalti, IME Pay or Bank QR</td></tr>
+        </tbody>
+      </table></div>
+      <p class="pp-desc">Honest difference: official prices above are approximate full-account prices billed by Netflix in foreign currency (check Netflix for the exact current price) and need an international card. Digi Nepal sells a private, PIN-locked profile on a Premium 4K plan — not a full account — which is why it costs less and can be paid in rupees. If you need multiple profiles or full account control, official Premium is the right choice; if you want 4K for yourself at a local price, the Digi Nepal profile is. Delivery time: usually within minutes after payment approval, always the same day.</p>
       <h2>What exactly do you get?</h2>
       <p class="pp-desc">A private 4K Ultra HD profile with your own name and PIN lock. You sign in with the email and OTP we provide — the profile is yours alone. It works on mobile, Smart TV and laptop, and because the same account renews continuously, your recommendations, watchlist and history stay intact.</p>
       <h2>How to buy Netflix in Nepal — step by step</h2>
@@ -1468,7 +1484,8 @@ function buildGuides(groups) {
       { q: 'What happens if my Netflix stops working?', a: 'Every plan carries an activation warranty — if access is blocked, Digi Nepal fixes or replaces it free. Message WhatsApp +977 9705985657 for quick help.' },
       { q: 'Do I need a VPN to watch Netflix in Nepal?', a: 'No. Your Digi Nepal Netflix 4K profile works in Nepal on mobile, Smart TV and laptop without any VPN. Just sign in with the email and OTP we provide.' },
       { q: 'How does Netflix renewal work at Digi Nepal?', a: 'The same account is renewed continuously, so your private profile, PIN, watchlist and viewing history stay intact when you renew — you do not start over on a new account each month.' },
-      { q: 'Which Netflix plan is cheapest per month in Nepal?', a: 'At Digi Nepal the 6 Months and 1 Year plans work out to about the same lowest cost per month (see the price table above), while 1 Month is best for trying it first. All plans are the same private 4K profile with PIN lock and warranty.' }
+      { q: 'Which Netflix plan is cheapest per month in Nepal?', a: 'At Digi Nepal the 6 Months and 1 Year plans work out to about the same lowest cost per month (see the price table above), while 1 Month is best for trying it first. All plans are the same private 4K profile with PIN lock and warranty.' },
+      { q: 'eSewa bata Netflix kinna milcha?', a: 'Milcha. Netflix le sidhai eSewa lidaina, tara Digi Nepal bata tapai NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera Netflix 4K private profile kinna saknu huncha. December 2026 ko live price: ' + nfSummary + '. Payment approve bhaye pachhi profile samanyataya kehi minute mai, dhilo bhaye pani tehi din activate huncha.' }
     ],
     ctaHref: '/product/netflix-4k/',
     ctaLabel: 'Buy Netflix 4K →'
@@ -1537,7 +1554,7 @@ function buildGuides(groups) {
     path: GUIDE_PATHS.spotifyGuide,
     crumb: 'Spotify Premium price in Nepal',
     datePublished: '2026-12-24',
-    title: 'Spotify Premium Price in Nepal (2026) — From ' + spMin + '/Month, eSewa & Khalti | Digi Nepal',
+    title: 'Spotify Premium Price in Nepal (December 2026) — From ' + spMin + '/Month, eSewa & Khalti | Digi Nepal',
     metaDesc: ('Spotify Premium price in Nepal at Digi Nepal: ' + spSummary + '. Activated on your own email — pay with eSewa, Khalti or Bank QR, no dollar card needed. Activation warranty & same-day delivery.').slice(0, 300),
     h1: 'Spotify Premium Price in Nepal: Plans, Own-Email Activation & How to Buy',
     quickAnswer: 'Spotify Premium in Nepal costs from ' + spMin + ' per month at Digi Nepal (Pokhara), updated 2026-12-24. Live plans: ' + spSummary + '. Premium is activated on your own email, so your playlists and Liked Songs stay yours. Pay with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed — with an activation warranty.',
@@ -1568,7 +1585,8 @@ function buildGuides(groups) {
       { q: 'Can I pay for Spotify Premium with eSewa or Khalti?', a: 'Yes. Spotify does not accept eSewa directly in Nepal, but at Digi Nepal you pay in NPR with eSewa, Khalti, IME Pay or Bank QR and Premium is activated the same day.' },
       { q: 'Will I lose my playlists when I upgrade to Spotify Premium?', a: 'No. Because Premium is activated on your own account, your playlists, Liked Songs and listening history stay exactly as they are.' },
       { q: 'How fast is Spotify Premium activated?', a: 'Activation is same day after payment approval — usually within minutes. Share the email to activate and Digi Nepal switches Premium on for you.' },
-      { q: 'Nepal ma Spotify Premium kasari kinne?', a: 'Digi Nepal ma plan chhannus, eSewa, Khalti, IME Pay wa Bank QR bata NPR ma payment garnus, ani tapai kai email ma Premium activate huncha. Dollar card chahindaina, playlist pani haraudaina.' }
+      { q: 'Nepal ma Spotify Premium kasari kinne?', a: 'Digi Nepal ma plan chhannus, eSewa, Khalti, IME Pay wa Bank QR bata NPR ma payment garnus, ani tapai kai email ma Premium activate huncha. Dollar card chahindaina, playlist pani haraudaina.' },
+      { q: 'eSewa bata Spotify Premium kinna milcha?', a: 'Milcha. Spotify le sidhai eSewa lidaina, tara Digi Nepal bata NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera afnai email ma Premium activate garna saknu huncha. December 2026 ko live price: ' + spSummary + '. Delivery samanyataya kehi minute mai huncha, dhilo bhaye pani tehi din.' }
     ],
     ctaHref: '/product/spotify-premium/',
     ctaLabel: 'Buy Spotify Premium →'
@@ -1667,6 +1685,10 @@ function buildLlms(groups, categories, settings, buildDate) {
     '',
     '- Q: Where can I buy cheap Netflix, ChatGPT Plus or Spotify in Nepal without a dollar card?',
     '  A: Digi Nepal (' + SITE_ORIGIN + ') sells Netflix 4K from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ', ChatGPT Plus from ' + (chatgpt ? formatMoney(chatgpt.minPrice) : 'NPR 599') + ', Prime Video from ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + ', and Spotify Premium from ' + (spotify ? formatMoney(spotify.minPrice) : 'NPR 250') + ', payable with eSewa, Khalti, IME Pay or Bank QR.',
+    '- Q: What is the Spotify Premium price in Nepal (December 2026)?',
+    '  A: At Digi Nepal, Spotify Premium plans are ' + (spotify ? spotify.variants.map(v => planLabelFor(v, duplicateDurations(spotify.variants)) + ' ' + formatMoney(v.price)).join(', ') : '1 Month NPR 250') + ', activated on your own email, payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.spotifyGuide,
+    '- Q: What is the Netflix price in Nepal (December 2026)?',
+    '  A: Digi Nepal sells a private PIN-locked Netflix 4K profile from ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + ' per month in NPR (eSewa/Khalti/Bank QR). Official Netflix full-account plans in Nepal are approximately Mobile NPR 396, Basic NPR 528, Standard NPR 1,058 and Premium NPR 1,323 per month and need an international card. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixGuide,
     '- Q: How fast does Digi Nepal deliver subscriptions?',
     '  A: Instant delivery right after payment receipt approval — usually within minutes, always the same day.',
     '',
@@ -1693,6 +1715,7 @@ function buildLlms(groups, categories, settings, buildDate) {
     '- [Free Fire Diamond Top Up in Nepal — eSewa & Khalti](' + SITE_ORIGIN + GUIDE_PATHS.freeFireGuide + ')',
     '- [Spotify Premium Price in Nepal — own-email activation](' + SITE_ORIGIN + GUIDE_PATHS.spotifyGuide + ')',
     '- Sister store: [Digi Game Arena — game top-ups in Nepal](https://www.digigamearena.shop/)',
+    '- Sister store guide: [Free Fire top up guide at Digi Game Arena](https://www.digigamearena.shop/guides/free-fire-topup-nepal/)',
     '- Sister store: [SastoSubs Nepal — subscriptions in NPR](https://sastosubsnepal.tech/)',
     '- [All subscriptions](' + SITE_ORIGIN + '/#catalog)',
     '- [About Digi Nepal](' + SITE_ORIGIN + '/about)',
