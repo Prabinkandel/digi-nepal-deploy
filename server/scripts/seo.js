@@ -526,6 +526,7 @@ function renderFooter(settings, buildDate) {
         <a href="/capcut-pro-price-in-nepal/">CapCut Pro Price in Nepal</a>
         <a href="/prime-video-price-in-nepal/">Prime Video Price in Nepal</a>
         <a href="/claude-pro-price-in-nepal/">Claude Pro Price in Nepal</a>
+        <a href="/google-ai-flow-price-in-nepal/">Google AI Flow Price in Nepal</a>
         <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal</a>
         <a href="/best-ott-in-nepal/">Best OTT in Nepal</a>
         <a href="/spotify-vs-youtube-premium-nepal/">Spotify vs YouTube Premium in Nepal</a>
@@ -1220,6 +1221,7 @@ ${head}
         <a href="/capcut-pro-price-in-nepal/">CapCut Pro price in Nepal — 1 device, 2 devices &amp; Gmail plans</a>
         <a href="/prime-video-price-in-nepal/">Prime Video price in Nepal — Standard &amp; Full Account plans</a>
         <a href="/claude-pro-price-in-nepal/">Claude Pro price in Nepal — original plan on your Gmail</a>
+        <a href="/google-ai-flow-price-in-nepal/">Google AI Flow (Omni) price in Nepal — 7,500 credits, Full Warranty</a>
         <a href="/netflix-vs-prime-video-nepal/">Netflix vs Prime Video in Nepal — which is worth it?</a>
         <a href="/best-ott-in-nepal/">Best OTT in Nepal — Netflix, Prime Video &amp; YouTube Premium compared</a>
         <a href="/spotify-vs-youtube-premium-nepal/">Spotify vs YouTube Premium in Nepal — NPR 250 vs NPR 150</a>
@@ -1265,6 +1267,7 @@ const GUIDE_PATHS = {
   capcutGuide: '/capcut-pro-price-in-nepal/',
   primeGuide: '/prime-video-price-in-nepal/',
   claudeGuide: '/claude-pro-price-in-nepal/',
+  flowGuide: '/google-ai-flow-price-in-nepal/',
   netflixVsPrimeGuide: '/netflix-vs-prime-video-nepal/',
   bestOttGuide: '/best-ott-in-nepal/',
   spotifyVsYoutubeGuide: '/spotify-vs-youtube-premium-nepal/',
@@ -1311,9 +1314,9 @@ function buildGuidePage(guide, settings, buildDate) {
     metaDesc: guide.metaDesc,
     pageUrl,
     ogType: 'article',
-    ogImage: DEFAULT_OG_IMAGE,
+    ogImage: guide.ogImage || DEFAULT_OG_IMAGE,
     ogImageAlt: guide.h1 + ' — Digi Nepal',
-    schemas: [articleLd, faqLd, crumbsLd]
+    schemas: guide.productLd ? [articleLd, guide.productLd, faqLd, crumbsLd] : [articleLd, faqLd, crumbsLd]
   });
 
   const otherGuides = [
@@ -1325,6 +1328,7 @@ function buildGuidePage(guide, settings, buildDate) {
     { path: GUIDE_PATHS.capcutGuide, label: 'CapCut Pro price in Nepal' },
     { path: GUIDE_PATHS.primeGuide, label: 'Prime Video price in Nepal' },
     { path: GUIDE_PATHS.claudeGuide, label: 'Claude Pro price in Nepal' },
+    { path: GUIDE_PATHS.flowGuide, label: 'Google AI Flow price in Nepal' },
     { path: GUIDE_PATHS.netflixVsPrimeGuide, label: 'Netflix vs Prime Video in Nepal' },
     { path: GUIDE_PATHS.bestOttGuide, label: 'Best OTT in Nepal' },
     { path: GUIDE_PATHS.spotifyVsYoutubeGuide, label: 'Spotify vs YouTube Premium in Nepal' },
@@ -1782,6 +1786,83 @@ function buildGuides(groups, settings) {
     ctaLabel: 'Buy Claude Pro →'
   };
 
+
+  /* Google AI Flow (Omni) — owner order 2026-12-25: 7,500 credits,
+     1 Month, Full Warranty, NPR 1,499, WhatsApp order. Frontend-only
+     product (not in the DB catalogue yet), so the price is stated
+     here and on the storefront card; if a DB product is added later
+     its live min price is used instead. No features beyond
+     credits/duration/warranty are claimed, and activation is via
+     WhatsApp — no own-Gmail claim. No ratings/reviews. */
+  const flowGroup = groups.find(g => /google ai flow|ai flow|omni/i.test(g.name || ''));
+  const flowPrice = flowGroup ? Number(flowGroup.minPrice) : 1499;
+  const flowPriceLabel = formatMoney(flowPrice);
+  const flowWaUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty (' + flowPriceLabel + ') order garna man chha. Payment details pathaidinus na.');
+  const flowGuide = {
+    path: GUIDE_PATHS.flowGuide,
+    crumb: 'Google AI Flow price in Nepal',
+    datePublished: '2026-12-25',
+    ogImage: SITE_ORIGIN + '/subs/google-ai-flow.svg',
+    title: 'Google AI Flow Price in Nepal (December 2026) — 7,500 Credits, 1 Month, ' + flowPriceLabel + ' | Digi Nepal',
+    metaDesc: ('Google AI Flow (Omni) price in Nepal at Digi Nepal: 7,500 credits, 1 Month, Full Warranty for ' + flowPriceLabel + '. Order on WhatsApp, pay with eSewa, Khalti or Bank QR — no dollar card needed.').slice(0, 300),
+    h1: 'Google AI Flow (Omni) Price in Nepal: 7,500 Credits, 1 Month & How to Buy',
+    quickAnswer: 'Google AI Flow (Omni) in Nepal costs ' + flowPriceLabel + ' at Digi Nepal (Pokhara), updated 2026-12-25 — 7,500 credits for 1 Month with Full Warranty. Order on WhatsApp (+977 9705985657) and pay in Nepali Rupees with eSewa, Khalti, IME Pay or Bank QR — no dollar card needed. Activation is handled with you on WhatsApp after payment approval.',
+    productLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: 'Google AI Flow (Omni) — 7,500 Credits, 1 Month, Full Warranty',
+      description: 'Google AI Flow (Omni) plan with 7,500 credits for 1 Month and Full Warranty, sold in Nepal by Digi Nepal for ' + flowPriceLabel + '. Order on WhatsApp, pay with eSewa, Khalti, IME Pay or Bank QR.',
+      image: SITE_ORIGIN + '/subs/google-ai-flow.svg',
+      brand: { '@type': 'Brand', name: 'Google' },
+      category: 'AI Tools',
+      offers: {
+        '@type': 'Offer',
+        url: SITE_ORIGIN + GUIDE_PATHS.flowGuide,
+        priceCurrency: 'NPR',
+        price: flowPrice,
+        availability: 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@type': 'Organization', '@id': ORG_ID, name: STORE_NAME, url: SITE_ORIGIN }
+      }
+    },
+    bodyHtml: `
+      <h2>Google Flow / Google AI Flow price in Nepal at Digi Nepal</h2>
+      <div class="table-wrap"><table class="prices">
+        <thead><tr><th>Plan</th><th>Credits</th><th>Duration</th><th>Warranty</th><th>Price (NPR)</th><th>Order</th></tr></thead>
+        <tbody>
+        <tr><td class="p-name">Google AI Flow (Omni)</td><td>7,500 credits</td><td>1 Month</td><td>Full Warranty</td><td class="p-price">${flowPriceLabel}</td>${waCell('Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty', flowPriceLabel)}</tr>
+        </tbody>
+      </table></div>
+      <p class="pp-desc">That is the full price in Nepali Rupees — ${flowPriceLabel} for 7,500 credits over 1 Month, which works out to about NPR 0.20 per credit. There is no dollar-card charge and no separate activation fee stated for this plan; confirm the final amount on WhatsApp before paying, as with every Digi Nepal order.</p>
+      <h2>What you get</h2>
+      <p class="pp-desc">One month of Google AI Flow (Omni) with a 7,500-credit balance and Full Warranty from Digi Nepal. That is exactly what this plan includes — credits, duration and warranty. If you want to know how the credits apply to your own use before buying, ask on WhatsApp and the team will explain the current activation process before you pay.</p>
+      <h2>Full Warranty — what it means</h2>
+      <p class="pp-desc">This plan carries Full Warranty for its 1 Month duration: if your access or credits stop working during the plan period, message Digi Nepal on WhatsApp (+977 9705985657) and it is fixed or re-activated free under warranty. Keep your payment receipt / transaction ID so support can verify your order quickly.</p>
+      <h2>How to buy Google AI Flow in Nepal — step by step</h2>
+      <p class="pp-desc">1. Tap the WhatsApp order button on this page (or message +977 9705985657) and say you want Google AI Flow (Omni) 7,500 credits, 1 Month. 2. The team confirms availability and sends payment details. 3. Pay ${flowPriceLabel} with eSewa, Khalti, IME Pay or Bank QR and send your transaction ID / receipt on WhatsApp. 4. After payment approval, activation is completed with you on WhatsApp — follow the steps the team sends, and message back if anything does not work; it is covered by Full Warranty.</p>
+      <h2>Nepal ma Google AI Flow kasari kinne? (Roman Nepali)</h2>
+      <p class="pp-desc">Nepal bata Google AI Flow (Omni) kinna dollar card chahindaina. Digi Nepal ma 7,500 credits, 1 Month, Full Warranty sahit ko plan ${flowPriceLabel} ma paincha. WhatsApp +977 9705985657 ma order garnus, eSewa, Khalti, IME Pay wa Bank QR bata payment garnus, ani payment approve bhayepachi activation WhatsApp batai garinchha. Plan ko bich ma access wa credits ma samasya aayo bhane Full Warranty bhitra free ma fix garinchha.</p>
+      <h2>नेपालमा Google AI Flow कसरी किन्ने? (नेपाली)</h2>
+      <p class="pp-desc">नेपालबाट Google AI Flow (Omni) किन्न डलर कार्ड चाहिँदैन। Digi Nepal मा 7,500 credits, 1 महिना, Full Warranty सहितको plan ${flowPriceLabel} मा पाइन्छ। WhatsApp +977 9705985657 मा order गर्नुहोस्, eSewa, Khalti, IME Pay वा Bank QR बाट payment गर्नुहोस्, payment approve भएपछि activation WhatsApp बाटै गरिन्छ। Plan को बीचमा समस्या आयो भने Full Warranty भित्र निःशुल्क ठीक गरिन्छ।</p>
+      <h2>Related AI prices in Nepal</h2>
+      <p class="pp-desc">Also compare: <a href="/cheapest-chatgpt-plus-in-nepal/">cheapest ChatGPT Plus in Nepal</a>, <a href="/claude-pro-price-in-nepal/">Claude Pro price in Nepal</a>, <a href="/capcut-pro-price-in-nepal/">CapCut Pro price in Nepal</a>, <a href="/how-to-pay-for-subscriptions-in-nepal-without-a-dollar-card/">how to pay without a dollar card</a>, or the <a href="/cheapest-subscriptions-in-nepal/">full cheapest subscriptions price list</a>. This same Google AI Flow (Omni) plan is also listed in the subscriptions section of <a href="/arena/">Digi Game Arena (embedded store)</a>.</p>
+      <h2>Warranty and support</h2>
+      <p class="pp-desc">Google AI Flow (Omni) at Digi Nepal carries Full Warranty for the 1 Month plan. WhatsApp support is available at +977 9705985657 — order, payment confirmation and activation all happen in that one chat.</p>`,
+    faqs: [
+      { q: 'What is the Google AI Flow price in Nepal?', a: 'At Digi Nepal, Google AI Flow (Omni) is ' + flowPriceLabel + ' for 7,500 credits, 1 Month, with Full Warranty — payable in NPR with eSewa, Khalti, IME Pay or Bank QR, ordered on WhatsApp +977 9705985657.' },
+      { q: 'What is the Google Flow price in Nepal?', a: 'The Google Flow / Google AI Flow (Omni) plan at Digi Nepal costs ' + flowPriceLabel + ' for 1 Month with 7,500 credits and Full Warranty. No dollar card is needed — pay locally in NPR.' },
+      { q: 'How many credits do I get with Google AI Flow (Omni)?', a: 'This plan includes 7,500 credits for the 1 Month duration, with Full Warranty. If you want to check how the credits fit your use before buying, ask on WhatsApp before paying.' },
+      { q: 'Can I pay for Google AI Flow with eSewa or Khalti in Nepal?', a: 'Yes. Order on WhatsApp +977 9705985657 and pay ' + flowPriceLabel + ' with eSewa, Khalti, IME Pay or Bank QR. Send your transaction ID on WhatsApp for verification.' },
+      { q: 'How is Google AI Flow activated after payment?', a: 'Activation is handled with you on WhatsApp after payment approval — the team sends the activation steps in the same chat. Confirm the process on WhatsApp before paying if you are unsure.' },
+      { q: 'What does Full Warranty cover?', a: 'If your Google AI Flow (Omni) access or credits stop working during the 1 Month plan, Digi Nepal fixes or re-activates it free under Full Warranty. Message WhatsApp +977 9705985657 with your payment receipt.' },
+      { q: 'Nepal ma Google AI Flow kasari kinne?', a: 'WhatsApp +977 9705985657 ma order garnus — 7,500 credits, 1 Month, Full Warranty, ' + flowPriceLabel + '. eSewa, Khalti, IME Pay wa Bank QR bata payment garnus, dollar card chahindaina, activation WhatsApp bata huncha.' },
+      { q: 'eSewa bata Google AI Flow kinna milcha?', a: 'Milcha. Digi Nepal bata NPR ma eSewa, Khalti, IME Pay wa Bank QR bata tirera Google AI Flow (Omni) kinna saknu huncha. December 2026 ko price: ' + flowPriceLabel + ' (7,500 credits, 1 Month, Full Warranty).' },
+      { q: 'नेपालमा Google AI Flow को मूल्य कति हो?', a: 'Digi Nepal मा Google AI Flow (Omni) को मूल्य ' + flowPriceLabel + ' हो — 7,500 credits, 1 महिना, Full Warranty सहित। eSewa, Khalti, IME Pay वा Bank QR बाट तिर्न सकिन्छ, order WhatsApp +977 9705985657 मा गर्नुहोस्।' }
+    ],
+    ctaHref: flowWaUrl,
+    ctaLabel: 'Order Google AI Flow on WhatsApp →'
+  };
+
   const bothPerMonth = formatMoney((netflix ? Number(netflix.minPrice) : 350) + (prime ? Number(prime.minPrice) : 99));
   const netflixVsPrimeGuide = {
     path: GUIDE_PATHS.netflixVsPrimeGuide,
@@ -1954,7 +2035,7 @@ function buildGuides(groups, settings) {
     ctaLabel: 'Buy Netflix 4K →'
   };
 
-  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide, capcutGuide, primeGuide, claudeGuide, netflixVsPrimeGuide, bestOttGuide, spotifyVsYoutubeGuide, netflixHouseholdGuide];
+  return [payGuide, chatgptGuide, netflixGuide, freeFireGuide, spotifyGuide, capcutGuide, primeGuide, claudeGuide, flowGuide, netflixVsPrimeGuide, bestOttGuide, spotifyVsYoutubeGuide, netflixHouseholdGuide];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1973,6 +2054,7 @@ function buildSitemap(groups, categories, buildDate) {
     { loc: SITE_ORIGIN + GUIDE_PATHS.capcutGuide, changefreq: 'monthly', priority: '0.9' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.primeGuide, changefreq: 'monthly', priority: '0.9' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.claudeGuide, changefreq: 'monthly', priority: '0.8' },
+    { loc: SITE_ORIGIN + GUIDE_PATHS.flowGuide, changefreq: 'weekly', priority: '0.9' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.bestOttGuide, changefreq: 'monthly', priority: '0.8' },
     { loc: SITE_ORIGIN + GUIDE_PATHS.spotifyVsYoutubeGuide, changefreq: 'monthly', priority: '0.8' },
@@ -2066,6 +2148,8 @@ function buildLlms(groups, categories, settings, buildDate) {
     '  A: At Digi Nepal, Prime Video plans are ' + (prime ? prime.variants.map(v => planLabelFor(v, duplicateDurations(prime.variants)) + ' ' + formatMoney(v.price)).join(', ') : '1 Month Standard NPR 99, 1 Month Full Account NPR 250, 6 Months Standard NPR 350, 6 Months Full Account NPR 450') + ', payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.primeGuide,
     '- Q: What is the Claude Pro price in Nepal (December 2026)?',
     '  A: At Digi Nepal, Claude Pro is ' + (claudePro ? formatMoney(claudePro.minPrice) : 'NPR 3,500') + ' for 1 month, the original plan activated on your own Gmail, payable with eSewa, Khalti, IME Pay or Bank QR. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide,
+    '- Q: What is the Google AI Flow (Omni) price in Nepal (December 2026)?',
+    '  A: At Digi Nepal, Google AI Flow (Omni) is NPR 1,499 for 7,500 credits, 1 Month, with Full Warranty. Order on WhatsApp +977 9705985657, pay with eSewa, Khalti, IME Pay or Bank QR; activation is handled on WhatsApp after payment approval. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.flowGuide,
     '- Q: Netflix vs Prime Video in Nepal — which is cheaper?',
     '  A: Prime Video starts at ' + (prime ? formatMoney(prime.minPrice) : 'NPR 99') + '/month and Netflix 4K (private PIN-locked profile) starts at ' + (netflix ? formatMoney(netflix.minPrice) : 'NPR 350') + '/month at Digi Nepal. Guide: ' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide,
     '- Q: What is the best OTT in Nepal?',
@@ -2102,6 +2186,7 @@ function buildLlms(groups, categories, settings, buildDate) {
     '- [CapCut Pro Price in Nepal — devices and Gmail plans](' + SITE_ORIGIN + GUIDE_PATHS.capcutGuide + ')',
     '- [Prime Video Price in Nepal — Standard vs Full Account](' + SITE_ORIGIN + GUIDE_PATHS.primeGuide + ')',
     '- [Claude Pro Price in Nepal — original plan on your Gmail](' + SITE_ORIGIN + GUIDE_PATHS.claudeGuide + ')',
+    '- [Google AI Flow (Omni) Price in Nepal — 7,500 credits, 1 Month, Full Warranty, NPR 1,499](' + SITE_ORIGIN + GUIDE_PATHS.flowGuide + ')',
     '- [Netflix vs Prime Video in Nepal — which is worth it](' + SITE_ORIGIN + GUIDE_PATHS.netflixVsPrimeGuide + ')',
     '- [Best OTT in Nepal — Netflix, Prime Video & YouTube Premium compared](' + SITE_ORIGIN + GUIDE_PATHS.bestOttGuide + ')',
     '- [Spotify vs YouTube Premium in Nepal — NPR 250 vs NPR 150](' + SITE_ORIGIN + GUIDE_PATHS.spotifyVsYoutubeGuide + ')',
@@ -2221,13 +2306,18 @@ async function generateSeo(outputDir) {
       '@type': 'ItemList',
       name: 'Digi Nepal Digital Subscriptions Catalogue',
       url: SITE_ORIGIN + '/',
-      numberOfItems: groups.length,
+      numberOfItems: groups.length + (groups.some(g => /google ai flow|ai flow|omni/i.test(g.name || '')) ? 0 : 1),
       itemListElement: groups.map((g, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         name: g.name,
         url: SITE_ORIGIN + '/product/' + g.slug + '/'
-      }))
+      })).concat(groups.some(g => /google ai flow|ai flow|omni/i.test(g.name || '')) ? [] : [{
+        '@type': 'ListItem',
+        position: groups.length + 1,
+        name: 'Google AI Flow (Omni) — 7,500 Credits, 1 Month, Full Warranty',
+        url: SITE_ORIGIN + '/google-ai-flow-price-in-nepal/'
+      }])
     };
     indexHtml = indexHtml.replace(schemaMarker, '<script type="application/ld+json">' + JSON.stringify(homeCatalogLd) + '</script>');
   }
