@@ -3548,14 +3548,45 @@ function browseCard(group) {
   '</article>';
 }
 
+/* Steam Wallet Codes — Coming Soon (owner order 2026-12-25: "Steam
+   codes coming soon hal sabai web ma"). Frontend-only announcement
+   card in the same browse-card shell: NOT a catalogue product, no
+   price/stock invented, nothing orderable — the only action is a
+   WhatsApp notify-interest message. It disappears automatically if
+   a real Steam product is ever added to the catalogue, and it only
+   shows on the unfiltered grid or a matching search. */
+function steamComingSoonVisible() {
+  if ((browseGroupsAll || []).some(g => (g.name || '').toLowerCase().includes('steam'))) return false;
+  if (state.category || browseState.durations.size || browseState.min !== '' || browseState.max !== '' || browseState.availability !== 'all') return false;
+  const q = (state.search || '').trim().toLowerCase();
+  return !q || 'steam wallet codes coming soon'.includes(q);
+}
+function steamComingSoonCard() {
+  const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
+  const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste, Steam Wallet Codes launch bhayepachi malai khabar garnus hai.');
+  const visual = productVisual({ name: 'Steam Wallet Codes', image_url: '/logos/steam-wallet.webp' });
+  const backdropHtml = '<span class="card-ambient" style="background-image:url(\'/logos/steam-wallet.webp\')" aria-hidden="true"></span>';
+  const badgesHtml = '<div class="card-badges"><div class="badge-slot-left"><span class="bc-disc is-out">Coming Soon</span></div></div>';
+  return '<article class="product-card browse-card is-out" data-coming-soon="steam-wallet-codes" aria-label="Steam Wallet Codes — Coming Soon">' +
+    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
+    '<div class="card-body">' +
+      '<h3>Steam Wallet Codes</h3>' +
+      '<div class="bc-price"><span class="price">Coming Soon</span></div>' +
+      '<div class="bc-rate"><span class="bc-rate-del">Price announced at launch</span></div>' +
+      '<div class="bc-actions"><a class="card-buy card-action bc-buy" href="' + waUrl + '" target="_blank" rel="noopener" aria-label="Notify me on WhatsApp when Steam Wallet Codes launch">' + WHATSAPP_ICON_SVG + '<span class="card-buy-text">Notify me on WhatsApp</span></a></div>' +
+    '</div>' +
+  '</article>';
+}
+
 function renderBrowse() {
   if (!browseReady) return;
   const list = browseFiltered();
+  const showSteam = steamComingSoonVisible();
   const grid = $('product-grid');
-  if (grid) grid.innerHTML = list.map(browseCard).join('');
+  if (grid) grid.innerHTML = list.map(browseCard).join('') + (showSteam ? steamComingSoonCard() : '');
   applyCatalogView();
   const empty = $('catalog-empty');
-  if (empty) empty.hidden = list.length > 0;
+  if (empty) empty.hidden = list.length > 0 || showSteam;
   renderBrowseStatus(list.length);
   updateFiltersCount();
 }
