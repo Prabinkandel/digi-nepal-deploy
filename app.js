@@ -3578,15 +3578,52 @@ function steamComingSoonCard() {
   '</article>';
 }
 
+
+/* Google AI Flow (Omni) — owner order 2026-12-25: 7,500 credits,
+   1 Month, Full Warranty, NPR 1,499, WhatsApp order. Frontend-only
+   catalogue card (same pattern as the Steam Coming Soon card): it is
+   NOT a DB product yet, so ordering goes straight to WhatsApp and no
+   rating/review is shown. It disappears automatically if a real
+   Google AI Flow / Omni product is added to the catalogue in admin,
+   so the DB product then takes over with no duplicate card. */
+function flowCardVisible() {
+  if ((browseGroupsAll || []).some(g => /google ai flow|ai flow|omni/i.test(g.name || ''))) return false;
+  if (state.category && !/ai tools/i.test(state.categoryName || '')) return false;
+  if (browseState.durations.size && !browseState.durations.has('1 Month')) return false;
+  if (browseState.min !== '' && 1499 < Number(browseState.min)) return false;
+  if (browseState.max !== '' && 1499 > Number(browseState.max)) return false;
+  if (browseState.availability === 'out') return false;
+  const q = (state.search || '').trim().toLowerCase();
+  return !q || 'google ai flow omni 7500 7,500 credits ai tools'.includes(q) || q.split(/\s+/).every(w => 'google ai flow omni 7500 credits'.includes(w));
+}
+function flowCard() {
+  const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
+  const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty (NPR 1,499) order garna man chha. Payment details pathaidinus na.');
+  const visual = productVisual({ name: 'Google AI Flow (Omni)', image_url: '/subs/google-ai-flow.svg' });
+  const backdropHtml = '<span class="card-ambient" style="background-image:url(\'/subs/google-ai-flow.svg\')" aria-hidden="true"></span>';
+  const badgesHtml = '<div class="card-badges"><div class="badge-slot-left"><span class="bc-disc">New</span></div></div>';
+  return '<article class="product-card browse-card" data-product-card="google-ai-flow-omni" aria-label="Google AI Flow (Omni) — 7,500 credits, 1 Month, Full Warranty, NPR 1,499">' +
+    '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
+    '<div class="card-body">' +
+      '<h3>Google AI Flow (Omni)</h3>' +
+      '<div class="bc-price"><span class="price">' + formatMoney(1499) + '</span></div>' +
+      '<div class="bc-rate"><span class="bc-rate-del">1 Month · 7,500 credits · Full Warranty</span></div>' +
+      '<div class="bc-actions"><a class="card-buy card-action bc-buy" href="' + waUrl + '" target="_blank" rel="noopener" aria-label="Order Google AI Flow (Omni) on WhatsApp">' + WHATSAPP_ICON_SVG + '<span class="card-buy-text">WhatsApp Order</span></a>' +
+      '<a class="card-view card-action bc-view" href="/google-ai-flow-price-in-nepal/" aria-label="Google AI Flow price in Nepal — details">View</a></div>' +
+    '</div>' +
+  '</article>';
+}
+
 function renderBrowse() {
   if (!browseReady) return;
   const list = browseFiltered();
   const showSteam = steamComingSoonVisible();
+  const showFlow = flowCardVisible();
   const grid = $('product-grid');
-  if (grid) grid.innerHTML = list.map(browseCard).join('') + (showSteam ? steamComingSoonCard() : '');
+  if (grid) grid.innerHTML = (showFlow ? flowCard() : '') + list.map(browseCard).join('') + (showSteam ? steamComingSoonCard() : '');
   applyCatalogView();
   const empty = $('catalog-empty');
-  if (empty) empty.hidden = list.length > 0 || showSteam;
+  if (empty) empty.hidden = list.length > 0 || showSteam || showFlow;
   renderBrowseStatus(list.length);
   updateFiltersCount();
 }
