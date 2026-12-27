@@ -1540,9 +1540,9 @@ function buildGuides(groups, settings) {
     crumb: 'Free Fire Diamond Top Up Nepal',
     datePublished: '2026-12-01',
     title: 'Free Fire Diamond Top Up in Nepal (2026) — Fast UID Top Up via eSewa & Khalti | Digi Nepal',
-    metaDesc: 'Buy Free Fire Diamonds in Nepal from NPR 30 to NPR 4,830 at Digi Nepal. 100% safe NP-region UID-only top up — no game password ever needed. Pay with eSewa, Khalti or Bank QR for instant delivery.',
+    metaDesc: 'Buy Free Fire Diamonds in Nepal from NPR 30 (25 diamonds) to NPR 4,116 (5,060 diamonds) at Digi Nepal. 100% safe NP-region UID-only top up — no game password ever needed. Pay with eSewa, Khalti or Bank QR for instant delivery.',
     h1: 'Free Fire Diamond Top Up in Nepal (eSewa, Khalti & Bank QR)',
-    quickAnswer: 'Free Fire diamond top up in Nepal starts at NPR 30 for 25 diamonds at Digi Nepal (updated 2026-12-24). Popular packs: 50 diamonds NPR 55, 115 diamonds NPR 115, 240 diamonds NPR 230 and 610 diamonds NPR 560. Just enter your Free Fire Player ID (UID) — no game password ever needed — and pay locally with eSewa, Khalti, IME Pay or Bank QR.',
+    quickAnswer: 'Free Fire diamond top up in Nepal starts at NPR 30 for 25 diamonds at Digi Nepal (updated 2026-12-27). Popular packs: 50 diamonds NPR 58, 115 diamonds NPR 121, 240 diamonds NPR 242, 610 diamonds NPR 588 and Weekly Membership NPR 247. Just enter your Free Fire Player ID (UID) — no game password ever needed — and pay locally with eSewa, Khalti, IME Pay or Bank QR.',
     bodyHtml: `
       <h2>Why top up Free Fire at Digi Nepal?</h2>
       <div class="facts">
@@ -1551,20 +1551,24 @@ function buildGuides(groups, settings) {
         <div class="fact"><b>💳 Local Nepal payments</b><span>Pay in NPR with eSewa, Khalti, IME Pay, or any Nepali Bank QR / transfer.</span></div>
         <div class="fact"><b>🎧 24/7 Nepal support</b><span>Direct WhatsApp support at +977 9705985657 if you have any question.</span></div>
       </div>
-      <h2>Free Fire diamond price in Nepal — price list (updated 2026-12-24)</h2>
+      <h2>Free Fire diamond price in Nepal — price list (updated 2026-12-27)</h2>
       <div class="table-wrap"><table class="prices">
         <thead><tr><th>Diamonds</th><th>Price (NPR)</th><th>Per diamond</th></tr></thead>
         <tbody>
         <tr><td class="p-name">25 Diamonds</td><td class="p-price">NPR 30</td><td>NPR 1.20</td></tr>
-        <tr><td class="p-name">50 Diamonds</td><td class="p-price">NPR 55</td><td>NPR 1.10</td></tr>
-        <tr><td class="p-name">115 Diamonds</td><td class="p-price">NPR 115</td><td>NPR 1.00</td></tr>
-        <tr><td class="p-name">240 Diamonds</td><td class="p-price">NPR 230</td><td>≈ NPR 0.96</td></tr>
-        <tr><td class="p-name">610 Diamonds</td><td class="p-price">NPR 560</td><td>≈ NPR 0.92</td></tr>
+        <tr><td class="p-name">50 Diamonds</td><td class="p-price">NPR 58</td><td>NPR 1.16</td></tr>
+        <tr><td class="p-name">115 Diamonds</td><td class="p-price">NPR 121</td><td>≈ NPR 1.05</td></tr>
+        <tr><td class="p-name">240 Diamonds</td><td class="p-price">NPR 242</td><td>≈ NPR 1.01</td></tr>
+        <tr><td class="p-name">610 Diamonds</td><td class="p-price">NPR 588</td><td>≈ NPR 0.96</td></tr>
+        <tr><td class="p-name">Weekly Membership</td><td class="p-price">NPR 247</td><td>—</td></tr>
+        <tr><td class="p-name">Monthly Membership</td><td class="p-price">NPR 1,124</td><td>—</td></tr>
         </tbody>
       </table></div>
       <p class="pp-desc">Bigger packs cost less per diamond — the 610-diamond pack is the best value above. Prices are in Nepali Rupees and payable with eSewa, Khalti, IME Pay or Bank QR. For the full pack list and instant ordering, use our gaming store <a href="https://www.digigamearena.shop/" target="_blank" rel="noopener">Digi Game Arena — Free Fire, PUBG and MLBB top-ups in Nepal</a>.</p>
+      <h2>Free Fire Weekly vs Monthly Membership — which is better value?</h2>
+      <p class="pp-desc">Weekly Membership is NPR 247 and Monthly Membership is NPR 1,124 at Digi Nepal (updated 2026-12-27). If you log in and play most days, the monthly option spreads the cost over the full month; if you only need a short boost for an event or a new bundle, weekly keeps the spend small. Both are topped up with your UID only — no password needed.</p>
       <h2>How to top up Free Fire Diamonds in Nepal</h2>
-      <p class="pp-desc">1. Open the Free Fire Top Up section on the Digi Nepal homepage. 2. Enter your NP-region Free Fire Player ID (6–15 digits found inside Free Fire → Profile). 3. Pick your diamond package (NPR 30 – NPR 4,830) and select eSewa, Khalti, or Bank QR. 4. Confirm your order on WhatsApp and send your payment screenshot — diamonds are credited fast once verified.</p>
+      <p class="pp-desc">1. Open the Free Fire Top Up section on the Digi Nepal homepage. 2. Enter your NP-region Free Fire Player ID (6–15 digits found inside Free Fire → Profile). 3. Pick your diamond package (NPR 30 – NPR 4,116) and select eSewa, Khalti, or Bank QR. 4. Confirm your order on WhatsApp and send your payment screenshot — diamonds are credited fast once verified.</p>
       <h2>Where to find your Free Fire UID</h2>
       <p class="pp-desc">Open Free Fire, tap your profile banner at the top-left of the lobby, and your numeric Player ID (UID) is shown under your nickname. Copy those digits exactly — diamonds are sent to that UID, so double-check before paying. We never need your Facebook/Google login or game password.</p>
       <h2>Nepal ma Free Fire diamond kasari kinne? (Roman Nepali)</h2>
@@ -1574,7 +1578,7 @@ function buildGuides(groups, settings) {
       { q: 'Do I have to share my Free Fire password?', a: 'Never. Digi Nepal only needs your numeric Free Fire Player ID (UID) and desired diamond pack. Never share your game password with anyone.' },
       { q: 'Which region does Digi Nepal Free Fire top up support?', a: 'Our Free Fire diamond packs are for Nepal (NP region) Free Fire accounts.' },
       { q: 'How can I pay for Free Fire diamonds in Nepal?', a: 'You can pay in Nepali Rupees using eSewa, Khalti, IME Pay, or Bank Transfer / Bank QR.' },
-      { q: 'What is the Free Fire diamond price in Nepal?', a: 'At Digi Nepal (updated 2026-12-24): 25 diamonds NPR 30, 50 diamonds NPR 55, 115 diamonds NPR 115, 240 diamonds NPR 230 and 610 diamonds NPR 560. Bigger packs cost less per diamond.' },
+      { q: 'What is the Free Fire diamond price in Nepal?', a: 'At Digi Nepal (updated 2026-12-27): 25 diamonds NPR 30, 50 diamonds NPR 58, 115 diamonds NPR 121, 240 diamonds NPR 242, 610 diamonds NPR 588, Weekly Membership NPR 247 and Monthly Membership NPR 1,124. Bigger packs cost less per diamond.' },
       { q: 'Nepal ma Free Fire diamond kasari kinne?', a: 'Afno Free Fire UID dinus, diamond pack chhannus, ani eSewa, Khalti, IME Pay wa Bank QR bata NPR ma payment garnus. Password chahindaina — UID matra bhaye pugcha, payment verify bhayepachi diamond account ma auchha.' }
     ],
     ctaHref: '/#free-fire',
