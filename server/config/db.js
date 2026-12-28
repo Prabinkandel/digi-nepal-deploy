@@ -121,6 +121,88 @@ async function healMediaPurposes() {
   }
 }
 
+// Owner order 2026-12-28: decrease every Digi Nepal product price by 3%
+// (round(old * 0.97), .5 up). One-time, idempotent data migration:
+// each update only applies while the product still carries its exact
+// pre-cut price, and a Setting marker stops it running again after the
+// first successful pass. Selling price only — original_price, discount,
+// stock, promo codes, auth, orders and checkout are untouched.
+const PRICE_CUT_20261228 = [
+    { id: '202ff290-d42b-4a1c-b04a-9caa33c89b56', from: 450, to: 437 }, // .com Domain 1 Year
+    { id: '6f0d497f-2e23-49e4-9ff1-c9b92304e6e0', from: 99, to: 96 }, // Canva Edu 1 Year
+    { id: '9468d362-59a9-4dbf-964d-1f31bbca7fd0', from: 400, to: 388 }, // Canva Pro 1 Month
+    { id: 'f712f72c-31da-477a-864b-254a19ec9567', from: 3500, to: 3395 }, // Canva Pro 1 Year
+    { id: '29c4ee47-0dd8-4c35-96ef-f35f9de94711', from: 250, to: 243 }, // CapCut Pro (1 Device) 1 Month
+    { id: 'fcdef776-72fb-47e8-9faf-b730dc5e2e26', from: 59, to: 57 }, // CapCut Pro (1 Device) 7 Days
+    { id: '4597fbfa-7c7e-4332-aab5-8d3d67f85900', from: 350, to: 340 }, // CapCut Pro (2 Devices PC) 1 Month
+    { id: '268ea700-2152-4713-8187-e0d1f8f70bba', from: 450, to: 437 }, // CapCut Pro (Activation on Your Gmail) 1 Month
+    { id: '414dff4d-b8bc-44ef-9b93-6e1b5a7976f2', from: 1399, to: 1357 }, // ChatGPT Plus (Business Warranty) 1 Month
+    { id: 'a32a0f02-b472-4be3-a6ba-91c0796116ea', from: 599, to: 581 }, // ChatGPT Plus (Non-Warranty) 1 Month
+    { id: '9f2d8b71-1636-409b-a4d4-02e93e358173', from: 3500, to: 3395 }, // ChatGPT Plus (Original Plan) 1 Month
+    { id: 'f99c10e7-b4c0-4f83-bf73-822ddfa10609', from: 949, to: 921 }, // Claude AI API (100M Tokens) 1 Month
+    { id: '7572c722-1050-4fcd-99dc-ddd910008305', from: 175, to: 170 }, // Claude AI API (10M Tokens) 1 Month
+    { id: '0d7b798f-a043-41bc-a0ae-32094661f41c', from: 75, to: 73 }, // Claude AI API (2M Tokens) 1 Month
+    { id: '30ad2f3f-acc6-4ea8-8e12-90e42e0b64b6', from: 499, to: 484 }, // Claude AI API (50M Tokens) 1 Month
+    { id: 'be246ef0-acb4-4687-baf5-09ae400a91c9', from: 3500, to: 3395 }, // Claude Pro (Original Plan - On Your Gmail) 1 Month
+    { id: 'f323123c-3242-4e2d-b96d-e3aa447ea1b9', from: 450, to: 437 }, // Coursera Premium 1 Year
+    { id: '9ed40db1-3055-475f-a59b-a8e8bf543cb9', from: 399, to: 387 }, // ElevenLabs Starter 1 Month
+    { id: 'dba7a4fd-15e6-496f-aaf3-53e0bbdf49c3', from: 350, to: 340 }, // ExpressVPN (Mobile + PC) 1 Year
+    { id: 'f6959f0e-d8a8-464e-a133-f058c79ca15e', from: 1500, to: 1455 }, // Figma Education Plan 2 Years
+    { id: 'c5d256ff-e004-435f-ada9-399383c2c057', from: 350, to: 340 }, // Gemini AI Pro (Family Added) 3 Months
+    { id: '468028f5-68c2-4470-9e5c-eb4e886b4715', from: 499, to: 484 }, // Gemini AI Pro 18 Months (Family Added) 18 Months
+    { id: '7ee38ade-c57d-40d3-b915-ad5957af56f9', from: 225, to: 218 }, // Gemini Plus (6 Months) 6 Months
+    { id: 'e736abf8-4090-4d85-bf5d-36fc04d860de', from: 199, to: 193 }, // Microsoft 365 Plus 1 Year
+    { id: '7d7e2348-d73f-4bfb-85cf-3ea6fc8fe704', from: 350, to: 340 }, // Microsoft Office + Windows 10/11 Pro Lifetime
+    { id: '5b4483f7-690c-4be6-8f5a-dca7d2563a0b', from: 150, to: 146 }, // Muse AI (1M Tokens, No Warranty) 1 Month
+    { id: 'a741c4c5-1258-4e59-a4e1-437f167553f3', from: 250, to: 243 }, // Muse AI (1M Tokens, Warranty) 1 Month
+    { id: '9b6c8b44-f40f-49fa-bd46-1710a7eccc67', from: 999, to: 969 }, // Muse AI (30B Tokens) 1 Month
+    { id: '8f3af020-a425-460e-b16c-a37d113be874', from: 350, to: 340 }, // Netflix 4K 1 Month
+    { id: '1f1ed91b-5c43-4c4e-a773-833424d8cdd4', from: 3950, to: 3832 }, // Netflix 4K (1 Year) 1 Year
+    { id: '8afbe220-57fa-494e-9729-cdbeecbec1a0', from: 1000, to: 970 }, // Netflix 4K (3 Months) 3 Months
+    { id: 'b6ee5350-91a6-4b70-9828-c55ff5c724bb', from: 1975, to: 1916 }, // Netflix 4K (6 Months) 6 Months
+    { id: '93f36c9e-3ad3-4912-90d3-68d1cafe3f89', from: 19, to: 18 }, // Outlook / Hotmail Email Lifetime
+    { id: '7ceabf58-dcaf-4468-af71-fd08ea1b4d87', from: 350, to: 340 }, // Prime Video 6 Months
+    { id: 'a180cbd9-c7df-4e85-9936-456156331cec', from: 99, to: 96 }, // Prime Video 1 Month
+    { id: 'b7506b69-9c45-4ac1-82d1-5fb9032d1823', from: 450, to: 437 }, // Prime Video (Full Account) 6 Months
+    { id: '4362c2b1-3353-4d42-806f-c086d0c812b3', from: 250, to: 243 }, // Prime Video (Full Account) 1 Month
+    { id: '6fcf0e03-1019-49b8-9a3f-967a3166bf59', from: 3199, to: 3103 }, // Spotify Premium 1 Year
+    { id: '7f870d14-3af8-43f4-9c26-55f2ab634b4d', from: 1600, to: 1552 }, // Spotify Premium 6 Months
+    { id: '78b0dfac-fbe6-4455-bee3-9a8a81ce1398', from: 250, to: 243 }, // Spotify Premium 1 Month
+    { id: '8fc96bfd-920b-4484-bbcb-f3e6329e80f6', from: 900, to: 873 }, // Spotify Premium 3 Months
+    { id: 'a5218823-e1d4-43fc-83ea-7a1e1fa66e58', from: 399, to: 387 }, // Spotify Premium (Pre-activated) 3 Months
+    { id: 'f727c47c-d070-4e60-a501-83235db9f8cc', from: 350, to: 340 }, // Super Duolingo 1 Year
+    { id: '3cd0e568-5216-45b2-90cd-40eda459c4d4', from: 199, to: 193 }, // Windows 10/11 Pro Key Lifetime
+    { id: 'bee1cf94-30e8-42b7-9dac-cd065684de4d', from: 150, to: 146 }, // YouTube Premium 1 Month
+    { id: 'c3346865-4fda-48a4-a4ad-51abff3eaff5', from: 250, to: 243 }, // YouTube Premium (Full Account) 1 Month
+];
+
+async function applyPriceCut20261228() {
+  try {
+    const Setting = require('../models/Setting');
+    const marker = await Setting.findOne({ key: 'price_cut_3pct_20261228' }).lean();
+    if (marker) return;
+    await Product.bulkWrite(PRICE_CUT_20261228.map(row => ({
+      updateOne: {
+        filter: { id: row.id, price: row.from },
+        update: { $set: { price: row.to } }
+      }
+    })));
+    const Campaign = require('../models/Campaign');
+    await Campaign.updateMany(
+      { subtitle: 'Netflix 1 Month at just Rs 350 — limited time' },
+      { $set: { subtitle: 'Netflix 1 Month at just Rs 340 — limited time' } }
+    );
+    await Setting.updateOne(
+      { key: 'price_cut_3pct_20261228' },
+      { $set: { value: 'applied' } },
+      { upsert: true }
+    );
+    console.log('[PriceCut] 3% price decrease applied to Digi Nepal catalog');
+  } catch (err) {
+    console.error('[PriceCut] failed:', err.message);
+  }
+}
+
 function connectDB() {
   if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
   if (connecting) return connecting;
@@ -170,6 +252,7 @@ function connectDB() {
         await seedAdminIfNeeded();
         await seedCatalogIfEmpty();
         await healMediaPurposes();
+        await applyPriceCut20261228();
         return conn;
       })
       .catch(async error => {
@@ -187,6 +270,7 @@ function connectDB() {
             await seedAdminIfNeeded();
             await seedCatalogIfEmpty();
             await healMediaPurposes();
+            await applyPriceCut20261228();
             return retry;
           } catch (retryError) {
             setConnecting(null);
