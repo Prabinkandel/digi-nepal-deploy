@@ -796,7 +796,7 @@ function productCard(group) {
    adapted to this branch's renderers and card design; every paint
    below also rebuilds the group lookup, so card Buy/View clicks can
    never land on an empty map.) */
-const FAST_CACHE_KEY = 'dg_storefront_cache_v1';
+const FAST_CACHE_KEY = 'dg_storefront_cache_v2'; // v2: 3% price cut 2026-12-28, drop stale-price cache
 let fastCache = null;
 let fastCacheRead = false;
 
@@ -839,12 +839,12 @@ function fastItems(name) {
    openGroup()/openGroupWithPlan() read that lookup, so any paint
    that skipped it would leave card Buy/View clicks silently dead. */
 /* Preview-only products (owner order 2026-12-13): Disney+ 1 Month
-   Rs 429 and Crunchyroll Fan Premium 1 Month Rs 199, original logos,
+   Rs 416 and Crunchyroll Fan Premium 1 Month Rs 193, original logos,
    Entertainment. Frontend preview injection only — live deploy needs
    these created in admin at these prices; nothing here writes live. */
 const EZD_PREVIEW_PRODUCTS = [
-  { id:'ezd-disney-plus-1m', name:'Disney+ (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:429, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/disney-plus.webp', description:'Disney+ subscription for 1 Month. Watch Disney, Pixar, Marvel, Star Wars and National Geographic movies and shows in HD. Instant delivery from Digi Prime Nepal.', features:['1 Month Disney+ access','Disney, Pixar, Marvel & Star Wars','Watch in HD','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:1, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
-  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:199, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' }
+  { id:'ezd-disney-plus-1m', name:'Disney+ (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:416, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/disney-plus.webp', description:'Disney+ subscription for 1 Month. Watch Disney, Pixar, Marvel, Star Wars and National Geographic movies and shows in HD. Instant delivery from Digi Prime Nepal.', features:['1 Month Disney+ access','Disney, Pixar, Marvel & Star Wars','Watch in HD','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:1, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
+  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:193, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' }
 ];
 function ezdWithPreviewProducts(products) {
   const list = Array.isArray(products) ? products : [];
@@ -1043,8 +1043,8 @@ function renderDeals(products) {
   // scanning the whole catalog for discounts. The server already decorates
   // prices via offers, so savings still flow through savingsOf().
   const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
-  /* Preview-only owner price: Netflix 1 Month NPR 350, Spotify NPR 250 in Featured deals. Live catalog unchanged. */
-  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:350,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
+  /* Owner price: Netflix 1 Month NPR 340, Spotify NPR 243 in Featured deals (3% cut 2026-12-28). */
+  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:340,original_price:499}; if(n.includes('spotify')) return {...p,price:243,original_price:null}; return p;});
   /* Preview Featured order (owner): CapCut Pro 2 Devices front, then
      Prime/Netflix/Spotify, Canva Edu behind. CapCut/Canva come from
      catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
@@ -1057,7 +1057,7 @@ function renderDeals(products) {
   if (capcut1) featured.push({...capcut1, name:'CapCut Pro (1 Device)', duration:'1 Month · 1 Device'});
   ['prime','netflix','spotify'].forEach(k=>{const m=source.find(p=>(p.name||'').toLowerCase().includes(k)); if(m) featured.push(m);});
   const disney = findProd(p => /disney/i.test(p.name || '')) || EZD_PREVIEW_PRODUCTS[0];
-  if (disney) featured.push({...disney, name:'Disney+', duration:'1 Month', price:429});
+  if (disney) featured.push({...disney, name:'Disney+', duration:'1 Month', price:416});
   if (canva) featured.push({...canva, name:'Canva Edu', duration:'1 Year'});
   /* Frontend Featured snapshot fallback: if campaign/catalog data has
      not arrived (or a pick is missing), paint the exact preview
@@ -2656,31 +2656,31 @@ function bindFreeFireOrder(waNumber) {
 
   // Diamond tiers based on OLLASTORE's Free Fire top-up product (NP region pricing) + 5%
   const ffPackages = [
-    { label: '25 Diamond 💎', price: 30 },
-    { label: '35 Diamond 💎', price: 30 },
-    { label: '50 Diamond 💎', price: 55 },
-    { label: '115 Diamond 💎', price: 115 },
-    { label: '240 Diamond 💎', price: 230 },
-    { label: '355 Diamond 💎', price: 360 },
-    { label: '480 Diamond 💎', price: 485 },
-    { label: '610 Diamond 💎', price: 560 },
-    { label: '850 Diamond 💎', price: 840 },
-    { label: '1000 Diamond 💎', price: 900 },
-    { label: '1090 Diamond 💎', price: 1085 },
-    { label: '1240 Diamond 💎', price: 1100 },
-    { label: '1850 Diamond 💎', price: 1620 },
-    { label: '2530 Diamond 💎', price: 1960 },
-    { label: '3770 Diamond 💎', price: 2940 },
-    { label: '5060 Diamond 💎', price: 3920 },
-    { label: 'Weekly Lite 💎', price: 95 },
-    { label: 'Weekly Membership 🏆', price: 235 },
-    { label: 'Monthly Membership 👑', price: 1070 },
-    { label: 'Level Up Pass – Level 6', price: 80 },
-    { label: 'Level Up Pass – Level 10', price: 125 },
-    { label: 'Level Up Pass – Level 15', price: 125 },
-    { label: 'Level Up Pass – Level 20', price: 125 },
-    { label: 'Level Up Pass – Level 25', price: 125 },
-    { label: 'Level Up Pass – Level 30', price: 185 }
+    { label: '25 Diamond 💎', price: 29 },
+    { label: '35 Diamond 💎', price: 29 },
+    { label: '50 Diamond 💎', price: 53 },
+    { label: '115 Diamond 💎', price: 112 },
+    { label: '240 Diamond 💎', price: 223 },
+    { label: '355 Diamond 💎', price: 349 },
+    { label: '480 Diamond 💎', price: 470 },
+    { label: '610 Diamond 💎', price: 543 },
+    { label: '850 Diamond 💎', price: 815 },
+    { label: '1000 Diamond 💎', price: 873 },
+    { label: '1090 Diamond 💎', price: 1052 },
+    { label: '1240 Diamond 💎', price: 1067 },
+    { label: '1850 Diamond 💎', price: 1571 },
+    { label: '2530 Diamond 💎', price: 1901 },
+    { label: '3770 Diamond 💎', price: 2852 },
+    { label: '5060 Diamond 💎', price: 3802 },
+    { label: 'Weekly Lite 💎', price: 92 },
+    { label: 'Weekly Membership 🏆', price: 228 },
+    { label: 'Monthly Membership 👑', price: 1038 },
+    { label: 'Level Up Pass – Level 6', price: 78 },
+    { label: 'Level Up Pass – Level 10', price: 121 },
+    { label: 'Level Up Pass – Level 15', price: 121 },
+    { label: 'Level Up Pass – Level 20', price: 121 },
+    { label: 'Level Up Pass – Level 25', price: 121 },
+    { label: 'Level Up Pass – Level 30', price: 179 }
   ];
 
   const selected = { method: 'eSewa', pkg: null };
@@ -3580,7 +3580,7 @@ function steamComingSoonCard() {
 
 
 /* Google AI Flow (Omni) — owner order 2026-12-25: 7,500 credits,
-   1 Month, Full Warranty, NPR 1,499, WhatsApp order. Frontend-only
+   1 Month, Full Warranty, NPR 1,454, WhatsApp order. Frontend-only
    catalogue card (same pattern as the Steam Coming Soon card): it is
    NOT a DB product yet, so ordering goes straight to WhatsApp and no
    rating/review is shown. It disappears automatically if a real
@@ -3590,23 +3590,23 @@ function flowCardVisible() {
   if ((browseGroupsAll || []).some(g => /google ai flow|ai flow|omni/i.test(g.name || ''))) return false;
   if (state.category && !/ai tools/i.test(state.categoryName || '')) return false;
   if (browseState.durations.size && !browseState.durations.has('1 Month')) return false;
-  if (browseState.min !== '' && 1499 < Number(browseState.min)) return false;
-  if (browseState.max !== '' && 1499 > Number(browseState.max)) return false;
+  if (browseState.min !== '' && 1454 < Number(browseState.min)) return false;
+  if (browseState.max !== '' && 1454 > Number(browseState.max)) return false;
   if (browseState.availability === 'out') return false;
   const q = (state.search || '').trim().toLowerCase();
   return !q || 'google ai flow omni 7500 7,500 credits ai tools'.includes(q) || q.split(/\s+/).every(w => 'google ai flow omni 7500 credits'.includes(w));
 }
 function flowCard() {
   const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
-  const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty (NPR 1,499) order garna man chha. Payment details pathaidinus na.');
+  const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty (NPR 1,454) order garna man chha. Payment details pathaidinus na.');
   const visual = productVisual({ name: 'Google AI Flow (Omni)', image_url: '/subs/google-ai-flow.svg' });
   const backdropHtml = '<span class="card-ambient" style="background-image:url(\'/subs/google-ai-flow.svg\')" aria-hidden="true"></span>';
   const badgesHtml = '<div class="card-badges"><div class="badge-slot-left"><span class="bc-disc">New</span></div></div>';
-  return '<article class="product-card browse-card" data-product-card="google-ai-flow-omni" aria-label="Google AI Flow (Omni) — 7,500 credits, 1 Month, Full Warranty, NPR 1,499">' +
+  return '<article class="product-card browse-card" data-product-card="google-ai-flow-omni" aria-label="Google AI Flow (Omni) — 7,500 credits, 1 Month, Full Warranty, NPR 1,454">' +
     '<div class="card-visual">' + backdropHtml + visual + badgesHtml + '</div>' +
     '<div class="card-body">' +
       '<h3>Google AI Flow (Omni)</h3>' +
-      '<div class="bc-price"><span class="price">' + formatMoney(1499) + '</span></div>' +
+      '<div class="bc-price"><span class="price">' + formatMoney(1454) + '</span></div>' +
       '<div class="bc-rate"><span class="bc-rate-del">1 Month · 7,500 credits · Full Warranty</span></div>' +
       '<div class="bc-actions"><a class="card-buy card-action bc-buy" href="' + waUrl + '" target="_blank" rel="noopener" aria-label="Order Google AI Flow (Omni) on WhatsApp">' + WHATSAPP_ICON_SVG + '<span class="card-buy-text">WhatsApp Order</span></a>' +
       '<a class="card-view card-action bc-view" href="/google-ai-flow-price-in-nepal/" aria-label="Google AI Flow price in Nepal — details">View</a></div>' +
