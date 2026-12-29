@@ -2656,31 +2656,19 @@ function bindFreeFireOrder(waNumber) {
 
   // Diamond tiers based on OLLASTORE's Free Fire top-up product (NP region pricing) + 5%
   const ffPackages = [
-    { label: '25 Diamond 💎', price: 29 },
-    { label: '35 Diamond 💎', price: 29 },
-    { label: '50 Diamond 💎', price: 53 },
-    { label: '115 Diamond 💎', price: 112 },
-    { label: '240 Diamond 💎', price: 223 },
-    { label: '355 Diamond 💎', price: 349 },
-    { label: '480 Diamond 💎', price: 470 },
-    { label: '610 Diamond 💎', price: 543 },
-    { label: '850 Diamond 💎', price: 815 },
-    { label: '1000 Diamond 💎', price: 873 },
-    { label: '1090 Diamond 💎', price: 1052 },
-    { label: '1240 Diamond 💎', price: 1067 },
-    { label: '1850 Diamond 💎', price: 1571 },
-    { label: '2530 Diamond 💎', price: 1901 },
-    { label: '3770 Diamond 💎', price: 2852 },
-    { label: '5060 Diamond 💎', price: 3802 },
-    { label: 'Weekly Lite 💎', price: 92 },
-    { label: 'Weekly Membership 🏆', price: 228 },
-    { label: 'Monthly Membership 👑', price: 1038 },
-    { label: 'Level Up Pass – Level 6', price: 78 },
-    { label: 'Level Up Pass – Level 10', price: 121 },
-    { label: 'Level Up Pass – Level 15', price: 121 },
-    { label: 'Level Up Pass – Level 20', price: 121 },
-    { label: 'Level Up Pass – Level 25', price: 121 },
-    { label: 'Level Up Pass – Level 30', price: 179 }
+    { label: '25 Diamond 💎', price: 30 },
+    { label: '50 Diamond 💎', price: 58 },
+    { label: '115 Diamond 💎', price: 121 },
+    { label: '240 Diamond 💎', price: 242 },
+    { label: '610 Diamond 💎', price: 588 },
+    { label: '1000 Diamond 💎', price: 945 },
+    { label: '1240 Diamond 💎', price: 1155 },
+    { label: '1850 Diamond 💎', price: 1701 },
+    { label: '2530 Diamond 💎', price: 2058 },
+    { label: '3770 Diamond 💎', price: 3087 },
+    { label: '5060 Diamond 💎', price: 4116 },
+    { label: 'Weekly Membership 🏆', price: 247 },
+    { label: 'Monthly Membership 👑', price: 1124 }
   ];
 
   const selected = { method: 'eSewa', pkg: null };
