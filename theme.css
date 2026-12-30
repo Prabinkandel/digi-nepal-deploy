@@ -6098,9 +6098,9 @@ body:has(dialog[open]) .proof-bubble {
 
 /* --- 2. Wishlist heart on browse cards --- */
 .browse-card .card-visual { position: relative; }
-.fav-btn { position: absolute; top: .45rem; right: .45rem; z-index: 3; width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(8,8,10,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: transform .15s ease, color .15s ease, border-color .15s ease; }
+.fav-btn { position: absolute; top: .45rem; right: .45rem; z-index: 3; width: 26px; height: 26px; min-width: 26px; aspect-ratio: 1; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(8,8,10,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: transform .15s ease, color .15s ease, border-color .15s ease; }
 .fav-btn:active { transform: scale(.88); }
-.fav-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fav-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fav-btn.is-fav { color: #ff3355; border-color: rgba(255,51,85,.65); }
 .fav-btn.is-fav svg { fill: #ff3355; stroke: #ff3355; }
 [data-theme="light"] .fav-btn { background: rgba(255,255,255,.72); border-color: var(--line-strong); color: #3a3a42; }
@@ -7097,8 +7097,8 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .bc-disc.is-out { background: #3f3f46; box-shadow: none; }
 
 /* Wishlist heart: the reference's larger dark circle. */
-#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; width: 38px; height: 38px; }
-#product-grid .browse-card .fav-btn svg { width: 19px; height: 19px; }
+#product-grid .browse-card .fav-btn { top: .5rem; right: .5rem; width: 26px; height: 26px; min-width: 26px; aspect-ratio: 1; border-radius: 999px; }
+#product-grid .browse-card .fav-btn svg { width: 14px; height: 14px; }
 
 /* Body rhythm. */
 #product-grid .browse-card .card-body { padding: .58rem .65rem .5rem; }
