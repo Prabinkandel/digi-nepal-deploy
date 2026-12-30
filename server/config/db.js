@@ -203,6 +203,38 @@ async function applyPriceCut20261228() {
   }
 }
 
+// Owner order 2026-12-30: ChatGPT Plus has only two plans —
+// Business Rs 2,200 and Original Rs 3,500 (1 Month). Non-Warranty
+// plan is deactivated (not deleted, order history preserved).
+// One-time, idempotent via Setting marker.
+async function applyChatGPTPlans20261230() {
+  try {
+    const Setting = require('../models/Setting');
+    const marker = await Setting.findOne({ key: 'chatgpt_plans_20261230' }).lean();
+    if (marker) return;
+    await Product.updateOne(
+      { id: '414dff4d-b8bc-44ef-9b93-6e1b5a7976f2' },
+      { $set: { name: 'ChatGPT Plus (Business)', price: 2200, duration: '1 Month', is_active: 1, description: 'ChatGPT Plus (Business) — 1 Month, activated on customer\'s Gmail.' } }
+    );
+    await Product.updateOne(
+      { id: '9f2d8b71-1636-409b-a4d4-02e93e358173' },
+      { $set: { name: 'ChatGPT Plus (Original)', price: 3500, duration: '1 Month', is_active: 1, description: 'ChatGPT Plus (Original) — 1 Month official plan with instant delivery.' } }
+    );
+    await Product.updateOne(
+      { id: 'a32a0f02-b472-4be3-a6ba-91c0796116ea' },
+      { $set: { is_active: 0 } }
+    );
+    await Setting.updateOne(
+      { key: 'chatgpt_plans_20261230' },
+      { $set: { value: 'applied' } },
+      { upsert: true }
+    );
+    console.log('[ChatGPT] Business Rs 2200 / Original Rs 3500 applied, Non-Warranty deactivated');
+  } catch (err) {
+    console.error('[ChatGPT] failed:', err.message);
+  }
+}
+
 function connectDB() {
   if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
   if (connecting) return connecting;
@@ -253,6 +285,7 @@ function connectDB() {
         await seedCatalogIfEmpty();
         await healMediaPurposes();
         await applyPriceCut20261228();
+        await applyChatGPTPlans20261230();
         return conn;
       })
       .catch(async error => {
@@ -271,6 +304,7 @@ function connectDB() {
             await seedCatalogIfEmpty();
             await healMediaPurposes();
             await applyPriceCut20261228();
+        await applyChatGPTPlans20261230();
             return retry;
           } catch (retryError) {
             setConnecting(null);
