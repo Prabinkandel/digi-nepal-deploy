@@ -8710,3 +8710,11 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   -webkit-text-stroke:0!important;
 }
 .product-card .card-buy svg{color:#fff!important;stroke:#fff!important;filter:none!important}
+
+/* Flow card actions fit (preview fix 2026-12-30): Buy Now + View
+   side by side, no overlap at phone width. */
+#product-grid .browse-card .bc-actions{box-sizing:border-box;width:100%}
+#product-grid .browse-card .bc-actions .card-action{box-sizing:border-box;min-width:0!important;max-width:100%}
+#product-grid .browse-card .bc-actions .bc-buy{flex:1.45 1 0!important}
+#product-grid .browse-card .bc-actions .bc-view{flex:1 1 0!important}
+#product-grid .browse-card .bc-actions .card-action span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

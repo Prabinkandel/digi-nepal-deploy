@@ -3573,7 +3573,7 @@ function steamComingSoonCard() {
 
 
 /* Google AI Flow (Omni) — owner order 2026-12-25: 7,500 credits,
-   1 Month, Full Warranty, NPR 1,454, WhatsApp order. Frontend-only
+   1 Month, Full Warranty, NPR 1,454, Buy Now order. Frontend-only
    catalogue card (same pattern as the Steam Coming Soon card): it is
    NOT a DB product yet, so ordering goes straight to WhatsApp and no
    rating/review is shown. It disappears automatically if a real
@@ -3601,8 +3601,8 @@ function flowCard() {
       '<h3>Google AI Flow (Omni)</h3>' +
       '<div class="bc-price"><span class="price">' + formatMoney(1454) + '</span></div>' +
       '<div class="bc-rate"><span class="bc-rate-del">1 Month · 7,500 credits · Full Warranty</span></div>' +
-      '<div class="bc-actions"><a class="card-buy card-action bc-buy" href="' + waUrl + '" target="_blank" rel="noopener" aria-label="Order Google AI Flow (Omni) on WhatsApp">' + WHATSAPP_ICON_SVG + '<span class="card-buy-text">WhatsApp Order</span></a>' +
-      '<a class="card-view card-action bc-view" href="/google-ai-flow-price-in-nepal/" aria-label="Google AI Flow price in Nepal — details">View</a></div>' +
+      '<div class="bc-actions"><a class="card-buy card-action bc-buy" href="' + waUrl + '" target="_blank" rel="noopener" aria-label="Buy Google AI Flow (Omni)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M3 4h2l2.4 11h10.4l1.8-8H7"/></svg><span class="card-buy-text">Buy Now</span></a>' +
+      '<a class="card-view card-action bc-view" href="/google-ai-flow-price-in-nepal/" aria-label="Google AI Flow price in Nepal — details"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></a></div>' +
     '</div>' +
   '</article>';
 }
