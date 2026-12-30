@@ -3592,7 +3592,7 @@ function flowCardVisible() {
 function flowCard() {
   const waNumber = String((state.settings && state.settings.whatsapp_number) || '9779705985657').replace(/[^0-9]/g, '') || '9779705985657';
   const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent('Namaste Digi Nepal, malai Google AI Flow (Omni) 7,500 credits, 1 Month, Full Warranty (NPR 1,454) order garna man chha. Payment details pathaidinus na.');
-  const visual = productVisual({ name: 'Google AI Flow (Omni)', image_url: 'https://upload.wikimedia.org/wikipedia/commons/5/52/Google_Flow_logo.svg' });
+  const visual = productVisual({ name: 'Google AI Flow (Omni)', image_url: 'https://www.gstatic.com/aitestkitchen/website/flow/social/og-flow-1200x627.png' });
   const backdropHtml = '';
   const badgesHtml = '<div class="card-badges"><div class="badge-slot-left"><span class="bc-disc">New</span></div></div>';
   return '<article class="product-card browse-card" data-product-card="google-ai-flow-omni" aria-label="Google AI Flow (Omni) — 7,500 credits, 1 Month, Full Warranty, NPR 1,454">' +
