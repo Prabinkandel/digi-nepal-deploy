@@ -8786,3 +8786,65 @@ body{background:#131315!important;color:#e6e6e6!important}
 .product-card .card-buy .card-buy-text,.card-buy .card-buy-text{
   color:#f7f7f7!important;text-shadow:none!important;filter:none!important}
 .product-card .card-buy svg{color:#f7f7f7!important;stroke:#f7f7f7!important;filter:none!important}
+
+/* Correction (preview, owner voice 2026-12-30): previous colours
+   thik chha. Only Explore Subscriptions-type section colours halka
+   low. Product colour original, side 3D shadow matra hata.
+   Rato banner on image click/tap = hover/active/focus brand ring +
+   ambient backdrop; both removed below. */
+body{background:#000!important;color:#fff!important}
+.product-card,.flash-deal-card.fdc-rich,.browse-card{
+  background:#0d0d0d!important;border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:none!important;transform:none!important;outline:none!important;
+  -webkit-tap-highlight-color:transparent!important}
+.product-card .product-image,.product-card .card-visual,
+.flash-deal-card.fdc-rich .fdc-top{
+  background:#000!important;box-shadow:none!important;transform:none!important;
+  outline:none!important;border-color:transparent!important;
+  -webkit-tap-highlight-color:transparent!important}
+.product-card .product-image img,.product-card .card-visual img,
+.flash-deal-card.fdc-rich .fdc-top .deal-thumb,
+[data-product-card="google-ai-flow-omni"] .product-image img{
+  filter:none!important;box-shadow:none!important;transform:none!important}
+[data-product-card="google-ai-flow-omni"] .product-image,
+[data-product-card="google-ai-flow-omni"] .product-image img{background:#000!important}
+.product-card .card-buy,.product-card .bc-buy,.card-buy,
+.flash-deal-card.fdc-rich .fdc-btn-buy,
+.category.active,.category-tabs .category.active,
+.product-card .card-badge,.product-card .badge,
+.card-badges .badge,.sale-badge,.promo-strip,
+.sale-countdown .sc-bubble,
+.free-fire-section .ff-pkg-tag,.free-fire-section .ff-selected,
+.gaming-trust-grid .gt-icon{
+  background:#e50914!important;background-image:none!important;
+  box-shadow:none!important;filter:none!important;transform:none!important;
+  color:#fff!important;text-shadow:none!important}
+.product-card .card-buy:hover,.product-card .card-buy:active,
+.card-buy:hover,.card-buy:active{background:#e50914!important;box-shadow:none!important;transform:none!important}
+.free-fire-section .ff-pkg{background:#0d0d0d!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important}
+.free-fire-section .ff-pkg.is-active{border-color:#e50914!important;background:rgba(229,9,20,.08)!important;box-shadow:none!important}
+.gaming-trust-section{background:#000!important}
+.gaming-trust-grid .gt-item{background:#0d0d0d!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important}
+.flash-sale-section{background:linear-gradient(115deg,#3a0d10 0%,#7a1016 55%,#2a0a0c 100%)!important;box-shadow:none!important}
+/* Only section shell/heading halka low */
+.catalog-section,.categories-section{background:#121214!important}
+.catalog-heading h2,.section-heading h2{color:#ececec!important;text-shadow:none!important}
+.catalog-heading .eyebrow,.section-heading .eyebrow{color:#d8d8d8!important}
+.catalog-section .section-sub,.catalog-heading p{color:#b8b8b8!important}
+/* No rato banner/frame on click/tap/hover/focus */
+.product-card:hover,.product-card:active,.product-card:focus,
+.product-card:focus-within,.product-card:focus-visible,
+.flash-deal-card.fdc-rich:hover,.flash-deal-card.fdc-rich:active{
+  border-color:rgba(255,255,255,.12)!important;box-shadow:none!important;
+  transform:none!important;outline:none!important}
+.product-card .card-visual:hover,.product-card .card-visual:active,
+.product-card .product-image:hover,.product-card .product-image:active,
+.product-card:hover .card-visual,.product-card:active .card-visual,
+.product-card:hover .product-image,.product-card:active .product-image{
+  box-shadow:none!important;outline:none!important;border-color:transparent!important;transform:none!important}
+.product-card::before,.product-card::after,
+.product-card .card-visual::before,.product-card .card-visual::after,
+.product-card .product-image::before,.product-card .product-image::after{
+  content:none!important;background:none!important;box-shadow:none!important}
+.product-card .card-ambient,.product-card .card-glow{display:none!important}
+.product-card:hover .product-image img,.product-card:active .product-image img{transform:none!important;filter:none!important}
