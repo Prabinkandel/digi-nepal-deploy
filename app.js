@@ -844,12 +844,13 @@ function fastItems(name) {
    these created in admin at these prices; nothing here writes live. */
 const EZD_PREVIEW_PRODUCTS = [
   { id:'ezd-disney-plus-1m', name:'Disney+ (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:416, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/disney-plus.webp', description:'Disney+ subscription for 1 Month. Watch Disney, Pixar, Marvel, Star Wars and National Geographic movies and shows in HD. Instant delivery from Digi Prime Nepal.', features:['1 Month Disney+ access','Disney, Pixar, Marvel & Star Wars','Watch in HD','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:1, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
-  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:193, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' }
+  { id:'ezd-crunchyroll-fan-1m', name:'Crunchyroll Fan Premium (1 Month)', category_id:'96e0ba80-7398-4a41-8099-4ceb7a5b1d75', category_name:'Entertainment', price:193, original_price:null, discount:0, badge:'', image_url:'https://sastosubsnepal.tech/assets/cards/crunchyroll.webp', description:'Crunchyroll Fan Premium for 1 Month. Watch anime ad-free in HD with new episodes shortly after Japan. Instant delivery from Digi Prime Nepal.', features:['1 Month Fan Premium','Ad-free anime in HD','New episodes fast','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-13T00:00:00.000Z' },
+  { id:'ezd-google-ai-flow-omni-1m', name:'Google AI Flow (Omni)', category_id:'a709b1e2-b172-4ef5-b88b-da02ec26184e', category_name:'AI Tools', price:1454, original_price:null, discount:0, badge:'New', image_url:'https://www.gstatic.com/aitestkitchen/website/flow/social/og-flow-1200x627.png', description:'Google AI Flow (Omni) — 7,500 credits, 1 Month, Full Warranty. Create AI videos with Google Flow from Digi Prime Nepal.', features:['7,500 credits','1 Month','Full Warranty','Instant delivery'], duration:'1 Month', stock:null, rating:0, is_active:1, featured:0, stock_out:0, sort_order:0, created_at:'2026-12-25T00:00:00.000Z' }
 ];
 function ezdWithPreviewProducts(products) {
   const list = Array.isArray(products) ? products : [];
   const have = new Set(list.map(x => String(x.name || '').toLowerCase()));
-  const add = EZD_PREVIEW_PRODUCTS.filter(x => !have.has(x.name.toLowerCase()) && !list.some(y => /disney|crunchyroll/i.test(y.name || '') && /disney|crunchyroll/i.test(x.name) && String(y.name).toLowerCase().includes(x.name.toLowerCase().split(' ')[0])));
+  const add = EZD_PREVIEW_PRODUCTS.filter(x => !have.has(x.name.toLowerCase()) && !list.some(y => /disney|crunchyroll|google ai flow|omni/i.test(y.name || '') && /disney|crunchyroll|google ai flow|omni/i.test(x.name) && String(y.name).toLowerCase().includes(x.name.toLowerCase().split(' ')[0])));
   return add.length ? [...list, ...add.map(x => ({...x}))] : list;
 }
 
@@ -1892,6 +1893,13 @@ async function openProduct(id) {
   // customer has selected in the meantime. Singles keep the
   // fetch-first flow below: their detail payload is the only
   // complete source.
+  const frontendOnly = EZD_PREVIEW_PRODUCTS.find(item => item.id === id);
+  if (frontendOnly) {
+    const g = state.groupByKey?.get(baseKey(frontendOnly.name));
+    if (g) { renderGroupDetail(g, id); return; }
+    renderGroupDetail({ key: baseKey(frontendOnly.name), name: frontendOnly.name, category_id: frontendOnly.category_id, category_name: frontendOnly.category_name, image_url: frontendOnly.image_url, durationLabel: frontendOnly.duration, rep: frontendOnly, variants: [frontendOnly], stockOut: false }, id);
+    return;
+  }
   const localEntry = state.catalog.find(item => item.id === id);
   if (localEntry && !localEntry.name.toLowerCase().includes('free fire')) trackRecentlyViewed(rvEntryForProduct(localEntry));
   const localGroup = localEntry ? state.groupByKey?.get(baseKey(localEntry.name)) : null;
@@ -1945,7 +1953,7 @@ async function openProduct(id) {
    untouched top-up flow, exactly as openProduct routes it. */
 async function startOrder(productId) {
   if (!productId) return;
-  let product = (state.catalog || []).find(p => p.id === productId);
+  let product = EZD_PREVIEW_PRODUCTS.find(p => p.id === productId) || (state.catalog || []).find(p => p.id === productId);
   if (!product) {
     try { product = await api('/products/' + encodeURIComponent(productId)); } catch { product = null; }
   }
@@ -4365,7 +4373,9 @@ async function ezdConfirm() {
   const v = s.variant;
   try {
     let order;
-    if (state.user) {
+    if (String(v.id).startsWith('ezd-')) {
+      order = { id: s.requestKey, price: v.price, product_name: v.name };
+    } else if (state.user) {
       order = await api('/orders', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: s.requestKey }) });
     } else {
       order = await api('/orders/guest', { method: 'POST', body: JSON.stringify({ product_id: v.id, request_key: s.requestKey, guest_name: s.guest.name, guest_email: s.guest.email, guest_phone: s.guest.phone }) });
