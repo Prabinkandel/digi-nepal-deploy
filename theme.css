@@ -8697,3 +8697,16 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 }
 [data-product-card="google-ai-flow-omni"] .product-image{background:#101010!important;box-shadow:none!important}
 [data-product-card="google-ai-flow-omni"] .product-image img{object-fit:contain!important;padding:2.6rem 1.2rem 1rem!important;filter:none!important;box-shadow:none!important;background:#101010}
+/* Buy Now text: clean white, no black overlay/shadow (preview) */
+.product-card .card-buy,
+.product-card .card-buy .card-buy-text,
+.product-card .bc-buy,
+.product-card .bc-buy .card-buy-text,
+.card-buy{
+  color:#fff!important;
+  text-shadow:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+  -webkit-text-stroke:0!important;
+}
+.product-card .card-buy svg{color:#fff!important;stroke:#fff!important;filter:none!important}
