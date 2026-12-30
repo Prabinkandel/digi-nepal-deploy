@@ -8718,3 +8718,10 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 #product-grid .browse-card .bc-actions .bc-buy{flex:1.45 1 0!important}
 #product-grid .browse-card .bc-actions .bc-view{flex:1 1 0!important}
 #product-grid .browse-card .bc-actions .card-action span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Real flat pictures, no shadow/3D (preview, owner 2026-12-30) */
+.product-card .card-visual,.product-card .product-image,.flash-deal-card.fdc-rich .fdc-top{background:#111!important;box-shadow:none!important;transform:none!important}
+.product-card .card-ambient{display:none!important}
+.product-card .product-image img,.product-card .card-visual img,.flash-deal-card.fdc-rich .fdc-top .deal-thumb{filter:none!important;box-shadow:none!important;transform:none!important}
+[data-product-card="google-ai-flow-omni"] .product-image{background:#111!important;box-shadow:none!important}
+[data-product-card="google-ai-flow-omni"] .product-image img{object-fit:contain!important;padding:1.6rem 1rem!important;filter:none!important;box-shadow:none!important;transform:none!important;background:#111!important}
