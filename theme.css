@@ -8768,3 +8768,21 @@ body{background:#131315!important;color:#e6e6e6!important}
 .gaming-trust-section{background:#131315!important}
 .gaming-trust-grid .gt-item{background:#1b1b1e!important;border-color:rgba(255,255,255,.08)!important;box-shadow:none!important}
 .gaming-trust-grid .gt-icon{background:#a83a42!important;box-shadow:none!important}
+
+/* Buy Now flat static (preview, owner 2026-12-30): no 3D/black,
+   no shadow/overlay/gradient, clean white text, soft red */
+.product-card .card-buy,.product-card .bc-buy,.card-buy,
+.flash-deal-card.fdc-rich .fdc-btn-buy{
+  background:#a83a42!important;background-image:none!important;
+  color:#f7f7f7!important;text-shadow:none!important;
+  box-shadow:none!important;filter:none!important;
+  transform:none!important;animation:none!important;transition:none!important;
+  border:0!important}
+.product-card .card-buy::before,.product-card .card-buy::after,
+.card-buy::before,.card-buy::after{content:none!important;background:none!important;box-shadow:none!important}
+.product-card .card-buy:hover,.product-card .card-buy:active,
+.card-buy:hover,.card-buy:active{
+  background:#a83a42!important;box-shadow:none!important;transform:none!important;filter:none!important}
+.product-card .card-buy .card-buy-text,.card-buy .card-buy-text{
+  color:#f7f7f7!important;text-shadow:none!important;filter:none!important}
+.product-card .card-buy svg{color:#f7f7f7!important;stroke:#f7f7f7!important;filter:none!important}
