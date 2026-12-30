@@ -140,7 +140,7 @@ function proofItem() {
    product it names (existing site logos only). */
 function proofLogoFor(label) {
   const t = String(label || '').toLowerCase();
-  if (t.startsWith('netflix')) return '/logos/sq4/netflix-4k.webp';
+  if (t.startsWith('netflix')) return '/logos/netflix-flat.svg';
   if (t.startsWith('spotify')) return '/logos/sq5/spotify-premium-v2.webp';
   if (t.startsWith('prime')) return '/logos/sq4/prime-video.webp';
   if (t.startsWith('capcut')) return '/logos/sq4/capcut-pro.webp';
@@ -419,7 +419,7 @@ function themeVarsString(theme) {
    fallback: it is used only when a product has no image of its own — an image
    uploaded in the admin otherwise wins. */
 const BRAND_LOGOS = {
-  'netflix 4k': '/logos/sq4/netflix-4k.webp',
+  'netflix 4k': '/logos/netflix-flat.svg',
   'spotify premium': '/logos/sq5/spotify-premium-v2.webp',
   'canva pro': '/logos/sq4/canva-pro.webp',
   'chatgpt plus': '/logos/sq4/chatgpt-plus.webp',
@@ -438,7 +438,7 @@ function brandLogoFor(name) { return BRAND_LOGOS[baseKey(name || '')] || ''; }
    these cards; the previous uploads were a square app icon and a clipped
    low-res crop that CSS cannot fix). All other families keep
    admin-image-first. */
-const BRAND_LOGO_OVERRIDE = new Set(['chatgpt plus', 'capcut pro', 'prime video']);
+const BRAND_LOGO_OVERRIDE = new Set(['chatgpt plus', 'capcut pro', 'prime video', 'netflix 4k']);
 function brandLogoOverrideFor(name) {
   const key = baseKey(name || '');
   return BRAND_LOGO_OVERRIDE.has(key) ? (BRAND_LOGOS[key] || '') : '';
