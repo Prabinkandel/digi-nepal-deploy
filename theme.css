@@ -8654,3 +8654,44 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .free-fire-section .ff-selected{background:#e50914!important;color:#fff!important;border:0!important;border-radius:12px!important}
 .free-fire-section .ff-selected .ff-selected-name,.free-fire-section .ff-selected .ff-selected-price{color:#fff!important}
 @media (min-width:821px){.free-fire-section .ff-packages{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* Soft cards preview (owner 2026-12-30): no shadow/glow on product
+   photo, bold light colours reduced a little. Preview only. */
+.product-card .product-image,
+.product-card .card-visual,
+.flash-deal-card.fdc-rich .fdc-top{
+  box-shadow:none!important;
+  background:#101010!important;
+}
+.product-card .product-image::before,
+.product-card .product-image::after,
+.flash-deal-card.fdc-rich .fdc-top::before,
+.flash-deal-card.fdc-rich .fdc-top::after{
+  background:none!important;
+  box-shadow:none!important;
+}
+.product-card .product-image img,
+.flash-deal-card.fdc-rich .fdc-top .deal-thumb{
+  filter:saturate(.82) brightness(.94)!important;
+  box-shadow:none!important;
+}
+.product-card:not(.skeleton),
+.flash-deal-card.fdc-rich{
+  box-shadow:none!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+.product-card .product-actions .card-view,
+.product-card .card-buy,
+.category.active,
+.category-tabs .category.active{
+  background:#c1272f!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+.product-card .card-badge,
+.product-card .badge,
+.card-badges .badge,
+.sale-badge{
+  background:#c1272f!important;
+  box-shadow:none!important;
+}
