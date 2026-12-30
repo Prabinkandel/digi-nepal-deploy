@@ -8665,3 +8665,11 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .product-dialog .pv-hl{min-height:2.6rem;align-items:center}
 .product-dialog .plan-grid{min-height:6.2rem}
 @media (min-width:760px){.product-dialog .pv-chips{min-height:2.6rem}}
+
+/* Description accordion straight fix (owner 2026-12-30): the global
+   FAQ rule details[open] summary span{rotate(45deg)} (for the + icon)
+   also rotated the "Description" text span when opened. Keep the
+   label straight; only the chevron turns. */
+.pd-desc-acc > summary > span{transform:none!important}
+.pd-desc-acc[open] > summary > span{transform:none!important}
+.pd-desc-acc > summary > span{color:inherit!important;font-size:inherit!important;line-height:1.3!important}
