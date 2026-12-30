@@ -8695,3 +8695,5 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
   background:#c1272f!important;
   box-shadow:none!important;
 }
+[data-product-card="google-ai-flow-omni"] .product-image{background:#101010!important;box-shadow:none!important}
+[data-product-card="google-ai-flow-omni"] .product-image img{object-fit:contain!important;padding:2.6rem 1.2rem 1rem!important;filter:none!important;box-shadow:none!important;background:#101010}
