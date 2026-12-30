@@ -8725,3 +8725,46 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 .product-card .product-image img,.product-card .card-visual img,.flash-deal-card.fdc-rich .fdc-top .deal-thumb{filter:none!important;box-shadow:none!important;transform:none!important}
 [data-product-card="google-ai-flow-omni"] .product-image{background:#111!important;box-shadow:none!important}
 [data-product-card="google-ai-flow-omni"] .product-image img{object-fit:contain!important;padding:1.6rem 1rem!important;filter:none!important;box-shadow:none!important;transform:none!important;background:#111!important}
+
+/* Softer colours + flat photos, no side shadow/3D (preview only,
+   owner voice 2026-12-30: colours too dark/bold, eye-dazzling,
+   lower/softer; Netflix etc photo side shadow hata, flat photo) */
+body{background:#131315!important;color:#e6e6e6!important}
+.product-card,.flash-deal-card.fdc-rich,.browse-card{
+  background:#1b1b1e!important;
+  border:1px solid rgba(255,255,255,.08)!important;
+  box-shadow:none!important;transform:none!important}
+.product-card .product-image,.product-card .card-visual,
+.flash-deal-card.fdc-rich .fdc-top{
+  background:#161618!important;box-shadow:none!important;
+  transform:none!important;filter:none!important}
+.product-card .product-image::before,.product-card .product-image::after,
+.product-card .card-visual::before,.product-card .card-visual::after,
+.flash-deal-card.fdc-rich .fdc-top::before,
+.flash-deal-card.fdc-rich .fdc-top::after{
+  content:none!important;background:none!important;box-shadow:none!important}
+.product-card .card-ambient{display:none!important}
+.product-card .product-image img,.product-card .card-visual img,
+.flash-deal-card.fdc-rich .fdc-top .deal-thumb{
+  filter:saturate(.88) brightness(.96)!important;
+  box-shadow:none!important;transform:none!important}
+[data-product-card="google-ai-flow-omni"] .product-image{background:#161618!important}
+[data-product-card="google-ai-flow-omni"] .product-image img{background:#161618!important;filter:saturate(.9) brightness(.97)!important}
+.product-card .card-buy,.product-card .bc-buy,.card-buy,
+.product-card .product-actions .card-view,
+.category.active,.category-tabs .category.active,
+.product-card .card-badge,.product-card .badge,
+.card-badges .badge,.sale-badge,.promo-strip{
+  background:#a83a42!important;box-shadow:none!important;filter:none!important}
+.product-card .card-buy,.product-card .card-buy .card-buy-text,
+.card-buy{color:#f5f5f5!important;text-shadow:none!important}
+.flash-sale-section{
+  background:linear-gradient(115deg,#2e1416 0%,#5c2228 55%,#241012 100%)!important;
+  border-block:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+.sale-countdown .sc-bubble{background:#a83a42!important;box-shadow:none!important;border-color:transparent!important}
+.free-fire-section .ff-pkg{background:#1b1b1e!important;border-color:rgba(255,255,255,.09)!important;box-shadow:none!important}
+.free-fire-section .ff-pkg.is-active{border-color:#a83a42!important;background:rgba(168,58,66,.10)!important;box-shadow:none!important}
+.free-fire-section .ff-pkg-tag,.free-fire-section .ff-selected{background:#a83a42!important;box-shadow:none!important}
+.gaming-trust-section{background:#131315!important}
+.gaming-trust-grid .gt-item{background:#1b1b1e!important;border-color:rgba(255,255,255,.08)!important;box-shadow:none!important}
+.gaming-trust-grid .gt-icon{background:#a83a42!important;box-shadow:none!important}
