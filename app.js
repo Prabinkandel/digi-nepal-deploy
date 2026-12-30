@@ -2695,18 +2695,23 @@ function bindFreeFireOrder(waNumber) {
   };
 
   const renderFFPackages = () => {
+    // Arena-style red-theme card (presentation only — same packs,
+    // prices and selection flow as Digi Game Arena).
+    const ffBonus = { 115: '100 + 15 Bonus', 240: '210 + 30 Bonus', 610: '530 + 80 Bonus', 1240: '1,080 + 160 Bonus', 2530: '2,200 + 330 Bonus' };
     packages.innerHTML = ffPackages.map((pkg, index) => {
-      // Arena-style card (presentation only — same labels, prices and
-      // selection flow): diamond packs get a big amount + small unit,
-      // every card gets the gem tile and the selected check chip.
       const dm = /^(\d+)\s+Diamond\b/.exec(pkg.label);
-      const main = dm
-        ? '<span class="ff-pkg-amount">' + dm[1] + '</span><span class="ff-pkg-unit">Diamond</span>'
-        : '<span class="ff-pkg-name">' + escapeHtml(pkg.label) + '</span>';
+      const amount = dm ? Number(dm[1]) : 0;
+      const title = dm
+        ? new Intl.NumberFormat('en-US').format(amount) + ' Diamonds'
+        : escapeHtml(pkg.label.replace(/\s*[\u{1F3C6}\u{1F451}]\s*$/u, ''));
+      const bonus = ffBonus[amount] ? '<span class="ff-pkg-bonus">' + ffBonus[amount] + '</span>' : '';
+      const tag = amount === 610 ? '<span class="ff-pkg-tag">POPULAR</span>'
+        : amount === 1240 ? '<span class="ff-pkg-tag">BEST VALUE</span>' : '';
       return '<button type="button" class="ff-pkg' + (dm ? '' : ' ff-pkg--alt') + '" data-ff-pkg="' + index + '" aria-pressed="false">' +
-        '<span class="ff-pkg-top"><span class="ff-pkg-tile" aria-hidden="true"><span class="ff-pkg-gem"></span></span><span class="ff-pkg-check" aria-hidden="true">✓</span></span>' +
-        '<span class="ff-pkg-main">' + main + '</span>' +
-        '<span class="ff-pkg-price">' + formatMoney(pkg.price) + '</span>' +
+        tag +
+        '<span class="ff-pkg-head"><span class="ff-pkg-gem" aria-hidden="true"></span><span class="ff-pkg-name">' + title + '</span></span>' +
+        bonus +
+        '<span class="ff-pkg-price">Rs. ' + new Intl.NumberFormat('en-US').format(pkg.price) + '</span>' +
         '</button>';
     }).join('');
     packages.querySelectorAll('[data-ff-pkg]').forEach((button, index) => {

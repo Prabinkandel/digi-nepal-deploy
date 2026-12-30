@@ -8636,3 +8636,21 @@ dialog.dialog.ezd-dialog[open] { display: flex; flex-direction: column; padding:
 [data-theme="light"] .gaming-trust-grid .gt-item{background:#fff!important;border-color:#e5e5e5!important}
 [data-theme="light"] .gaming-trust-grid .gt-item h3{color:#111!important}
 [data-theme="light"] .gaming-trust-grid .gt-item p{color:#555!important}
+
+/* Free Fire section — Arena-style red theme (owner 2026-12-30).
+   Scoped to the FF select-diamond section only. */
+.free-fire-section .ff-packages{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.65rem!important}
+.free-fire-section .ff-pkg{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:.35rem!important;min-height:118px;padding:.9rem!important;border-radius:14px!important;background:#151515!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;text-align:left;box-shadow:none!important;transform:none!important}
+.free-fire-section .ff-pkg:hover{border-color:rgba(229,9,20,.65)!important;background:#1a1a1a!important;transform:none!important}
+.free-fire-section .ff-pkg.is-active{border-color:#e50914!important;background:rgba(229,9,20,.08)!important;box-shadow:0 0 0 1px #e50914!important}
+.free-fire-section .ff-pkg-head{display:flex;align-items:flex-start;gap:.55rem}
+.free-fire-section .ff-pkg-gem{flex:0 0 auto;width:22px;height:22px;margin-top:2px;background:linear-gradient(135deg,#7dd3fc,#0284c7);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%)}
+.free-fire-section .ff-pkg--alt .ff-pkg-gem{background:linear-gradient(135deg,#fcd34d,#d97706);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.free-fire-section .ff-pkg-name{font-size:1rem!important;font-weight:800!important;line-height:1.25!important;color:#fff!important}
+.free-fire-section .ff-pkg-bonus{font-size:.78rem;font-weight:600;color:#9a9a9a}
+.free-fire-section .ff-pkg-price{margin-top:auto!important;padding-top:.5rem;font-size:1.05rem!important;font-weight:800!important;color:#fff!important}
+.free-fire-section .ff-pkg-tag{position:absolute;top:-9px;right:12px;background:#e50914;color:#fff;font-size:.58rem;font-weight:900;letter-spacing:.06em;padding:.18rem .5rem;border-radius:999px}
+.free-fire-section .ff-pkg-label{color:#fff!important;font-weight:800}
+.free-fire-section .ff-selected{background:#e50914!important;color:#fff!important;border:0!important;border-radius:12px!important}
+.free-fire-section .ff-selected .ff-selected-name,.free-fire-section .ff-selected .ff-selected-price{color:#fff!important}
+@media (min-width:821px){.free-fire-section .ff-packages{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
