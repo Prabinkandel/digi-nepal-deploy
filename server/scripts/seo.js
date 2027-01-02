@@ -2277,7 +2277,7 @@ async function generateSeo(outputDir) {
     return found ? String(Math.round(Number(found.minPrice))) : String(fallback);
   };
   const liveTitle = 'Digi Nepal — Netflix 4K Rs ' + priceOf('netflix 4k', 350) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify Rs ' + priceOf('spotify premium', 250) + ' &amp; More in Nepal';
-  const liveDesc = 'Cheapest subscriptions in Nepal — Netflix 4K from Rs ' + priceOf('netflix 4k', 350) + '/mo, YouTube Premium Rs ' + priceOf('youtube premium', 150) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify from Rs ' + priceOf('spotify premium', 300) + ', ChatGPT Plus from Rs ' + priceOf('chatgpt plus', 599) + ', CapCut Pro from Rs ' + priceOf('capcut pro', 59) + ' &amp; more. Pay with eSewa, Khalti or Bank QR, activated the same day with warranty.';
+  const liveDesc = 'Cheapest subscriptions in Nepal — Netflix 4K from Rs ' + priceOf('netflix 4k', 350) + '/mo, YouTube Premium Rs ' + priceOf('youtube premium', 150) + ', Prime Video Rs ' + priceOf('prime video', 99) + ', Spotify from Rs ' + priceOf('spotify premium', 250) + ', ChatGPT Plus from Rs ' + priceOf('chatgpt plus', 599) + ', CapCut Pro from Rs ' + priceOf('capcut pro', 59) + ' &amp; more. Pay with eSewa, Khalti or Bank QR, activated the same day with warranty.';
   // Share preview stays short/light (Prabin): Digi Nepal details + sasto,
   // not the full price list. Search <title>/meta description keep live prices.
   const shareTitle = 'Digi Prime Nepal — Sasto Subscriptions in Nepal';
