@@ -235,6 +235,30 @@ async function applyChatGPTPlans20261230() {
   }
 }
 
+// Owner order 2027-01-02: Spotify Premium 1 Month (own-email variant)
+// Rs 250 on Digi Nepal. One-time, idempotent via Setting marker; only
+// applies while the product still carries Rs 243. Other Spotify
+// durations, stock, auth, orders and checkout are untouched.
+async function applySpotifyPremium250_20270102() {
+  try {
+    const Setting = require('../models/Setting');
+    const marker = await Setting.findOne({ key: 'spotify_premium_1m_250_20270102' }).lean();
+    if (marker) return;
+    await Product.updateOne(
+      { id: '78b0dfac-fbe6-4455-bee3-9a8a81ce1398', price: 243 },
+      { $set: { price: 250 } }
+    );
+    await Setting.updateOne(
+      { key: 'spotify_premium_1m_250_20270102' },
+      { $set: { value: 'applied' } },
+      { upsert: true }
+    );
+    console.log('[Spotify] Premium 1 Month Rs 250 applied');
+  } catch (err) {
+    console.error('[Spotify] failed:', err.message);
+  }
+}
+
 function connectDB() {
   if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
   if (connecting) return connecting;
@@ -286,6 +310,7 @@ function connectDB() {
         await healMediaPurposes();
         await applyPriceCut20261228();
         await applyChatGPTPlans20261230();
+        await applySpotifyPremium250_20270102();
         return conn;
       })
       .catch(async error => {
@@ -305,6 +330,7 @@ function connectDB() {
             await healMediaPurposes();
             await applyPriceCut20261228();
         await applyChatGPTPlans20261230();
+            await applySpotifyPremium250_20270102();
             return retry;
           } catch (retryError) {
             setConnecting(null);

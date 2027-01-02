@@ -1044,8 +1044,8 @@ function renderDeals(products) {
   // scanning the whole catalog for discounts. The server already decorates
   // prices via offers, so savings still flow through savingsOf().
   const rawSource = state.campaign && state.campaignItems.length ? state.campaignItems : products;
-  /* Owner price: Netflix 1 Month NPR 340, Spotify NPR 243 in Featured deals (3% cut 2026-12-28). */
-  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:340,original_price:499}; if(n.includes('spotify')) return {...p,price:243,original_price:null}; return p;});
+  /* Owner price: Netflix 1 Month NPR 340, Spotify 1 Month NPR 250 in Featured deals (owner order 2027-01-02). */
+  const source = rawSource.map(p=>{const n=(p.name||'').toLowerCase(); if(n.includes('netflix')) return {...p,price:340,original_price:499}; if(n.includes('spotify')) return {...p,price:250,original_price:null}; return p;});
   /* Preview Featured order (owner): CapCut Pro 2 Devices front, then
      Prime/Netflix/Spotify, Canva Edu behind. CapCut/Canva come from
      catalog (not campaign); prices real: CapCut 350, Canva Edu 99. */
